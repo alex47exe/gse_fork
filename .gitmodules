@@ -34,5 +34,5 @@
   branch = third-party/deps/common
 [submodule "third-party/deps/linux-arm"]
 	path = third-party/deps/linux-arm
-	url = https://github.com/Detanup01/gbe_fork.git
+	url = ./
 	branch = third-party/deps/linux-arm
