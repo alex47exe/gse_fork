@@ -1,4 +1,4 @@
-require("premake", ">=5.0.0-beta8")
+require("premake", ">=5.0.0")
 
 
 -- add "-Wl,--whole-archive -Wl,-Bstatic -lmylib -Wl,-Bdynamic -Wl,--no-whole-archive"
