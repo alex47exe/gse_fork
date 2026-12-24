@@ -2,7 +2,7 @@
 
 https://github.com/Mbed-TLS/mbedtls
 
-VERSION: https://github.com/Mbed-TLS/mbedtls/releases/tag/v3.6.6
+VERSION: https://github.com/Mbed-TLS/mbedtls/releases/tag/mbedtls-4.3.0
 
 #### LICENSE
 
