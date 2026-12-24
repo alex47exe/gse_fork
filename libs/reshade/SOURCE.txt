@@ -1,3 +1,6 @@
 ReShade API headers from https://github.com/crosire/reshade
-ImGui headers from https://github.com/crosire/reshade (deps/imgui submodule)
+ReShade commit: 5d48777a8a48c2b331177a3f2578a0b01778bdf5 (API 21)
+ImGui headers from https://github.com/ocornut/imgui
+ImGui commit: 144727fad6ded3055d388dadc4072c9c25ee1891 (1.93.1; ReShade deps/imgui submodule)
+The repository-local imgui/imconfig.h is retained.
 License: BSD-3-Clause OR MIT

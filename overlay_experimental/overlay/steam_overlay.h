@@ -679,6 +679,10 @@ public:
     int  Bridge_SetLanguageIndex(int index);
     int  Bridge_SetUsername(const char *name);
 
+    // Color-space controls (ABI v18).
+    int  Bridge_GetColorSpaceSettings(int *override_mode, int *sdr_white_nits, int *hlg_peak_nits) const;
+    int  Bridge_SetColorSpaceSettings(int override_mode, int sdr_white_nits, int hlg_peak_nits);
+
     // Rate-limiting queue functions
     void process_achievement_queue();
 };

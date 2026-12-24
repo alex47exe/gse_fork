@@ -241,10 +241,10 @@ enum SwapchainColorSpace {
     SCS_SDR_UNORM   =  1,  // Standard SDR 8-bit UNORM
     SCS_HDR10_PQ    =  2,  // R10G10B10A2 with PQ (ST.2084) transfer
     SCS_SDR_SRGB_RTV =  3, // _SRGB render-target view (hw sRGB encode)
+    SCS_HDR10_HLG   =  4,  // GSE HDR: distinguish HLG from PQ for the matching ReShade shader path.
 };
 static SwapchainColorSpace s_addon_cs        = SCS_UNKNOWN;   // auto-detected
 static SwapchainColorSpace s_addon_ecs       = SCS_UNKNOWN;   // effective (after overrides)
-static float               s_addon_sdr_scale = 1.0f;
 
 // Resolve effective colour space from auto-detected + user overrides in the bridge appearance.
 static SwapchainColorSpace effective_addon_cs()
@@ -259,6 +259,7 @@ static SwapchainColorSpace effective_addon_cs()
         case 2: return SCS_HDR10_PQ;     // HDR10PQ
         case 3: return SCS_SDR_SRGB_RTV; // SrgbRTV
         case 4: return SCS_SDR_UNORM;    // SDR
+        case 5: return SCS_HDR10_HLG;    // HLG
         default: break; // Auto (0) — fall through
     }
 
@@ -427,12 +428,15 @@ static SwapChainInfo get_swapchain_info(effect_runtime *runtime)
             info.type_str   = "HDR  |  Linear FP32  |  wide gamut";
             info.cs         = SCS_LINEAR_HDR;
             break;
-        // ---- 10-bit formats (PQ or SDR — determined by actual colour space) --
+        // ---- 10-bit formats (transfer function comes from the swap-chain) ------
         case format::r10g10b10a2_unorm:
             info.format_str = "R10G10B10A2_UNORM";
-            if (cs == color_space::hdr10_pq || cs == color_space::hdr10_hlg) {
+            if (cs == color_space::hdr10_pq) {
                 info.type_str = "HDR10  |  PQ (ST.2084)  |  BT.2020";
                 info.cs       = SCS_HDR10_PQ;
+            } else if (cs == color_space::hdr10_hlg) {
+                info.type_str = "HDR10  |  HLG  |  BT.2020";
+                info.cs       = SCS_HDR10_HLG;
             } else if (cs == color_space::scrgb) {
                 info.type_str = "HDR  |  scRGB / Linear  |  BT.709+";
                 info.cs       = SCS_LINEAR_HDR;
@@ -443,9 +447,12 @@ static SwapChainInfo get_swapchain_info(effect_runtime *runtime)
             break;
         case format::b10g10r10a2_unorm:
             info.format_str = "B10G10R10A2_UNORM";
-            if (cs == color_space::hdr10_pq || cs == color_space::hdr10_hlg) {
+            if (cs == color_space::hdr10_pq) {
                 info.type_str = "HDR10  |  PQ (ST.2084)  |  BT.2020";
                 info.cs       = SCS_HDR10_PQ;
+            } else if (cs == color_space::hdr10_hlg) {
+                info.type_str = "HDR10  |  HLG  |  BT.2020";
+                info.cs       = SCS_HDR10_HLG;
             } else if (cs == color_space::scrgb) {
                 info.type_str = "HDR  |  scRGB / Linear  |  BT.709+";
                 info.cs       = SCS_LINEAR_HDR;
@@ -538,31 +545,41 @@ static inline uint16_t float_to_half(float value)
     return (uint16_t)sign;                                           // too small → zero
 }
 
-// ── HDR texture pipeline ─────────────────────────────────────────────
-//
-// The overlay implements the same pipeline used by Steam Overlay, Xbox
-// Game Bar, and NVIDIA overlays for correct HDR compositing:
-//
-//   1. Sample the SDR (sRGB) source texture
-//   2. Convert sRGB → linear  (sRGB EOTF)
-//   3. Apply SDR white gain   (≈ 80–200 nits → display white level)
-//   4. Write into an FP16 HDR render target
-//
-// For per-colour transforms (ImGui style colours), steps 1-3 happen
-// per-channel in transform_color_for_swapchain() every frame.
-//
-// For textures (icons, avatars, images), we perform steps 1-4 at upload
-// time by converting RGBA8 sRGB pixels to R16G16B16A16_FLOAT with the
-// colour-space transform baked in.  This avoids the lossy 8-bit
-// quantisation + Reinhard tonemap that the old RGBA8 path required.
-// ─────────────────────────────────────────────────────────────────────
+static inline float half_to_float(uint16_t value)
+{
+    const uint32_t sign = (static_cast<uint32_t>(value & 0x8000u)) << 16;
+    uint32_t exp = (value >> 10) & 0x1Fu;
+    uint32_t mant = value & 0x03FFu;
+    uint32_t bits;
 
-// PQ (ST.2084) constants
-static constexpr float PQ_m1 = 0.1593017578125f;
-static constexpr float PQ_m2 = 78.84375f;
-static constexpr float PQ_c1 = 0.8359375f;
-static constexpr float PQ_c2 = 18.8515625f;
-static constexpr float PQ_c3 = 18.6875f;
+    if (exp == 0) {
+        if (mant == 0) {
+            bits = sign;
+        } else {
+            int32_t float_exp = 127 - 15 + 1;
+            while ((mant & 0x0400u) == 0) {
+                mant <<= 1;
+                --float_exp;
+            }
+            bits = sign | (static_cast<uint32_t>(float_exp) << 23) | ((mant & 0x03FFu) << 13);
+        }
+    } else if (exp == 0x1Fu) {
+        bits = sign | 0x7F800000u | (mant << 13);
+    } else {
+        bits = sign | ((exp + 112u) << 23) | (mant << 13);
+    }
+
+    float result;
+    memcpy(&result, &bits, sizeof(result));
+    return result;
+}
+
+// ── GSE HDR texture color-space conversion ───────────────────────────
+//
+// Convert addon images to FP16 where linear or sRGB render-target semantics
+// require precision. For PQ/HLG, keep images linear as modulation textures;
+// ReShade's ImGui renderer owns output color-space conversion.
+// ─────────────────────────────────────────────────────────────────────
 
 // Apply per-image brightness / contrast / gamma adjustments in linear space.
 // Order: gamma (power curve) → contrast (expand around 0.5) → brightness (scale).
@@ -581,7 +598,7 @@ static inline float apply_image_adjustments(float lin, float brightness, float c
 // current swapchain colour space.  Returns a uint16_t array with 4 halfs
 // per pixel (RGBA order).  Caller owns the returned vector.
 static std::vector<uint16_t> transform_pixels_to_fp16(const uint8_t *pixels, int w, int h,
-                                                      SwapchainColorSpace cs, float sdr_scale,
+                                                      SwapchainColorSpace cs,
                                                       float brightness = 1.0f, float contrast = 1.0f,
                                                       float gamma_adj = 1.0f)
 {
@@ -590,35 +607,20 @@ static std::vector<uint16_t> transform_pixels_to_fp16(const uint8_t *pixels, int
     const bool has_adj = (brightness != 1.0f || contrast != 1.0f || gamma_adj != 1.0f);
 
     if (cs == SCS_LINEAR_HDR) {
-        // sRGB → linear × SDR white scale.  No tonemap needed — FP16 stores > 1.0.
         for (int i = 0; i < pixel_count; ++i) {
             const uint8_t *src = pixels + i * 4;
             uint16_t      *dst = out.data() + i * 4;
             for (int c = 0; c < 3; ++c) {
                 float lin = srgb_to_linear(src[c] / 255.0f);
                 if (has_adj) lin = apply_image_adjustments(lin, brightness, contrast, gamma_adj);
-                dst[c] = float_to_half(lin * sdr_scale);
+                // ReShade applies the SDR-white gain to ImGui vertex colors.
+                dst[c] = float_to_half(lin);
             }
             dst[3] = float_to_half(src[3] / 255.0f);  // alpha: linear pass-through
         }
-    } else if (cs == SCS_HDR10_PQ) {
-        // sRGB → linear → PQ (ST.2084) encode
-        const float nits = sdr_scale * 80.0f;
-        for (int i = 0; i < pixel_count; ++i) {
-            const uint8_t *src = pixels + i * 4;
-            uint16_t      *dst = out.data() + i * 4;
-            for (int c = 0; c < 3; ++c) {
-                float lin = srgb_to_linear(src[c] / 255.0f);
-                if (has_adj) lin = apply_image_adjustments(lin, brightness, contrast, gamma_adj);
-                float L = (lin * nits) / 10000.0f;
-                if (L < 0.0f) L = 0.0f;
-                float Lm1 = powf(L, PQ_m1);
-                dst[c] = float_to_half(powf((PQ_c1 + PQ_c2 * Lm1) / (1.0f + PQ_c3 * Lm1), PQ_m2));
-            }
-            dst[3] = float_to_half(src[3] / 255.0f);
-        }
-    } else if (cs == SCS_SDR_SRGB_RTV) {
-        // sRGB → linear only (hw re-encodes sRGB on write to _SRGB RTV)
+    } else if (cs == SCS_HDR10_PQ || cs == SCS_HDR10_HLG) {
+        // ReShade encodes ImGui vertex colors for PQ/HLG. Keep source images
+        // linear so that this transfer function is not baked into textures too.
         for (int i = 0; i < pixel_count; ++i) {
             const uint8_t *src = pixels + i * 4;
             uint16_t      *dst = out.data() + i * 4;
@@ -630,7 +632,8 @@ static std::vector<uint16_t> transform_pixels_to_fp16(const uint8_t *pixels, int
             dst[3] = float_to_half(src[3] / 255.0f);
         }
     } else {
-        // SDR / Unknown: 8-bit → FP16 with optional adjustments
+        // SDR targets (including ReShade's non-sRGB RTV view): preserve sRGB
+        // values. ReShade renders to a non-sRGB view, so the GPU will not encode.
         for (int i = 0; i < pixel_count; ++i) {
             const uint8_t *src = pixels + i * 4;
             uint16_t      *dst = out.data() + i * 4;
@@ -651,100 +654,15 @@ static std::vector<uint16_t> transform_pixels_to_fp16(const uint8_t *pixels, int
     return out;
 }
 
-// Track the colour space + SDR scale + image adjustments that cached textures
-// were uploaded with.  When any of these change, the cache must be invalidated.
+// Track the colour space and image adjustments used for cached textures.
 static SwapchainColorSpace s_cached_tex_cs    = SCS_UNKNOWN;
-static float               s_cached_tex_scale = 1.0f;
 static float               s_cached_tex_brightness = 1.0f;
 static float               s_cached_tex_contrast   = 1.0f;
 static float               s_cached_tex_gamma_adj  = 1.0f;
 
-// Transform a single sRGB ImVec4 colour for the current swapchain colour space.
-// Alpha is preserved untouched.
-static ImVec4 transform_color_for_swapchain(const ImVec4 &col, SwapchainColorSpace cs, float sdr_scale)
-{
-    if (cs == SCS_SDR_UNORM || cs == SCS_UNKNOWN) return col;
-
-    ImVec4 out = col;
-    if (cs == SCS_LINEAR_HDR) {
-        out.x = srgb_to_linear(col.x) * sdr_scale;
-        out.y = srgb_to_linear(col.y) * sdr_scale;
-        out.z = srgb_to_linear(col.z) * sdr_scale;
-    } else if (cs == SCS_HDR10_PQ) {
-        float nits = sdr_scale * 80.0f;
-        auto ch_to_pq = [nits](float s) {
-            float lin = srgb_to_linear(s);
-            float L = (lin * nits) / 10000.0f;
-            if (L < 0.0f) L = 0.0f;
-            float Lm1 = powf(L, PQ_m1);
-            return powf((PQ_c1 + PQ_c2 * Lm1) / (1.0f + PQ_c3 * Lm1), PQ_m2);
-        };
-        out.x = ch_to_pq(col.x);
-        out.y = ch_to_pq(col.y);
-        out.z = ch_to_pq(col.z);
-    } else if (cs == SCS_SDR_SRGB_RTV) {
-        out.x = srgb_to_linear(col.x);
-        out.y = srgb_to_linear(col.y);
-        out.z = srgb_to_linear(col.z);
-    }
-    return out;
-}
-
-// Shorthand macros for inline colours.  HDR transforms are applied only to
-// textures (via transform_pixels_to_fp16); ReShade handles the ImGui colour-
-// space conversion internally, so UI colours are passed through unchanged.
+// ReShade applies the output transfer function to ImGui vertex colors.
 #define TC(c) (c)
 #define TC32(c) (c)
-
-// Transform RGBA8 pixel buffer in-place for the current swapchain colour space.
-// Same logic as native overlay's srgb_decode_pixels_if_needed().
-static void transform_pixels_for_swapchain(uint8_t *pixels, int w, int h,
-                                           SwapchainColorSpace cs, float sdr_scale)
-{
-    if (!pixels || cs == SCS_SDR_UNORM || cs == SCS_UNKNOWN) return;
-
-    const int pixel_count = w * h;
-    const int byte_count  = pixel_count * 4;
-
-    if (cs == SCS_LINEAR_HDR) {
-        // sRGB → linear + SDR white scale, with Reinhard soft-shoulder if scale > 1
-        const bool need_tonemap = sdr_scale > 1.01f;
-        for (int i = 0; i < byte_count; i += 4) {
-            for (int c = 0; c < 3; ++c) {
-                float v = pixels[i + c] / 255.0f;
-                float lin = srgb_to_linear(v) * sdr_scale;
-                if (need_tonemap) lin = lin / (1.0f + lin); // Reinhard
-                int b = (int)(lin * 255.0f + 0.5f);
-                pixels[i + c] = (uint8_t)(b < 0 ? 0 : (b > 255 ? 255 : b));
-            }
-        }
-    } else if (cs == SCS_HDR10_PQ) {
-        // sRGB → linear → PQ (ST.2084) encode
-        const float nits = sdr_scale * 80.0f;
-        for (int i = 0; i < byte_count; i += 4) {
-            for (int c = 0; c < 3; ++c) {
-                float v = pixels[i + c] / 255.0f;
-                float lin = srgb_to_linear(v);
-                float L = (lin * nits) / 10000.0f;
-                if (L < 0.0f) L = 0.0f;
-                float Lm1 = powf(L, PQ_m1);
-                float pq = powf((PQ_c1 + PQ_c2 * Lm1) / (1.0f + PQ_c3 * Lm1), PQ_m2);
-                int b = (int)(pq * 255.0f + 0.5f);
-                pixels[i + c] = (uint8_t)(b < 0 ? 0 : (b > 255 ? 255 : b));
-            }
-        }
-    } else if (cs == SCS_SDR_SRGB_RTV) {
-        // sRGB → linear only (hw re-encodes sRGB on write to _SRGB RTV)
-        for (int i = 0; i < byte_count; i += 4) {
-            for (int c = 0; c < 3; ++c) {
-                float v = pixels[i + c] / 255.0f;
-                float lin = srgb_to_linear(v);
-                int b = (int)(lin * 255.0f + 0.5f);
-                pixels[i + c] = (uint8_t)(b < 0 ? 0 : (b > 255 ? 255 : b));
-            }
-        }
-    }
-}
 
 /* ── Helper: apply native overlay style colors ────────────────────────── */
 
@@ -822,17 +740,12 @@ static IconTexture upload_icon(device *dev, const uint8_t *pixels, int w, int h)
     IconTexture icon{};
     if (!dev || !pixels || w <= 0 || h <= 0) return icon;
 
-    // ── HDR texture pipeline ─────────────────────────────────────────
-    // When the swap chain is HDR or _SRGB, upload textures as FP16
-    // (R16G16B16A16_FLOAT) with the sRGB → linear → HDR transform baked
-    // in.  This avoids the lossy 8-bit quantisation and Reinhard tonemap
-    // that the legacy RGBA8 path required.
-    //
-    // For SDR swap chains, the classic RGBA8 path is used unchanged.
+    // The FP16 path keeps HDR precision when supported; ReShade handles output
+    // encoding, and the RGBA8 fallback retains the same transfer conversion.
     // ──────────────────────────────────────────────────────────────────
     const bool use_fp16 = (s_addon_ecs == SCS_LINEAR_HDR ||
                            s_addon_ecs == SCS_HDR10_PQ   ||
-                           s_addon_ecs == SCS_SDR_SRGB_RTV);
+                           s_addon_ecs == SCS_HDR10_HLG);
     const float img_brightness = s_appearance.image_brightness;
     const float img_contrast   = s_appearance.image_contrast;
     const float img_gamma_adj  = s_appearance.image_gamma_adjust;
@@ -841,16 +754,34 @@ static IconTexture upload_icon(device *dev, const uint8_t *pixels, int w, int h)
     subresource_data init{};
     format tex_fmt;
     std::vector<uint16_t> fp16_pixels;
+    std::vector<uint8_t> rgba8_pixels;
 
-    if (use_fp16 || has_adj) {
-        // FP16 path: sRGB → linear → adjustments → HDR gain → R16G16B16A16_FLOAT
-        // Also used when image adjustments are active (even on SDR) for better precision.
-        fp16_pixels = transform_pixels_to_fp16(pixels, w, h, s_addon_ecs, s_addon_sdr_scale,
+    const bool need_conversion = use_fp16 || has_adj;
+    const bool fp16_supported = need_conversion &&
+        dev->check_format_support(format::r16g16b16a16_float, resource_usage::shader_resource);
+
+    if (need_conversion) {
+        // GSE HDR: linearize/adjust without baking ReShade's output transfer function.
+        fp16_pixels = transform_pixels_to_fp16(pixels, w, h, s_addon_ecs,
                                                 img_brightness, img_contrast, img_gamma_adj);
-        init.data       = fp16_pixels.data();
-        init.row_pitch  = w * 4 * sizeof(uint16_t);  // 4 × FP16 per pixel
-        init.slice_pitch = w * h * 4 * (uint32_t)sizeof(uint16_t);
-        tex_fmt = format::r16g16b16a16_float;
+        if (fp16_supported) {
+            init.data        = fp16_pixels.data();
+            init.row_pitch   = w * 4 * sizeof(uint16_t);  // 4 × FP16 per pixel
+            init.slice_pitch = w * h * 4 * (uint32_t)sizeof(uint16_t);
+            tex_fmt = format::r16g16b16a16_float;
+        } else {
+            // GSE HDR: retain the same color-space conversion when FP16 sampling is unavailable.
+            rgba8_pixels.resize(fp16_pixels.size());
+            for (size_t i = 0; i < fp16_pixels.size(); ++i) {
+                // RGBA8 cannot preserve HDR values above 1.0, so clamp only on this fallback.
+                const float channel = fminf(fmaxf(half_to_float(fp16_pixels[i]), 0.0f), 1.0f);
+                rgba8_pixels[i] = static_cast<uint8_t>(channel * 255.0f + 0.5f);
+            }
+            init.data        = rgba8_pixels.data();
+            init.row_pitch   = w * 4;
+            init.slice_pitch = w * h * 4;
+            tex_fmt = format::r8g8b8a8_unorm;
+        }
     } else {
         // SDR path: plain RGBA8 passthrough (no transform needed)
         init.data       = const_cast<uint8_t*>(pixels);
@@ -2373,30 +2304,19 @@ static void on_reshade_overlay(effect_runtime *runtime)
     if (s_bridge.GetToggleKeys)
         s_bridge.GetToggleKeys(&s_toggle_keys);
 
-    // ── Detect swapchain colour space and SDR white scale ──
+    // ── Detect swapchain colour space ──
     {
         SwapChainInfo sc = get_swapchain_info(runtime);
         s_addon_cs = sc.cs;
     }
-    if (s_bridge.GetSDRWhiteScale) {
-        float scale = s_bridge.GetSDRWhiteScale();
-        if (scale > 0.01f) s_addon_sdr_scale = scale;
-    }
     // Resolve effective colour space (auto-detect + user overrides from config)
     s_addon_ecs = effective_addon_cs();
 
-    // ── Invalidate GPU texture caches if HDR colour space / SDR scale /
-    //    image adjustments changed ──
-    // Textures have the colour-space transform and image adjustments baked in
-    // at upload time.  When any parameter changes, all cached textures must be
-    // re-uploaded.
+    // Re-upload cached textures when their input domain or image adjustments change.
     const bool adj_changed = (fabsf(s_appearance.image_brightness - s_cached_tex_brightness) > 0.001f ||
                               fabsf(s_appearance.image_contrast   - s_cached_tex_contrast)   > 0.001f ||
                               fabsf(s_appearance.image_gamma_adjust - s_cached_tex_gamma_adj) > 0.001f);
-    if (s_addon_ecs != s_cached_tex_cs ||
-        (s_addon_ecs != SCS_SDR_UNORM && s_addon_ecs != SCS_UNKNOWN &&
-         fabsf(s_addon_sdr_scale - s_cached_tex_scale) > 0.01f) ||
-        adj_changed)
+    if (s_addon_ecs != s_cached_tex_cs || adj_changed)
     {
         auto *data = s_current_device->get_private_data<addon_device_data>();
         if (data) {
@@ -2408,15 +2328,12 @@ static void on_reshade_overlay(effect_runtime *runtime)
             data->avatar_cache.clear();
         }
         s_cached_tex_cs         = s_addon_ecs;
-        s_cached_tex_scale      = s_addon_sdr_scale;
         s_cached_tex_brightness = s_appearance.image_brightness;
         s_cached_tex_contrast   = s_appearance.image_contrast;
         s_cached_tex_gamma_adj  = s_appearance.image_gamma_adjust;
     }
 
-    // NOTE: ImGui style colours are NOT patched for HDR — ReShade handles the
-    // sRGB→swapchain conversion for ImGui rendering internally.  Only textures
-    // need our explicit FP16 HDR transform (via transform_pixels_to_fp16).
+    // ReShade owns output encoding; addon textures must not encode it again.
 
     // Flush deferred GPU resource destruction (queued by free_sce_textures last frame)
     {
@@ -2891,15 +2808,19 @@ static void render_main_overlay(effect_runtime *runtime)
                 switch (s_addon_ecs) {
                     case SCS_LINEAR_HDR:
                         corr_str    = "ON ";
-                        corr_reason = "linear HDR (FP16/FP32/UNORM16) \xE2\x80\x94 sRGB\xE2\x86\x92linear + SDR-white scale";
+                        corr_reason = "scRGB linear \xE2\x80\x94 FP16 textures; ReShade handles output encoding";
                         break;
                     case SCS_HDR10_PQ:
                         corr_str    = "ON ";
-                        corr_reason = "HDR10 PQ \xE2\x80\x94 sRGB\xE2\x86\x92linear\xE2\x86\x92PQ (ST.2084) encode";
+                        corr_reason = "HDR10 PQ \xE2\x80\x94 ReShade handles output encoding";
+                        break;
+                    case SCS_HDR10_HLG:
+                        corr_str    = "ON ";
+                        corr_reason = "HDR10 HLG \xE2\x80\x94 ReShade handles output encoding";
                         break;
                     case SCS_SDR_SRGB_RTV:
-                        corr_str    = "ON ";
-                        corr_reason = "_SRGB back-buffer \xE2\x80\x94 sRGB\xE2\x86\x92linear (hw re-encodes)";
+                        corr_str    = "OFF";
+                        corr_reason = "SDR sRGB format \xE2\x80\x94 ReShade draws through a non-sRGB view";
                         break;
                     case SCS_SDR_UNORM:
                         corr_str    = "OFF";
@@ -2913,9 +2834,9 @@ static void render_main_overlay(effect_runtime *runtime)
             }
             ImGui::TextDisabled("sRGB corr. : %s  \xE2\x80\x94 %s", corr_str, corr_reason);
             if (s_appearance.swapchain_override > 0) {
-                static const char* ov_names[] = { "auto", "linear_hdr", "hdr10_pq", "srgb_rtv", "sdr" };
+                static const char* ov_names[] = { "auto", "linear_hdr", "hdr10_pq", "srgb_rtv", "sdr", "hlg" };
                 int idx = s_appearance.swapchain_override;
-                const char* ov_name = (idx >= 1 && idx <= 4) ? ov_names[idx] : "?";
+                const char* ov_name = (idx >= 1 && idx <= 5) ? ov_names[idx] : "?";
                 ImGui::TextDisabled("           : Swapchain_Override=%s (user config)", ov_name);
             }
         }
@@ -2958,8 +2879,70 @@ static void render_main_overlay(effect_runtime *runtime)
 
         if (s_bridge.GetSDRWhiteScale) {
             float scale = s_bridge.GetSDRWhiteScale();
-            if (s_addon_ecs == SCS_LINEAR_HDR || s_addon_ecs == SCS_HDR10_PQ)
-                ImGui::TextDisabled("HDR scale  : %.2fx  (SDR white = %d nits)", scale, (int)(scale * 80.f + 0.5f));
+            if (s_addon_ecs == SCS_LINEAR_HDR || s_addon_ecs == SCS_HDR10_PQ ||
+                    s_addon_ecs == SCS_HDR10_HLG) {
+                    ImGui::TextDisabled("Emu SDR white: %.2fx  (%d nits)", scale, (int)(scale * 80.f + 0.5f));
+            }
+        }
+
+        if (ImGui::CollapsingHeader("HDR / SDR Output Settings")) {
+            static bool initialized = false;
+            static int output_mode = 0;
+            static int sdr_white_nits = 0;
+            static int hlg_peak_nits = 1000;
+            if (!initialized && s_bridge.GetColorSpaceSettings) {
+                initialized = s_bridge.GetColorSpaceSettings(
+                    &output_mode, &sdr_white_nits, &hlg_peak_nits) != 0;
+            } else if (!initialized) {
+                output_mode = s_appearance.swapchain_override;
+            }
+
+            static const char* output_modes[] = {
+                "Auto", "scRGB / Linear", "HDR10 PQ", "sRGB RTV", "SDR UNORM", "HLG"
+            };
+            const bool can_edit = s_bridge.SetColorSpaceSettings != nullptr;
+            ImGui::BeginDisabled(!can_edit);
+            bool changed = ImGui::Combo("Output color space##addon_hdr",
+                &output_mode, output_modes, IM_ARRAYSIZE(output_modes));
+            bool persist = changed;
+
+            bool auto_white = sdr_white_nits == 0;
+            if (ImGui::Checkbox("Use OS SDR reference white##addon_hdr", &auto_white)) {
+                sdr_white_nits = auto_white ? 0 : 80;
+                changed = true;
+                persist = true;
+            }
+            if (!auto_white) {
+                ImGui::SliderInt("SDR reference white (nits)##addon_hdr",
+                    &sdr_white_nits, 80, 1000);
+                if (ImGui::IsItemActive()) changed = true;
+                if (ImGui::IsItemDeactivatedAfterEdit()) {
+                    changed = true;
+                    persist = true;
+                }
+            }
+            ImGui::SliderInt("HLG target peak (nits)##addon_hdr",
+                &hlg_peak_nits, 400, 10000);
+            if (ImGui::IsItemActive()) changed = true;
+            if (ImGui::IsItemDeactivatedAfterEdit()) {
+                changed = true;
+                persist = true;
+            }
+
+            if (changed) {
+                if (!s_bridge.SetColorSpaceSettings(output_mode, sdr_white_nits, hlg_peak_nits)) {
+                    reshade::log::message(reshade::log::level::warning,
+                        "Could not apply HDR/SDR output settings through the emulator bridge");
+                } else {
+                    initialized = true;
+                    if (persist && s_bridge.SaveSettings)
+                        s_bridge.SaveSettings();
+                }
+            }
+            ImGui::EndDisabled();
+            if (!can_edit)
+                ImGui::TextDisabled("Settings are read-only: emulator bridge ABI v18 is required.");
+            ImGui::TextDisabled("HDR10+ and Dolby Vision dynamic metadata are not inferred.");
         }
 
         // -- Image adjustments (live sliders) --

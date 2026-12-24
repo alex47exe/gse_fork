@@ -32,7 +32,7 @@ namespace reshade::api
 		opengl = 0x10000,
 		/// <summary>Vulkan</summary>
 		/// <remarks>https://www.khronos.org/vulkan/</remarks>
-		vulkan = 0x20000
+		vulkan = 0x20000,
 	};
 
 	/// <summary>
@@ -261,7 +261,11 @@ namespace reshade::api
 	/// The base class for objects provided by the ReShade API.
 	/// <para>This lets you store and retrieve custom data with objects, e.g. to be able to communicate persistent information between event callbacks.</para>
 	/// </summary>
-	struct __declspec(novtable) api_object
+	struct
+#ifdef _MSC_VER
+		__declspec(novtable)
+#endif
+		api_object
 	{
 		/// <summary>
 		/// Gets the underlying native object for this API object.
@@ -286,15 +290,21 @@ namespace reshade::api
 		/// </remarks>
 		virtual     void set_private_data(const uint8_t guid[16], const uint64_t data)  = 0;
 
+		template <typename T>
+		T *get_private_data(const uint8_t guid[16]) const
+		{
+			uint64_t res;
+			get_private_data(guid, &res);
+			return reinterpret_cast<T *>(static_cast<uintptr_t>(res));
+		}
+#ifdef _MSC_VER
 		/// <summary>
 		/// Gets a reference to user-defined data from the object that was previously allocated via <see cref="create_private_data"/>.
 		/// </summary>
 		template <typename T>
 		T *get_private_data() const
 		{
-			uint64_t res;
-			get_private_data(reinterpret_cast<const uint8_t *>(&__uuidof(T)), &res);
-			return reinterpret_cast<T *>(static_cast<uintptr_t>(res));
+			return get_private_data<T>(reinterpret_cast<const uint8_t *>(&__uuidof(T)));
 		}
 		/// <summary>
 		/// Allocates user-defined data and stores it in the object.
@@ -315,6 +325,7 @@ namespace reshade::api
 			delete get_private_data<T>();
 			set_private_data(reinterpret_cast<const uint8_t *>(&__uuidof(T)), 0);
 		}
+#endif
 	};
 
 	/// <summary>
@@ -324,7 +335,11 @@ namespace reshade::api
 	/// <remarks>
 	/// This class is safe to use concurrently from multiple threads in D3D10+ and Vulkan.
 	/// </remarks>
-	struct __declspec(novtable) device : public api_object
+	struct
+#ifdef _MSC_VER
+		__declspec(novtable)
+#endif
+		device : public api_object
 	{
 		/// <summary>
 		/// Gets the underlying graphics API used by this device.
@@ -350,6 +365,7 @@ namespace reshade::api
 		/// <summary>
 		/// Instantly destroys a sampler that was previously created via <see cref="create_sampler"/>.
 		/// </summary>
+		/// <param name="sampler">Handle of the sampler to destroy. Passing a zero handle is valid and does nothing.</param>
 		virtual void destroy_sampler(sampler sampler) = 0;
 
 		/// <summary>
@@ -366,6 +382,7 @@ namespace reshade::api
 		/// Instantly destroys a resource that was previously created via <see cref="create_resource"/> and frees its memory.
 		/// Make sure the resource is no longer in use on the GPU (via any command list that may reference it and is still being executed) before doing this (e.g. with <see cref="command_queue::wait_idle"/>) and never try to destroy resources created by the application!
 		/// </summary>
+		/// <param name="resource">Handle of the resource to destroy. Passing a zero handle is valid and does nothing.</param>
 		virtual void destroy_resource(resource resource) = 0;
 
 		/// <summary>
@@ -385,6 +402,7 @@ namespace reshade::api
 		/// <summary>
 		/// Instantly destroys a resource view that was previously created via <see cref="create_resource_view"/>.
 		/// </summary>
+		/// <param name="view">Handle of the resource view to destroy. Passing a zero handle is valid and does nothing.</param>
 		virtual void destroy_resource_view(resource_view view) = 0;
 
 		/// <summary>
@@ -466,6 +484,7 @@ namespace reshade::api
 		/// <summary>
 		/// Instantly destroys a pipeline state object that was previously created via <see cref="create_pipeline"/>.
 		/// </summary>
+		/// <param name="pipeline">Handle of the pipeline state object to destroy. Passing a zero handle is valid and does nothing.</param>
 		virtual void destroy_pipeline(pipeline pipeline) = 0;
 
 		/// <summary>
@@ -479,6 +498,7 @@ namespace reshade::api
 		/// <summary>
 		/// Instantly destroys a pipeline layout that was previously created via <see cref="create_pipeline_layout"/>.
 		/// </summary>
+		/// <param name="layout">Handle of the pipeline layout to destroy. Passing a zero handle is valid and does nothing.</param>
 		virtual void destroy_pipeline_layout(pipeline_layout layout) = 0;
 
 		/// <summary>
@@ -501,10 +521,13 @@ namespace reshade::api
 		/// <summary>
 		/// Frees a descriptor table that was previously allocated via <see cref="allocate_descriptor_table"/>.
 		/// </summary>
+		/// <param name="table">Handle of the descriptor table to free.</param>
 		void free_descriptor_table(descriptor_table table) { free_descriptor_tables(1, &table); }
 		/// <summary>
 		/// Frees one or more descriptor tables that were previously allocated via <see cref="allocate_descriptor_tables"/>.
 		/// </summary>
+		/// <param name="count">Number of descriptor tables to free.</param>
+		/// <param name="tables">Pointer to the first element of an array of descriptor table handles with <paramref name="count"/> elements to free.</param>
 		virtual void free_descriptor_tables(uint32_t count, const descriptor_table *tables) = 0;
 
 		/// <summary>
@@ -551,18 +574,20 @@ namespace reshade::api
 		/// <summary>
 		/// Instantly destroys a query heap that was previously created via <see cref="create_query_heap"/>.
 		/// </summary>
+		/// <param name="heap">Handle of the query heap to destroy. Passing a zero handle is valid and does nothing.</param>
 		virtual void destroy_query_heap(query_heap heap) = 0;
 
 		/// <summary>
 		/// Gets the results of queries in a query heap.
 		/// </summary>
 		/// <param name="heap">Query heap that contains the queries.</param>
+		/// <param name="type">Type of the queries to copy.</param>
 		/// <param name="first">Index of the first query in the query heap to copy the results from.</param>
 		/// <param name="count">Number of query results to copy.</param>
 		/// <param name="results">Pointer to the first element of an array that is filled with the results. The necessary data type is documented at the <see cref="query_type"/> enumeration.</param>
 		/// <param name="stride">Size (in bytes) of each element in the <paramref name="results"/> array.</param>
 		/// <returns><see langword="true"/> if the query results were successfully downloaded from the GPU, <see langword="false"/> otherwise.</returns>
-		virtual bool get_query_heap_results(query_heap heap, uint32_t first, uint32_t count, void *results, uint32_t stride) = 0;
+		virtual bool get_query_heap_results(query_heap heap, query_type type, uint32_t first, uint32_t count, void *results, uint32_t stride) = 0;
 
 		/// <summary>
 		/// Associates a name with a resource, for easier debugging in external tools.
@@ -581,7 +606,7 @@ namespace reshade::api
 		/// Creates a new fence synchronization object.
 		/// </summary>
 		/// <param name="initial_value">The initial value for the fence.</param>
-		/// <param name="flags">Fence creation options.</param>
+		/// <param name="flags">Additional parameters of the fence.</param>
 		/// <param name="out_fence">Pointer to a variable that is set to the handle of the created fence.</param>
 		/// <param name="shared_handle">Optional pointer to a variable of type <c>HANDLE</c> used when <paramref name="flags"/> contains <see cref="fence_flags::shared"/>. When that variable is a <see langword="nullptr"/>, it is set to the exported shared handle of the created fence. When that variable is a valid handle, the fence is imported from that shared handle.</param>
 		/// <returns><see langword="true"/> if the fence was successfully created, <see langword="false"/> otherwise (in this case <paramref name="out_fence"/> is set to zero).</returns>
@@ -589,6 +614,7 @@ namespace reshade::api
 		/// <summary>
 		/// Instantly destroys a fence that was previously created via <see cref="create_fence"/>.
 		/// </summary>
+		/// <param name="fence">Handle of the fence to destroy. Passing a zero handle is valid and does nothing.</param>
 		virtual void destroy_fence(fence fence) = 0;
 
 		/// <summary>
@@ -621,18 +647,18 @@ namespace reshade::api
 		virtual bool get_property(device_properties property, void *data) const = 0;
 
 		/// <summary>
-		/// Gets the GPU address for a resource view.
+		/// Gets the GPU address for a buffer resource.
 		/// </summary>
-		/// <param name="view">Resource view to query.</param>
-		/// <returns>GPU address of the resource view, or zero in case of failure or when no fixed GPU address exists.</returns>
-		virtual uint64_t get_resource_view_gpu_address(resource_view view) const = 0;
+		/// <param name="buffer">Resource to query.</param>
+		/// <returns>GPU address of the resource, or zero in case of failure or when no fixed GPU address exists.</returns>
+		virtual uint64_t get_resource_gpu_address(resource buffer) const = 0;
 
 		/// <summary>
 		/// Gets the required acceleration structure size needed to build the specified data.
 		/// </summary>
 		/// <seealso cref="device_caps::ray_tracing"/>
 		/// <param name="type">Type of the acceleration structure.</param>
-		/// <param name="flags">Acceleration structure build options.</param>
+		/// <param name="flags">Additional parameters to the acceleration structure build operation.</param>
 		/// <param name="input_count">Number of build inputs.</param>
 		/// <param name="inputs">Pointer to the first element of an array of build inputs describing the geometry of the acceleration structure.</param>
 		/// <param name="out_size">Pointer to a variable that is set to the required buffer size for the acceleration structure.</param>
@@ -655,7 +681,11 @@ namespace reshade::api
 	/// <summary>
 	/// The base class for objects that are children to a <see cref="device"/>.
 	/// </summary>
-	struct __declspec(novtable) device_object : public api_object
+	struct
+#ifdef _MSC_VER
+		__declspec(novtable)
+#endif
+		device_object : public api_object
 	{
 		/// <summary>
 		/// Gets the parent device for this object.
@@ -674,7 +704,7 @@ namespace reshade::api
 		draw_indexed,
 		dispatch,
 		dispatch_mesh,
-		dispatch_rays
+		dispatch_rays,
 	};
 
 	/// <summary>
@@ -684,7 +714,11 @@ namespace reshade::api
 	/// <remarks>
 	/// This class may NOT be used concurrently from multiple threads!
 	/// </remarks>
-	struct __declspec(novtable) command_list : public device_object
+	struct
+#ifdef _MSC_VER
+		__declspec(novtable)
+#endif
+		command_list : public device_object
 	{
 		/// <summary>
 		/// Adds a barrier for the specified <paramref name="resource"/> to the command stream.
@@ -710,7 +744,7 @@ namespace reshade::api
 		/// <param name="count">Number of render target views to bind.</param>
 		/// <param name="rts">Pointer to the first element of an array of render target descriptions.</param>
 		/// <param name="ds">Optional pointer to a depth-stencil description, or <see langword="nullptr"/> to bind none.</param>
-		virtual void begin_render_pass(uint32_t count, const render_pass_render_target_desc *rts, const render_pass_depth_stencil_desc *ds = nullptr) = 0;
+		virtual void begin_render_pass(uint32_t count, const render_pass_render_target_desc *rts, const render_pass_depth_stencil_desc *ds = nullptr) { begin_render_pass2(count, rts, ds, render_pass_flags::none); }
 		/// <summary>
 		/// Ends a render pass.
 		/// This must be preceeded by a call to <see cref="begin_render_pass"/>.
@@ -802,7 +836,7 @@ namespace reshade::api
 		/// <param name="first">Index of the first pipeline <paramref name="layout"/> parameter that describes the first descriptor table to bind (root parameter index in D3D12, descriptor set index in Vulkan).</param>
 		/// <param name="count">Number of descriptor tables to bind.</param>
 		/// <param name="tables">Pointer to the first element of an array of descriptor tables to bind.</param>
-		virtual void bind_descriptor_tables(shader_stage stages, pipeline_layout layout, uint32_t first, uint32_t count, const descriptor_table *tables) = 0;
+		virtual void bind_descriptor_tables(shader_stage stages, pipeline_layout layout, uint32_t first, uint32_t count, const descriptor_table *tables) { bind_descriptor_tables2(stages, layout, first, count, tables, 0, nullptr); }
 
 		/// <summary>
 		/// Binds an index buffer to the input-assembler stage.
@@ -1091,14 +1125,14 @@ namespace reshade::api
 		/// The buffer resources have to be in the <see cref="resource_usage::shader_resource_non_pixel"/> state.
 		/// </remarks>
 		/// <seealso cref="device_caps::ray_tracing"/>
-		/// <param name="raygen">Buffer resource containing the ray generation shader handle to use.</param>
-		/// <param name="miss">Buffer resource containing the miss shader handles to use.</param>
-		/// <param name="hit_group">Buffer resource containing the hit group handles to use.</param>
-		/// <param name="callable">Buffer resource containing the callable shader handles to use.</param>
+		/// <param name="raygen_gpu_address">GPU address of the ray generation shader handle to use.</param>
+		/// <param name="miss_gpu_address">GPU address of the first miss shader handle to use.</param>
+		/// <param name="hit_group_gpu_address">GPU address of the first hit group handle to use.</param>
+		/// <param name="callable_gpu_address">GPU address of the first callable shader handle to use.</param>
 		/// <param name="width">Width of the ray generation shader thread grid.</param>
 		/// <param name="height">Height of the ray generation shader thread grid.</param>
 		/// <param name="depth">Depth of the ray generation shader thread grid.</param>
-		virtual void dispatch_rays(resource raygen, uint64_t raygen_offset, uint64_t raygen_size, resource miss, uint64_t miss_offset, uint64_t miss_size, uint64_t miss_stride, resource hit_group, uint64_t hit_group_offset, uint64_t hit_group_size, uint64_t hit_group_stride, resource callable, uint64_t callable_offset, uint64_t callable_size, uint64_t callable_stride, uint32_t width, uint32_t height, uint32_t depth) = 0;
+		virtual void dispatch_rays(uint64_t raygen_gpu_address, uint64_t raygen_size, uint64_t miss_gpu_address, uint64_t miss_size, uint64_t miss_stride, uint64_t hit_group_gpu_address, uint64_t hit_group_size, uint64_t hit_group_stride, uint64_t callable_gpu_address_offset, uint64_t callable_size, uint64_t callable_stride, uint32_t width, uint32_t height, uint32_t depth) = 0;
 
 		/// <summary>
 		/// Copies or transforms data from the <paramref name="source"/> acceleration structure to the <paramref name="dest"/>ination acceleration structure.
@@ -1122,7 +1156,7 @@ namespace reshade::api
 		/// </remarks>
 		/// <seealso cref="device_caps::ray_tracing"/>
 		/// <param name="type">Type of the acceleration structure to build.</param>
-		/// <param name="flags">Acceleration structure build options.</param>
+		/// <param name="flags">Additional parameters to the acceleration structure build operation.</param>
 		/// <param name="input_count">Number of build inputs.</param>
 		/// <param name="inputs">Pointer to the first element of an array of build inputs describing the geometry of the acceleration structure to build.</param>
 		/// <param name="scratch">Buffer resource to use as scratch space during building.</param>
@@ -1167,6 +1201,27 @@ namespace reshade::api
 		/// <param name="dest_subresource">Index of the subresource to upload to (<c>level + (layer * levels)</c>).</param>
 		/// <param name="dest_box">Optional 3D box (or <see langword="nullptr"/> to reference the entire subresource) that defines the region in the <paramref name="resource"/> to upload to.</param>
 		virtual void update_texture_region(const subresource_data &data, resource dest, uint32_t dest_subresource, const subresource_box *dest_box = nullptr) = 0;
+
+		/// <summary>
+		/// Begins a render pass and binds render target and depth-stencil resource views.
+		/// </summary>
+		/// <param name="count">Number of render target views to bind.</param>
+		/// <param name="rts">Pointer to the first element of an array of render target descriptions.</param>
+		/// <param name="ds">Optional pointer to a depth-stencil description, or <see langword="nullptr"/> to bind none.</param>
+		/// <param name="flags">Additional parameters of the render pass.</param>
+		virtual void begin_render_pass2(uint32_t count, const render_pass_render_target_desc *rts, const render_pass_depth_stencil_desc *ds, render_pass_flags flags) = 0;
+
+		/// <summary>
+		/// Binds an array of descriptor tables.
+		/// </summary>
+		/// <param name="stages">Shader stages that will use the descriptors.</param>
+		/// <param name="layout">Pipeline layout that describes the descriptors.</param>
+		/// <param name="first">Index of the first pipeline <paramref name="layout"/> parameter that describes the first descriptor table to bind (root parameter index in D3D12, descriptor set index in Vulkan).</param>
+		/// <param name="count">Number of descriptor tables to bind.</param>
+		/// <param name="tables">Pointer to the first element of an array of descriptor tables to bind.</param>
+		/// <param name="dynamic_offset_count">Number of dynamic offsets.</param>
+		/// <param name="dynamic_offsets">Pointer to the first element of an array of dynamic offsets for any descriptors of type <see cref="descriptor_type::constant_buffer_with_dynamic_offset"/> or <see cref="descriptor_type::shader_storage_buffer_with_dynamic_offset"/>.</param>
+		virtual void bind_descriptor_tables2(shader_stage stages, pipeline_layout layout, uint32_t first, uint32_t count, const descriptor_table *tables, uint32_t dynamic_offset_count, const uint32_t *dynamic_offsets) = 0;
 	};
 
 	/// <summary>
@@ -1177,7 +1232,7 @@ namespace reshade::api
 	{
 		graphics = 0x1,
 		compute = 0x2,
-		copy = 0x4
+		copy = 0x4,
 	};
 	RESHADE_DEFINE_ENUM_FLAG_OPERATORS(command_queue_type);
 
@@ -1188,7 +1243,11 @@ namespace reshade::api
 	/// <remarks>
 	/// This class may NOT be used concurrently from multiple threads!
 	/// </remarks>
-	struct __declspec(novtable) command_queue : public device_object
+	struct
+#ifdef _MSC_VER
+		__declspec(novtable)
+#endif
+		command_queue : public device_object
 	{
 		/// <summary>
 		/// Gets the type of the command queue, which specifies what commands can be executed on it.
@@ -1299,13 +1358,22 @@ namespace reshade::api
 		/// </list>
 		/// </summary>
 		uint32_t sync_interval = UINT32_MAX;
+
+		/// <summary>
+		/// Color space used for presentation.
+		/// </summary>
+		color_space color_space = color_space::unknown;
 	};
 
 	/// <summary>
 	/// A swap chain, used to present images to the screen.
 	/// <para>Functionally equivalent to a 'IDirect3DSwapChain9', 'IDXGISwapChain', 'HDC' or 'VkSwapchainKHR'.</para>
 	/// </summary>
-	struct __declspec(novtable) swapchain : public device_object
+	struct
+#ifdef _MSC_VER
+		__declspec(novtable)
+#endif
+		swapchain : public device_object
 	{
 		/// <summary>
 		/// Gets the handle of the window this swap chain was created with, or <see langword="nullptr"/> if this is an offscreen swap chain.

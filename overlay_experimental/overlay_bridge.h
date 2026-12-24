@@ -30,7 +30,7 @@ extern "C" {
 
 /* ── ABI version ──────────────────────────────────────────────────────── */
 
-#define GSE_BRIDGE_ABI_VERSION 17
+#define GSE_BRIDGE_ABI_VERSION 18
 
 /* ── Enums ────────────────────────────────────────────────────────────── */
 
@@ -480,7 +480,7 @@ typedef struct GSE_NotifAppearance {
     float stats_text_b;             /* stats HUD text blue  (0-1) */
     float stats_text_a;             /* stats HUD text alpha (0-1) */
     float width_percent;            /* minimum notification width as fraction of screen (0.25 = 25%) */
-    int32_t swapchain_override;     /* SwapchainOverride enum: 0=Auto, 1=LinearHDR, 2=HDR10PQ, 3=SrgbRTV, 4=SDR */
+    int32_t swapchain_override;     /* 0=Auto, 1=LinearHDR, 2=HDR10PQ, 3=SrgbRTV, 4=SDR, 5=HLG */
     int32_t image_gamma;            /* SrgbDecode enum: 0=Auto, 1=Enabled, 2=Disabled */
     float   image_brightness;       /* linear RGB multiplier (1.0 = unchanged, 0.5-2.0) */
     float   image_contrast;         /* contrast around mid-gray (1.0 = unchanged, 0.5-2.0) */
@@ -541,6 +541,10 @@ typedef int       (*pfn_GSE_OverlayBridge_GetLanguageName)(int index, char *out,
 typedef int       (*pfn_GSE_OverlayBridge_SetLanguageIndex)(int index);        /* returns 1 on success */
 typedef int       (*pfn_GSE_OverlayBridge_SetUsername)(const char *name);      /* returns 1 on success */
 typedef void      (*pfn_GSE_OverlayBridge_SaveSettings)(void);
+
+/* Color-space controls (ABI v18). SDR white 0 means automatic; otherwise nits. */
+typedef int       (*pfn_GSE_OverlayBridge_GetColorSpaceSettings)(int32_t *override_mode, int32_t *sdr_white_nits, int32_t *hlg_peak_nits);
+typedef int       (*pfn_GSE_OverlayBridge_SetColorSpaceSettings)(int32_t override_mode, int32_t sdr_white_nits, int32_t hlg_peak_nits);
 
 /* Friend action IDs */
 #define GSE_FRIEND_ACTION_INVITE         1
@@ -652,6 +656,8 @@ typedef struct GSE_BridgeFunctions {
     pfn_GSE_OverlayBridge_SetLanguageIndex     SetLanguageIndex;
     pfn_GSE_OverlayBridge_SetUsername          SetUsername;
     pfn_GSE_OverlayBridge_SaveSettings         SaveSettings;
+    pfn_GSE_OverlayBridge_GetColorSpaceSettings GetColorSpaceSettings;
+    pfn_GSE_OverlayBridge_SetColorSpaceSettings SetColorSpaceSettings;
 } GSE_BridgeFunctions;
 
 #ifdef _WIN32
@@ -724,6 +730,8 @@ static inline int GSE_LoadBridgeFunctions(HMODULE emu_dll, GSE_BridgeFunctions *
     LOAD(SetLanguageIndex);
     LOAD(SetUsername);
     LOAD(SaveSettings);
+    LOAD(GetColorSpaceSettings);
+    LOAD(SetColorSpaceSettings);
     #undef LOAD
     /* At minimum, GetVersion must be present */
     return fn->GetVersion != NULL;

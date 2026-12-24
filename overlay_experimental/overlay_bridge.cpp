@@ -843,6 +843,24 @@ __declspec(dllexport) void GSE_OverlayBridge_SaveSettings(void)
     client->steam_overlay->Bridge_RequestSaveSettings();
 }
 
+__declspec(dllexport) int GSE_OverlayBridge_GetColorSpaceSettings(
+    int32_t *override_mode, int32_t *sdr_white_nits, int32_t *hlg_peak_nits)
+{
+    auto *client = get_steam_client();
+    if (!client || !client->steam_overlay) return 0;
+    return client->steam_overlay->Bridge_GetColorSpaceSettings(
+        override_mode, sdr_white_nits, hlg_peak_nits);
+}
+
+__declspec(dllexport) int GSE_OverlayBridge_SetColorSpaceSettings(
+    int32_t override_mode, int32_t sdr_white_nits, int32_t hlg_peak_nits)
+{
+    auto *client = get_steam_client();
+    if (!client || !client->steam_overlay) return 0;
+    return client->steam_overlay->Bridge_SetColorSpaceSettings(
+        override_mode, sdr_white_nits, hlg_peak_nits);
+}
+
 } // extern "C"
 
 #endif // EMU_OVERLAY

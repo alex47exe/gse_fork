@@ -199,24 +199,30 @@ struct Overlay_Appearance {
     NotificationPosition invite_pos = default_pos; // lobby/game invitation
     NotificationPosition chat_msg_pos = NotificationPosition::top_center; // chat message from a friend
 
-    // sRGB / gamma correction before GPU upload.
-    // Controls per-pixel colour-space transforms applied to overlay images and UI colours.
-    //   auto = detect from swap chain format: linear-HDR, PQ, _SRGB, or plain SDR.
-    //   on   = always apply the transform selected by Swapchain_Override (or auto-detect).
-    //   off  = never transform (original behaviour, raw sRGB bytes pass through).
+    // Controls decoding of image textures. UI vertex colors use the detected output
+    // transfer independently, even when image decoding is disabled.
+    //   auto = use backend color-space metadata, then format fallback.
+    //   on   = force decoding for a known HDR output; unknown output assumes linear HDR.
+    //   off  = preserve the original image texture values.
     enum class SrgbDecode { Auto, On, Off };
     SrgbDecode image_gamma = SrgbDecode::Auto;
 
     // Manual override for the detected swap chain colour space.
     // Useful when auto-detection produces the wrong result (e.g. OpenGL with GL_FRAMEBUFFER_SRGB,
     // or a game that creates an SDR swap chain but applies its own HDR tone-mapping shader).
-    //   auto       = rely on screenshot-based format detection (default).
+    //   auto       = rely on backend metadata, then screenshot-format fallback (default).
     //   linear_hdr = force scRGB / FP16 / linear treatment  (sRGB→linear + SDR-white scale).
     //   hdr10_pq   = force HDR10 PQ (ST.2084) treatment     (sRGB→linear→PQ encode).
+    //   hlg        = force HLG treatment using configured SDR white and HLG peak luminance.
     //   srgb_rtv   = force _SRGB back-buffer treatment      (sRGB→linear, hw re-encodes).
-    //   sdr        = force standard SDR UNORM               (no decode, optional contrast).
-    enum class SwapchainOverride { Auto, LinearHDR, HDR10PQ, SrgbRTV, SDR };
+    //   sdr        = force standard SDR UNORM.
+    enum class SwapchainOverride { Auto, LinearHDR, HDR10PQ, SrgbRTV, SDR, HLG };
     SwapchainOverride swapchain_override = SwapchainOverride::Auto;
+
+    // SDR reference white in nits. Zero uses the OS-reported value when available,
+    // otherwise 80 nits. HLG peak is the display peak assumed by the HLG OOTF inverse.
+    int sdr_white_nits = 0;
+    int hlg_peak_nits = 1000;
 
     // Per-image colour adjustments applied at texture upload time.
     // Brightness: linear multiplier (1.0 = unchanged).

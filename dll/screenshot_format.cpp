@@ -42,18 +42,21 @@ std::vector<uint8_t> ConvertToRGBA(const InGameOverlay::ScreenshotCallbackParame
                     b = srcPixel[2];
                     break;
                 case InGameOverlay::ScreenshotDataFormat_t::R8G8B8A8:
+                case InGameOverlay::ScreenshotDataFormat_t::R8G8B8A8_SRGB:
                     r = srcPixel[0];
                     g = srcPixel[1];
                     b = srcPixel[2];
                     a = srcPixel[3];
                     break;
                 case InGameOverlay::ScreenshotDataFormat_t::B8G8R8A8:
+                case InGameOverlay::ScreenshotDataFormat_t::B8G8R8A8_SRGB:
                     b = srcPixel[0];
                     g = srcPixel[1];
                     r = srcPixel[2];
                     a = srcPixel[3];
                     break;
                 case InGameOverlay::ScreenshotDataFormat_t::B8G8R8X8:
+                case InGameOverlay::ScreenshotDataFormat_t::B8G8R8X8_SRGB:
                     b = srcPixel[0];
                     g = srcPixel[1];
                     r = srcPixel[2];

@@ -554,9 +554,23 @@ static void load_overlay_appearance(class Settings *settings_client, class Setti
                 else if (value == "hdr10_pq")   mode = SO::HDR10PQ;
                 else if (value == "srgb_rtv")   mode = SO::SrgbRTV;
                 else if (value == "sdr")        mode = SO::SDR;
+                else if (value == "hlg")        mode = SO::HLG;
                 settings_client->overlay_appearance.swapchain_override = mode;
                 settings_server->overlay_appearance.swapchain_override = mode;
             // Swapchain colour-space override END <<<
+            } else if (name.compare("SDR_White_Nits") == 0) {
+                int val = std::stoi(value);
+                if (val < 0) val = 0;
+                else if (val > 0 && val < 80) val = 80;
+                else if (val > 1000) val = 1000;
+                settings_client->overlay_appearance.sdr_white_nits = val;
+                settings_server->overlay_appearance.sdr_white_nits = val;
+            } else if (name.compare("HLG_Peak_Nits") == 0) {
+                int val = std::stoi(value);
+                if (val < 400) val = 400;
+                else if (val > 10000) val = 10000;
+                settings_client->overlay_appearance.hlg_peak_nits = val;
+                settings_server->overlay_appearance.hlg_peak_nits = val;
             // >>> Image colour adjustments (brightness, contrast, gamma)
             } else if (name.compare("Image_Brightness") == 0) {
                 float val = std::stof(value);
@@ -2700,7 +2714,8 @@ uint32 create_localstorage_settings(Settings **settings_client_out, Settings **s
     return appid;
 }
 
-void save_global_settings(class Local_Storage *local_storage, const char *name, const char *language)
+void save_global_settings(class Local_Storage *local_storage, const char *name, const char *language,
+    const Overlay_Appearance& overlay_appearance)
 {
     save_global_ini_value(
         local_storage,
@@ -2714,6 +2729,32 @@ void save_global_settings(class Local_Storage *local_storage, const char *name, 
         config_ini_user,
         "user::general", "language", IniValue(language),
         "the language reported to the game, default is 'english', check 'API language code' in https://partner.steamgames.com/doc/store/localization/languages"
+    );
+
+    static const char* swapchain_override_names[] = {
+        "auto", "linear_hdr", "hdr10_pq", "srgb_rtv", "sdr", "hlg"
+    };
+    const auto override_index = static_cast<size_t>(overlay_appearance.swapchain_override);
+    const char* swapchain_override = override_index < sizeof(swapchain_override_names) / sizeof(swapchain_override_names[0])
+        ? swapchain_override_names[override_index]
+        : swapchain_override_names[0];
+    save_global_ini_value(
+        local_storage,
+        config_ini_user,
+        "overlay::appearance", "Swapchain_Override", IniValue(swapchain_override),
+        "auto, linear_hdr, hdr10_pq, srgb_rtv, sdr, or hlg"
+    );
+    save_global_ini_value(
+        local_storage,
+        config_ini_user,
+        "overlay::appearance", "SDR_White_Nits", IniValue(static_cast<long>(overlay_appearance.sdr_white_nits)),
+        "0 uses the OS value when available, otherwise 80 nits; manual range is 80-1000"
+    );
+    save_global_ini_value(
+        local_storage,
+        config_ini_user,
+        "overlay::appearance", "HLG_Peak_Nits", IniValue(static_cast<long>(overlay_appearance.hlg_peak_nits)),
+        "assumed HLG display peak in nits (400-10000)"
     );
 }
 

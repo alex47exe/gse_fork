@@ -27,6 +27,8 @@
 #endif
 
 #include "InGameOverlay/RendererDetector.h"
+// GSE HDR: the final ImGui vertex buffers are color-managed after all native UI is drawn.
+#include <imgui_internal.h>
 
 #include "dll/dll.h"
 #include "dll/settings_parser.h"
@@ -74,7 +76,6 @@ static void format_ip_address(uint32 ip, char *buf, size_t len);
 //   SCS_LINEAR_HDR    ( 0)  FP16 scRGB / FP32 / 16-bit linear UNORM.
 //                            Needs:  sRGB→linear decode  +  SDR-white scale.
 //   SCS_SDR_UNORM     ( 1)  Standard 8- or 16-bit SDR (no hw sRGB encoding).
-//                            Needs:  optional mild contrast boost.
 //   SCS_HDR10_PQ      ( 2)  10-bit HDR10 with PQ (ST.2084) transfer.
 //                            Needs:  sRGB→linear→PQ encode  +  nit scaling.
 //   SCS_SDR_SRGB_RTV  ( 3)  _SRGB back-buffer (hw applies sRGB on RTV write).
@@ -86,6 +87,7 @@ enum SwapchainColorSpace : int {
     SCS_SDR_UNORM    =  1,   // Standard SDR 8/16-bit
     SCS_HDR10_PQ     =  2,   // HDR10 PQ (ST.2084, R10G10B10A2)
     SCS_SDR_SRGB_RTV =  3,   // _SRGB back-buffer (hw sRGB encoding)
+    SCS_HLG          =  4,   // HLG transfer; display peak is configurable
 };
 static SwapchainColorSpace s_swapchain_cs = SCS_UNKNOWN;
 // File-scope pointer to the current Overlay_Appearance, set once per frame in overlay_render_proc.
@@ -101,17 +103,42 @@ static SwapchainColorSpace effective_swapchain_cs()
             case SO::HDR10PQ:   return SCS_HDR10_PQ;
             case SO::SrgbRTV:   return SCS_SDR_SRGB_RTV;
             case SO::SDR:       return SCS_SDR_UNORM;
+            case SO::HLG:       return SCS_HLG;
             default: break; // Auto — fall through to detected
         }
     }
     return s_swapchain_cs;
+}
+
+// Image_Gamma controls texture decoding, not the output color transform applied to UI vertices.
+static SwapchainColorSpace effective_texture_color_space()
+{
+    using SD = Overlay_Appearance::SrgbDecode;
+    const SwapchainColorSpace cs = effective_swapchain_cs();
+    if (s_ov_app != nullptr && s_ov_app->image_gamma == SD::Off)
+        return SCS_SDR_UNORM;
+    if (s_ov_app != nullptr && s_ov_app->image_gamma == SD::On && cs == SCS_UNKNOWN)
+        return SCS_LINEAR_HDR;
+    return cs;
+}
+
+static SwapchainColorSpace renderer_output_color_space(InGameOverlay::RendererOutputColorSpace_t color_space)
+{
+    using OCS = InGameOverlay::RendererOutputColorSpace_t;
+    switch (color_space) {
+        case OCS::SDR:    return SCS_SDR_UNORM;
+        case OCS::Linear: return SCS_LINEAR_HDR;
+        case OCS::PQ:     return SCS_HDR10_PQ;
+        case OCS::HLG:    return SCS_HLG;
+        default:          return SCS_UNKNOWN;
+    }
 }
 static const char* s_swapchain_fmt_str   = "Detecting..."; // DXGI format name
 static const char* s_swapchain_type_str  = "Detecting..."; // HDR/SDR type  |  gamma  |  colour gamut
 // SDR white level scale for HDR colour correction.
 //   s_sdr_white_scale = sdr_white_nits / 80.0f
 //   1.0f = standard 80-nit SDR white (default / fallback)
-//   e.g. 200 nits SDR white -> scale = 2.5 (overlay and ImGui colours boosted proportionally)
+//   e.g. 200 nits SDR white -> scale = 2.5 (applied to native ImGui vertex colors)
 static float       s_sdr_white_scale     = 1.0f;
 static bool        s_sdr_scale_queried   = false; // true once display info has been queried
 static bool        s_pending_sdr_refresh = false; // set on Reset/Removing; drained in overlay_render_proc
@@ -124,7 +151,7 @@ static float       s_img_gamma_adj  = 1.0f;
 // Texture cache invalidation tracking — mirrors the addon's approach.
 // When these change, all baked textures (achievement icons, avatars, SCE) must be re-uploaded.
 static SwapchainColorSpace s_cached_tex_cs    = SCS_UNKNOWN;
-static float               s_cached_tex_scale = 1.0f;
+static Overlay_Appearance::SrgbDecode s_cached_tex_gamma_mode = Overlay_Appearance::SrgbDecode::Auto;
 static float               s_cached_tex_brightness = 1.0f;
 static float               s_cached_tex_contrast   = 1.0f;
 static float               s_cached_tex_gamma_adj  = 1.0f;
@@ -145,9 +172,8 @@ static ImU32 adjust_imgui_color_u32_for_swapchain(ImU32 c);
 // Shorthand macros for wrapping inline sRGB colours for the active swap-chain colour space.
 // TC()   — transforms an ImVec4 (used with TextColored, PushStyleColor).
 // TC32() — transforms an ImU32  (used with AddRectFilled, AddRect, AddText, draw helpers).
-// HDR transforms are applied only to textures (via transform_pixels_to_fp16);
-// InGameOverlay handles the ImGui colour-space conversion internally, so UI
-// colours are passed through unchanged.
+// Color transforms are applied to completed ImGui draw-list vertex colors at
+// the end of overlay_render_proc; the renderer backend itself is color-space agnostic.
 #define TC(c) (c)
 #define TC32(c) (c)
 
@@ -214,7 +240,43 @@ static void arm_swapchain_format_detect(InGameOverlay::RendererHook_t* r)
     s_swapchain_type_str  = "Detecting...";
     r->SetScreenshotCallback([](InGameOverlay::ScreenshotCallbackParameter_t const* sc, void* user) {
         using F = InGameOverlay::ScreenshotDataFormat_t;
-        if (!sc || sc->Format == F::Unknown) {
+        auto* r2 = static_cast<InGameOverlay::RendererHook_t*>(user);
+        SwapchainColorSpace api_cs = r2 != nullptr
+            ? renderer_output_color_space(r2->GetOutputColorSpace())
+            : SCS_UNKNOWN;
+
+        if (api_cs != SCS_UNKNOWN) {
+            if (api_cs == SCS_SDR_UNORM && sc != nullptr) {
+                switch (sc->Format) {
+                    case F::R8G8B8A8_SRGB:
+                    case F::B8G8R8A8_SRGB:
+                    case F::B8G8R8X8_SRGB:
+                        api_cs = SCS_SDR_SRGB_RTV;
+                        break;
+                    default:
+                        break;
+                }
+            }
+            s_swapchain_fmt_str = "Backend color-space metadata";
+            s_swapchain_cs = api_cs;
+            switch (api_cs) {
+                case SCS_LINEAR_HDR:
+                    s_swapchain_type_str = "HDR | scRGB / Linear";
+                    break;
+                case SCS_HDR10_PQ:
+                    s_swapchain_type_str = "PQ (ST.2084) | BT.2020";
+                    break;
+                case SCS_HLG:
+                    s_swapchain_type_str = "HLG | BT.2020";
+                    break;
+                case SCS_SDR_SRGB_RTV:
+                    s_swapchain_type_str = "SDR | sRGB RTV";
+                    break;
+                default:
+                    s_swapchain_type_str = "SDR | UNORM";
+                    break;
+            }
+        } else if (!sc || sc->Format == F::Unknown) {
             s_swapchain_fmt_str  = "Unknown";
             s_swapchain_type_str = "Unknown";
             s_swapchain_cs = SCS_SDR_UNORM;
@@ -346,7 +408,6 @@ static void arm_swapchain_format_detect(InGameOverlay::RendererHook_t* r)
                     break;
             }
         }
-        auto* r2 = static_cast<InGameOverlay::RendererHook_t*>(user);
         r2->SetScreenshotCallback(nullptr, nullptr);
         r2->TakeScreenshot(InGameOverlay::ScreenshotType_t::None);
     }, r);
@@ -744,7 +805,7 @@ bool Steam_Overlay::renderer_hook_proc()
             // Reset texture cache tracking so the per-frame invalidation check
             // in overlay_render_proc() doesn't trigger a redundant second flush.
             s_cached_tex_cs    = SCS_UNKNOWN;
-            s_cached_tex_scale = 1.0f;
+            s_cached_tex_gamma_mode = Overlay_Appearance::SrgbDecode::Auto;
             s_cached_tex_brightness = 1.0f;
             s_cached_tex_contrast   = 1.0f;
             s_cached_tex_gamma_adj  = 1.0f;
@@ -2805,12 +2866,15 @@ static std::vector<DisplayHdrDetail_t> query_display_hdr_details()
 
 // Query display HDR info, update s_sdr_white_scale, and mark the scale as queried.
 // Returns the display list so the settings panel can display it without double-querying.
-// Scale selection: prefers the first HDR-enabled display; falls back to the first display
-// with any valid sdr_white_nits value; otherwise keeps the current scale.
+// A positive user value overrides OS detection; zero selects the OS value or 80-nit fallback.
 static std::vector<DisplayHdrDetail_t> refresh_sdr_white_scale()
 {
     auto displays = query_display_hdr_details();
     s_sdr_scale_queried = true;
+    if (s_ov_app && s_ov_app->sdr_white_nits > 0) {
+        s_sdr_white_scale = s_ov_app->sdr_white_nits / 80.0f;
+        return displays;
+    }
     int best_nits = -1;
     // First pass: HDR-active display
     for (const auto& d : displays)
@@ -2827,9 +2891,10 @@ static std::vector<DisplayHdrDetail_t> refresh_sdr_white_scale()
 }
 
 // sRGB->linear decode before GPU upload.
-// ingame_overlay forces DXGI_FORMAT_R8G8B8A8_UNORM on its own RTV so there is NO
-// hardware sRGB encoding at the overlay render pass.  sRGB-encoded PNG bytes write
-// as-is into the back buffer regardless of the swap-chain format.
+// The renderer uses the back buffer's default/declared RTV format rather than
+// explicitly requesting an _SRGB view. For the usual DXGI swap-chain UNORM formats,
+// writes therefore do not apply hardware sRGB encoding; uploaded PNG values pass
+// through numerically.
 //
 // When to decode / adjust:
 //   FP16/scRGB swap chain (R16G16B16A16_FLOAT)  — HDR path:
@@ -2841,77 +2906,64 @@ static std::vector<DisplayHdrDetail_t> refresh_sdr_white_scale()
 //     UNORM bytes pass through to the display correctly, but a gentle 1.15× contrast boost
 //     (applied in the sRGB domain around mid-grey) is added when running on a modern API
 //     with a confirmed SDR swap chain.
-//   HDR10 (R10G10B10A2, PQ gamma):
-//     sRGB decode would produce wrong PQ colours.  NO decode, NO contrast.
-//   DX9 / OpenGL: linear framebuffer, no sRGB path.  NO adjustment.
+//   HDR10 PQ / HLG:
+//     decode image textures to linear modulation values; the output transfer is
+//     handled by the ImGui vertex-color path.
+//   SDR UNORM: preserve source values unless explicit image adjustments are set.
 //
 // Controlled by Overlay_Appearance::image_gamma (auto/on/off).
-// "auto": HDR decode + lift ONLY when confirmed FP16/scRGB; SDR contrast on confirmed SDR.
-// "on":   always apply HDR decode + lift.
-// "off":  never adjust.
+// "auto": use reported HDR/sRGB transfer metadata; unknown backends use format fallback.
+// "on":   force the HDR image-texture decode path.
+// "off":  keep raw texture color values; the separate image-adjustment sliders still apply.
 
-static void srgb_decode_pixels_if_needed(InGameOverlay::RendererHook_t *renderer,
+static void srgb_decode_pixels_if_needed(InGameOverlay::RendererHook_t*,
                                          const Overlay_Appearance::SrgbDecode mode,
                                          uint8_t *rgba, size_t npixels)
 {
-    using RHT = InGameOverlay::RendererHookType_t;
     using SD  = Overlay_Appearance::SrgbDecode;
 
     // Determine which transform path to take based on the swap chain classification.
     // Possible paths:
-    //   decode_linear_hdr  : sRGB→linear + SDR-white scale  (scRGB / FP16 / FP32 / 16-bit linear)
-    //   decode_pq          : sRGB→linear→PQ encode + nit scale  (HDR10 PQ swap chains)
+    //   decode_linear_hdr  : sRGB→linear image data; vertex colors carry SDR-white gain
+    //   decode_pq          : sRGB→linear image data; vertex colors carry PQ encoding
     //   decode_srgb_rtv    : sRGB→linear only (no scale)  (_SRGB back-buffer with hw encoding)
     //   sdr_contrast       : mild 1.15× contrast boost  (SDR UNORM, modern APIs)
     //   (none)             : raw pass-through
     bool decode_linear_hdr = false;
     bool decode_pq         = false;
+    bool decode_hlg        = false;
     bool decode_srgb_rtv   = false;
-    bool sdr_contrast      = false;
 
-    bool modern_api = false;
-    if (renderer) {
-        switch (renderer->GetRendererHookType()) {
-            case RHT::DirectX10:
-            case RHT::DirectX11:
-            case RHT::DirectX12:
-            case RHT::Vulkan:
-            case RHT::Metal:
-                modern_api = true;
-                break;
-            default:
-                break;
-        }
-    }
-
-    const SwapchainColorSpace ecs = effective_swapchain_cs();
+    const SwapchainColorSpace ecs = effective_texture_color_space();
 
     if (mode == SD::On) {
-        // Forced on: pick path based on effective colour space, or fall back to linear HDR decode.
+        // Force decoding only when detection is unknown or indicates a transfer that needs it.
         switch (ecs) {
             case SCS_HDR10_PQ:     decode_pq = true;         break;
+            case SCS_HLG:          decode_hlg = true;        break;
             case SCS_SDR_SRGB_RTV: decode_srgb_rtv = true;   break;
-            default:               decode_linear_hdr = true;  break;
+            case SCS_LINEAR_HDR:  decode_linear_hdr = true;  break;
+            default: break;
         }
-    } else if (mode == SD::Auto && modern_api) {
+    } else if (mode == SD::Auto) {
         switch (ecs) {
             case SCS_LINEAR_HDR:   decode_linear_hdr = true;  break;
             case SCS_HDR10_PQ:     decode_pq = true;          break;
+            case SCS_HLG:          decode_hlg = true;         break;
             case SCS_SDR_SRGB_RTV: decode_srgb_rtv = true;    break;
-            case SCS_SDR_UNORM:    sdr_contrast = true;       break;
-            default: break; // SCS_UNKNOWN: no transform
+            default: break;
         }
     }
 
-    if (!decode_linear_hdr && !decode_pq && !decode_srgb_rtv && !sdr_contrast) return;
+    const bool has_adj = (s_img_brightness != 1.0f || s_img_contrast != 1.0f || s_img_gamma_adj != 1.0f);
+    if (!decode_linear_hdr && !decode_pq && !decode_hlg && !decode_srgb_rtv && !has_adj) return;
 
     // Apply the user's brightness / contrast / gamma adjustments in linear space.
     // This runs as a pre-pass in the sRGB domain, so every transfer path below
-    // (linear HDR / PQ / sRGB RTV / SDR) works on already-adjusted pixels:
+    // (linear HDR / PQ / HLG / sRGB RTV / SDR) works on already-adjusted pixels:
     //   adjusted = srgb_encode(adjust(srgb_decode(byte)))
     // which is exactly what the FP16 path does via transform_pixels_to_fp16(),
     // keeping the 8-bit fallback consistent with it (just with less precision).
-    const bool has_adj = (s_img_brightness != 1.0f || s_img_contrast != 1.0f || s_img_gamma_adj != 1.0f);
     if (has_adj) {
         static uint8_t adj_lut[256];
         static float   adj_lut_for_b = -1.0f, adj_lut_for_c = -1.0f, adj_lut_for_g = -1.0f;
@@ -2940,71 +2992,26 @@ static void srgb_decode_pixels_if_needed(InGameOverlay::RendererHook_t *renderer
         }
     }
 
-    if (decode_linear_hdr) {
-        // HDR / FP16-scRGB path: sRGB→linear decode scaled by s_sdr_white_scale.
-        // s_sdr_white_scale = sdr_white_nits / 80.0f (queried from the OS display API).
-        // scRGB convention: 1.0 = 80 nits.  If Windows SDR white is 200 nits, the OS
-        // scales SDR content by 2.5× when compositing.  We apply the same factor so our
-        // overlay sits at the same perceived brightness as the game's own SDR UI.
-        // To mitigate the uint8 saturation problem for high SDR-white scales, we use a
-        // soft shoulder (Reinhard-like) that compresses highlights instead of hard-clipping.
-        static uint8_t hdr_lut[256];
-        static float   hdr_lut_built_for = -1.0f;
-        if (hdr_lut_built_for != s_sdr_white_scale) {
-            hdr_lut_built_for = s_sdr_white_scale;
+    if (!decode_linear_hdr && !decode_pq && !decode_hlg && !decode_srgb_rtv)
+        return;
+
+    if (decode_linear_hdr || decode_pq || decode_hlg) {
+        // GSE HDR: store linear-light samples; the output transfer belongs to
+        // vertex colors, not the sampled texture.
+        static uint8_t linear_hdr_lut[256];
+        static bool linear_hdr_lut_ready = false;
+        if (!linear_hdr_lut_ready) {
             for (int i = 0; i < 256; ++i) {
-                float s = i / 255.0f;
-                float l = (s <= 0.04045f) ? s / 12.92f : powf((s + 0.055f) / 1.055f, 2.4f);
-                l *= s_sdr_white_scale; // lift to match display SDR white brightness
-                // Soft shoulder: Reinhard tone-map when scale > 1 to avoid hard clipping.
-                // Maps [0, ∞) → [0, 1).  At scale=1 it's close to identity below 1.0.
-                if (s_sdr_white_scale > 1.0f)
-                    l = l / (1.0f + l);
-                hdr_lut[i] = (uint8_t)(fminf(l * 255.0f + 0.5f, 255.0f));
+                const float s = i / 255.0f;
+                const float lin = (s <= 0.04045f) ? s / 12.92f : powf((s + 0.055f) / 1.055f, 2.4f);
+                linear_hdr_lut[i] = static_cast<uint8_t>(fminf(lin * 255.0f + 0.5f, 255.0f));
             }
+            linear_hdr_lut_ready = true;
         }
         for (size_t i = 0; i < npixels; ++i, rgba += 4) {
-            rgba[0] = hdr_lut[rgba[0]];
-            rgba[1] = hdr_lut[rgba[1]];
-            rgba[2] = hdr_lut[rgba[2]];
-        }
-    } else if (decode_pq) {
-        // HDR10 PQ path: sRGB → linear → PQ (ST.2084) encode.
-        // PQ reference: ITU-R BT.2100, SMPTE ST 2084.
-        //   m1 = 2610 / 16384 = 0.1593017578125
-        //   m2 = 2523 / 32    = 78.84375
-        //   c1 = 3424 / 4096  = 0.8359375    (= c3 − c2 + 1)
-        //   c2 = 2413 / 128   = 18.8515625
-        //   c3 = 2392 / 128   = 18.6875
-        // Input:  linear light normalised to 10000 nits  →  L = linear_nits / 10000.
-        // Output: PQ value [0, 1] → scale to uint8 [0, 255].
-        // SDR UI at s_sdr_white_scale*80 nits (e.g. 200 nits) → PQ ≈ 0.509 → uint8 ≈ 130.
-        static uint8_t pq_lut[256];
-        static float   pq_lut_built_for = -1.0f;
-        if (pq_lut_built_for != s_sdr_white_scale) {
-            pq_lut_built_for = s_sdr_white_scale;
-            constexpr float m1 = 0.1593017578125f;
-            constexpr float m2 = 78.84375f;
-            constexpr float c1 = 0.8359375f;
-            constexpr float c2 = 18.8515625f;
-            constexpr float c3 = 18.6875f;
-            for (int i = 0; i < 256; ++i) {
-                float s = i / 255.0f;
-                // sRGB EOTF → linear [0,1] where 1 = diffuse white
-                float lin = (s <= 0.04045f) ? s / 12.92f : powf((s + 0.055f) / 1.055f, 2.4f);
-                // Scale to absolute nits, then normalise to 10000.
-                float nits = lin * s_sdr_white_scale * 80.0f; // e.g. 1.0 * 2.5 * 80 = 200 nits
-                float Y = fminf(nits / 10000.0f, 1.0f);
-                // PQ OETF
-                float Ym1 = powf(Y, m1);
-                float pq  = powf((c1 + c2 * Ym1) / (1.0f + c3 * Ym1), m2);
-                pq_lut[i] = (uint8_t)(fminf(pq * 255.0f + 0.5f, 255.0f));
-            }
-        }
-        for (size_t i = 0; i < npixels; ++i, rgba += 4) {
-            rgba[0] = pq_lut[rgba[0]];
-            rgba[1] = pq_lut[rgba[1]];
-            rgba[2] = pq_lut[rgba[2]];
+            rgba[0] = linear_hdr_lut[rgba[0]];
+            rgba[1] = linear_hdr_lut[rgba[1]];
+            rgba[2] = linear_hdr_lut[rgba[2]];
         }
     } else if (decode_srgb_rtv) {
         // _SRGB back-buffer path: the RTV has hardware sRGB encoding, so the GPU will
@@ -3026,55 +3033,54 @@ static void srgb_decode_pixels_if_needed(InGameOverlay::RendererHook_t *renderer
             rgba[1] = srgb_rtv_lut[rgba[1]];
             rgba[2] = srgb_rtv_lut[rgba[2]];
         }
-    } else {
-        // SDR path: mild contrast boost (~1.15×) in the sRGB domain around mid-grey.
-        static uint8_t sdr_lut[256];
-        static bool sdr_lut_ready = false;
-        if (!sdr_lut_ready) {
-            constexpr float kContrast = 1.15f;
-            for (int i = 0; i < 256; ++i) {
-                float s = i / 255.0f;
-                float l = (s - 0.5f) * kContrast + 0.5f;
-                l = (l < 0.f ? 0.f : (l > 1.f ? 1.f : l));
-                sdr_lut[i] = (uint8_t)(l * 255.0f + 0.5f);
-            }
-            sdr_lut_ready = true;
-        }
-        for (size_t i = 0; i < npixels; ++i, rgba += 4) {
-            rgba[0] = sdr_lut[rgba[0]];
-            rgba[1] = sdr_lut[rgba[1]];
-            rgba[2] = sdr_lut[rgba[2]];
-        }
     }
 }
 
-// Decode an sRGB float channel to linear and scale by s_sdr_white_scale.
-// Used to adjust ImGui style colors for linear-HDR and PQ swap chains.
-// For _SRGB back-buffers, decode to linear only (no scale).
+// sRGB→linear only (no scale) — for _SRGB back-buffer.
+static float srgb_ch_decode_only(float c)
+{
+    return (c <= 0.04045f) ? c / 12.92f : powf((c + 0.055f) / 1.055f, 2.4f);
+}
+// Decode and scale an ImGui vertex color for the scRGB path.
 static float srgb_ch_decode_scale(float c)
 {
-    float l = (c <= 0.04045f) ? c / 12.92f : powf((c + 0.055f) / 1.055f, 2.4f);
-    return l * s_sdr_white_scale;
+    return srgb_ch_decode_only(c) * s_sdr_white_scale;
 }
-// PQ OETF for a single float channel (used for ImGui colours on HDR10 PQ swap chains).
-static float srgb_ch_to_pq(float c)
+
+static ImVec4 srgb_to_bt2020_linear(ImVec4 c)
+{
+    const float r = srgb_ch_decode_only(c.x);
+    const float g = srgb_ch_decode_only(c.y);
+    const float b = srgb_ch_decode_only(c.z);
+    return ImVec4(
+        0.6274040f * r + 0.3292820f * g + 0.0433136f * b,
+        0.0690970f * r + 0.9195400f * g + 0.0113612f * b,
+        0.0163916f * r + 0.0880132f * g + 0.8955950f * b,
+        c.w);
+}
+
+static float pq_encode_nits(float nits)
 {
     constexpr float m1 = 0.1593017578125f;
     constexpr float m2 = 78.84375f;
     constexpr float c1 = 0.8359375f;
     constexpr float c2 = 18.8515625f;
     constexpr float c3 = 18.6875f;
-    float lin = (c <= 0.04045f) ? c / 12.92f : powf((c + 0.055f) / 1.055f, 2.4f);
-    float nits = lin * s_sdr_white_scale * 80.0f;
-    float Y = fminf(nits / 10000.0f, 1.0f);
-    float Ym1 = powf(Y, m1);
-    return powf((c1 + c2 * Ym1) / (1.0f + c3 * Ym1), m2);
+    const float y = powf(fminf(fmaxf(nits, 0.0f) / 10000.0f, 1.0f), m1);
+    return powf((c1 + c2 * y) / (1.0f + c3 * y), m2);
 }
-// sRGB→linear only (no scale) — for _SRGB back-buffer.
-static float srgb_ch_decode_only(float c)
+
+static float hlg_oetf(float scene_linear)
 {
-    return (c <= 0.04045f) ? c / 12.92f : powf((c + 0.055f) / 1.055f, 2.4f);
+    constexpr float a = 0.17883277f;
+    constexpr float b = 0.28466892f;
+    constexpr float c = 0.55991073f;
+    const float value = fminf(fmaxf(scene_linear, 0.0f), 1.0f);
+    return value <= (1.0f / 12.0f)
+        ? sqrtf(3.0f * value)
+        : a * logf(12.0f * value - b) + c;
 }
+
 static ImVec4 adjust_imgui_color_for_swapchain(ImVec4 c)
 {
     // Only transform when a non-SDR-UNORM colour space is confirmed.  Alpha preserved as-is.
@@ -3084,9 +3090,31 @@ static ImVec4 adjust_imgui_color_for_swapchain(ImVec4 c)
                           srgb_ch_decode_scale(c.y),
                           srgb_ch_decode_scale(c.z), c.w);
         case SCS_HDR10_PQ:
-            return ImVec4(srgb_ch_to_pq(c.x),
-                          srgb_ch_to_pq(c.y),
-                          srgb_ch_to_pq(c.z), c.w);
+        {
+            ImVec4 linear = srgb_to_bt2020_linear(c);
+            const float white_nits = s_sdr_white_scale * 80.0f;
+            return ImVec4(pq_encode_nits(linear.x * white_nits),
+                          pq_encode_nits(linear.y * white_nits),
+                          pq_encode_nits(linear.z * white_nits), c.w);
+        }
+        case SCS_HLG:
+        {
+            ImVec4 linear = srgb_to_bt2020_linear(c);
+            const float peak_nits = fminf(fmaxf(static_cast<float>(
+                s_ov_app ? s_ov_app->hlg_peak_nits : 1000), 400.0f), 10000.0f);
+            const float gamma = 1.2f + 0.42f * log10f(peak_nits / 1000.0f);
+            const float peak = peak_nits;
+            const float r = fminf(fmaxf(linear.x * s_sdr_white_scale * 80.0f / peak, 0.0f), 1.0f);
+            const float g = fminf(fmaxf(linear.y * s_sdr_white_scale * 80.0f / peak, 0.0f), 1.0f);
+            const float b = fminf(fmaxf(linear.z * s_sdr_white_scale * 80.0f / peak, 0.0f), 1.0f);
+            const float display_luma = 0.2627f * r + 0.6780f * g + 0.0593f * b;
+            if (display_luma <= 0.0f)
+                return ImVec4(0.0f, 0.0f, 0.0f, c.w);
+            const float ootf_scale = powf(display_luma, (gamma - 1.0f) / gamma);
+            return ImVec4(hlg_oetf(r / ootf_scale),
+                          hlg_oetf(g / ootf_scale),
+                          hlg_oetf(b / ootf_scale), c.w);
+        }
         case SCS_SDR_SRGB_RTV:
             return ImVec4(srgb_ch_decode_only(c.x),
                           srgb_ch_decode_only(c.y),
@@ -3102,6 +3130,15 @@ static ImU32 adjust_imgui_color_u32_for_swapchain(ImU32 c)
     ImVec4 v = ImGui::ColorConvertU32ToFloat4(c);
     v = adjust_imgui_color_for_swapchain(v);
     return ImGui::ColorConvertFloat4ToU32(v);
+}
+
+static void transform_native_draw_list_colors(ImDrawList* drawList)
+{
+    if (drawList == nullptr)
+        return;
+
+    for (ImDrawVert& vertex : drawList->VtxBuffer)
+        vertex.col = adjust_imgui_color_u32_for_swapchain(vertex.col);
 }
 
 // ── FP16 texture upload helpers ──────────────────────────────────────────────
@@ -3142,9 +3179,9 @@ static inline float apply_image_adjustments(float lin, float brightness, float c
     return lin < 0.0f ? 0.0f : lin;
 }
 
-// Convert RGBA8 sRGB pixels → R16G16B16A16_FLOAT with colour-space transform baked in.
+// Convert RGBA8 sRGB pixels to the texture domain expected by the active swap-chain.
 static std::vector<uint16_t> transform_pixels_to_fp16(const uint8_t *pixels, int w, int h,
-                                                      SwapchainColorSpace cs, float sdr_scale,
+                                                      SwapchainColorSpace cs,
                                                       float brightness = 1.0f, float contrast = 1.0f,
                                                       float gamma_adj = 1.0f)
 {
@@ -3158,23 +3195,20 @@ static std::vector<uint16_t> transform_pixels_to_fp16(const uint8_t *pixels, int
             for (int ch = 0; ch < 3; ++ch) {
                 float lin = srgb_byte_to_linear(s[ch]);
                 if (has_adj) lin = apply_image_adjustments(lin, brightness, contrast, gamma_adj);
-                d[ch] = float_to_half(lin * sdr_scale);
+                // The SDR-white scale is applied to vertex colors, not twice to image pixels.
+                d[ch] = float_to_half(lin);
             }
             d[3] = float_to_half(s[3] / 255.0f);
         }
-    } else if (cs == SCS_HDR10_PQ) {
-        constexpr float m1 = 0.1593017578125f, m2 = 78.84375f;
-        constexpr float c1 = 0.8359375f, c2 = 18.8515625f, c3 = 18.6875f;
-        const float nits = sdr_scale * 80.0f;
+    } else if (cs == SCS_HDR10_PQ || cs == SCS_HLG) {
+        // HDR transfer encoding belongs to vertex colors, not the sampled texture.
         for (int i = 0; i < count; ++i) {
             const uint8_t *s = pixels + i * 4;
             uint16_t      *d = out.data() + i * 4;
             for (int ch = 0; ch < 3; ++ch) {
                 float lin = srgb_byte_to_linear(s[ch]);
                 if (has_adj) lin = apply_image_adjustments(lin, brightness, contrast, gamma_adj);
-                float L = fminf((lin * nits) / 10000.0f, 1.0f);
-                float Lm1 = powf(L, m1);
-                d[ch] = float_to_half(powf((c1 + c2 * Lm1) / (1.0f + c3 * Lm1), m2));
+                d[ch] = float_to_half(lin);
             }
             d[3] = float_to_half(s[3] / 255.0f);
         }
@@ -3224,8 +3258,8 @@ static bool should_use_fp16()
     if (!s_renderer_supports_fp16)
         return false;
 
-    SwapchainColorSpace cs = effective_swapchain_cs();
-    if (cs == SCS_LINEAR_HDR || cs == SCS_HDR10_PQ || cs == SCS_SDR_SRGB_RTV)
+    SwapchainColorSpace cs = effective_texture_color_space();
+    if (cs == SCS_LINEAR_HDR || cs == SCS_HDR10_PQ || cs == SCS_HLG || cs == SCS_SDR_SRGB_RTV)
         return true;
     return (s_img_brightness != 1.0f || s_img_contrast != 1.0f || s_img_gamma_adj != 1.0f);
 }
@@ -3256,7 +3290,7 @@ bool Steam_Overlay::try_load_ach_icon(Overlay_Achievement &ach, bool achieved, b
         auto& icon_decoded_data = achieved ? ach.icon_decoded_data : ach.icon_gray_decoded_data;
         if (should_use_fp16()) {
             auto fp16 = transform_pixels_to_fp16((const uint8_t*)image_info->data.data(), iw, ih,
-                                                  effective_swapchain_cs(), s_sdr_white_scale,
+                                                  effective_texture_color_space(),
                                                   s_img_brightness, s_img_contrast, s_img_gamma_adj);
             icon_decoded_data.assign(reinterpret_cast<const char*>(fp16.data()), fp16.size() * sizeof(uint16_t));
             icon_rsrc->AttachResource((void*)icon_decoded_data.data(), (uint32_t)iw, (uint32_t)ih,
@@ -3309,7 +3343,7 @@ bool Steam_Overlay::try_load_avatar(friend_window_state &state, uint64 steam_id)
     // Store pixel data - AttachResource holds a raw pointer so buffer must outlive resource
     if (should_use_fp16()) {
         auto fp16 = transform_pixels_to_fp16((const uint8_t*)img->data.data(), iw, ih,
-                                              effective_swapchain_cs(), s_sdr_white_scale,
+                                              effective_texture_color_space(),
                                               s_img_brightness, s_img_contrast, s_img_gamma_adj);
         state.avatar_pixels.assign(reinterpret_cast<const char*>(fp16.data()), fp16.size() * sizeof(uint16_t));
         state.avatar_resource->AttachResource((void*)state.avatar_pixels.data(), (uint32_t)iw, (uint32_t)ih,
@@ -3357,7 +3391,7 @@ bool Steam_Overlay::try_load_local_avatar()
     // Store pixel data - AttachResource holds a raw pointer so buffer must outlive resource
     if (should_use_fp16()) {
         auto fp16 = transform_pixels_to_fp16((const uint8_t*)img->data.data(), iw, ih,
-                                              effective_swapchain_cs(), s_sdr_white_scale,
+                                              effective_texture_color_space(),
                                               s_img_brightness, s_img_contrast, s_img_gamma_adj);
         local_avatar_pixels.assign(reinterpret_cast<const char*>(fp16.data()), fp16.size() * sizeof(uint16_t));
         local_avatar_resource->AttachResource((void*)local_avatar_pixels.data(), (uint32_t)iw, (uint32_t)ih,
@@ -3418,20 +3452,19 @@ void Steam_Overlay::overlay_render_proc()
         refresh_sdr_white_scale();
 
     // ── Texture cache invalidation ──────────────────────────────────────
-    // If the swapchain colour space, SDR scale, or image adjustments changed
-    // since we last baked the textures, invalidate everything so they are
-    // re-decoded + re-uploaded with the new parameters on next access.
+    // Texture data depends on the color space and image adjustments; SDR-white
+    // gain is applied to vertex colors at draw time and does not require re-upload.
     {
-        const SwapchainColorSpace cur_cs = effective_swapchain_cs();
+        const SwapchainColorSpace cur_cs = effective_texture_color_space();
         const bool cs_changed    = (cur_cs != s_cached_tex_cs);
-        const bool scale_changed = (cur_cs != SCS_SDR_UNORM && cur_cs != SCS_UNKNOWN &&
-                                    fabsf(s_sdr_white_scale - s_cached_tex_scale) > 0.01f);
+        const bool gamma_changed = (s_ov_app->image_gamma != s_cached_tex_gamma_mode);
         const bool adj_changed   = (fabsf(s_img_brightness - s_cached_tex_brightness) > 0.001f ||
                                     fabsf(s_img_contrast   - s_cached_tex_contrast)   > 0.001f ||
                                     fabsf(s_img_gamma_adj  - s_cached_tex_gamma_adj)  > 0.001f);
-        if (cs_changed || scale_changed || adj_changed) {
-            PRINT_DEBUG("Texture cache invalidation: cs %d→%d  scale %.2f→%.2f  adj %.2f/%.2f/%.2f→%.2f/%.2f/%.2f",
-                (int)s_cached_tex_cs, (int)cur_cs, s_cached_tex_scale, s_sdr_white_scale,
+        if (cs_changed || gamma_changed || adj_changed) {
+            PRINT_DEBUG("Texture cache invalidation: cs %d→%d gamma %d→%d  adj %.2f/%.2f/%.2f→%.2f/%.2f/%.2f",
+                (int)s_cached_tex_cs, (int)cur_cs,
+                (int)s_cached_tex_gamma_mode, (int)s_ov_app->image_gamma,
                 s_cached_tex_brightness, s_cached_tex_contrast, s_cached_tex_gamma_adj,
                 s_img_brightness, s_img_contrast, s_img_gamma_adj);
 
@@ -3459,7 +3492,7 @@ void Steam_Overlay::overlay_render_proc()
 
             // Snapshot the current parameters
             s_cached_tex_cs         = cur_cs;
-            s_cached_tex_scale      = s_sdr_white_scale;
+            s_cached_tex_gamma_mode = s_ov_app->image_gamma;
             s_cached_tex_brightness = s_img_brightness;
             s_cached_tex_contrast   = s_img_contrast;
             s_cached_tex_gamma_adj  = s_img_gamma_adj;
@@ -3481,10 +3514,6 @@ void Steam_Overlay::overlay_render_proc()
     } else {
         s_swapchain_redetect_timer = 0.0f;
     }
-
-    // NOTE: ImGui style colours are NOT patched for HDR — InGameOverlay handles
-    // sRGB→swapchain conversion for ImGui rendering internally.  Only textures
-    // need our explicit FP16 HDR transform (via transform_pixels_to_fp16).
 
     // Process achievement queue to show scheduled notifications
     process_achievement_queue();
@@ -3639,6 +3668,14 @@ void Steam_Overlay::overlay_render_proc()
 
 
     load_next_ach_icon();
+
+    if (auto* context = ImGui::GetCurrentContext())
+    {
+        for (ImGuiWindow* window : context->Windows)
+            transform_native_draw_list_colors(window->DrawList);
+        transform_native_draw_list_colors(context->BackgroundDrawList);
+        transform_native_draw_list_colors(context->ForegroundDrawList);
+    }
 }
 
 uint32 Steam_Overlay::apply_global_style_color()
@@ -4152,17 +4189,11 @@ void Steam_Overlay::render_main_window()
             ImGui::TextDisabled("Build date : " EMU_BUILD_DATE_STRING);
 
             // -- Game swapchain --
-            bool hdr_api = false;
             if (_renderer) {
-                auto rt = _renderer->GetRendererHookType();
-                hdr_api = (rt == RHT::DirectX10 || rt == RHT::DirectX11 ||
-                           rt == RHT::DirectX12 || rt == RHT::Vulkan || rt == RHT::Metal);
-            }
-            if (hdr_api) {
                 ImGui::TextDisabled("Swapchain  : %s", s_swapchain_fmt_str);
                 ImGui::TextDisabled("           : %s", s_swapchain_type_str);
             } else {
-                ImGui::TextDisabled("Swapchain  : N/A  (DX9/OpenGL — linear framebuffer, no HDR path)");
+                ImGui::TextDisabled("Swapchain  : N/A");
             }
 
             // -- sRGB correction --
@@ -4175,9 +4206,6 @@ void Steam_Overlay::render_main_window()
             } else if (settings->overlay_appearance.image_gamma == SD::Off) {
                 corr_str    = "OFF (forced)";
                 corr_reason = "Image_Gamma=off in config";
-            } else if (!hdr_api) {
-                corr_str    = "OFF";
-                corr_reason = "DX9/OpenGL — legacy, no colour-space transform";
             } else {
                 const SwapchainColorSpace ecs = effective_swapchain_cs();
                 switch (ecs) {
@@ -4188,6 +4216,10 @@ void Steam_Overlay::render_main_window()
                     case SCS_HDR10_PQ:
                         corr_str    = "ON ";
                         corr_reason = "HDR10 PQ — sRGB->linear->PQ (ST.2084) encode";
+                        break;
+                    case SCS_HLG:
+                        corr_str    = "ON ";
+                        corr_reason = "HLG — BT.2020 OETF with configured SDR white and peak";
                         break;
                     case SCS_SDR_SRGB_RTV:
                         corr_str    = "ON ";
@@ -4207,8 +4239,8 @@ void Steam_Overlay::render_main_window()
             {
                 int so = static_cast<int>(settings->overlay_appearance.swapchain_override);
                 if (so > 0) {
-                    static const char* ov_names[] = { "auto", "linear_hdr", "hdr10_pq", "srgb_rtv", "sdr" };
-                    const char* ov_name = (so >= 1 && so <= 4) ? ov_names[so] : "?";
+                    static const char* ov_names[] = { "auto", "linear_hdr", "hdr10_pq", "srgb_rtv", "sdr", "hlg" };
+                    const char* ov_name = (so >= 1 && so <= 5) ? ov_names[so] : "?";
                     ImGui::TextDisabled("           : Swapchain_Override=%s (user config)", ov_name);
                 }
             }
@@ -4250,9 +4282,45 @@ void Steam_Overlay::render_main_window()
                     arm_swapchain_format_detect(_renderer);
             }
             { const auto ecs = effective_swapchain_cs();
-            if (ecs == SCS_LINEAR_HDR || ecs == SCS_HDR10_PQ)
+            if (ecs == SCS_LINEAR_HDR || ecs == SCS_HDR10_PQ || ecs == SCS_HLG)
                 ImGui::TextDisabled("HDR scale  : %.2fx  (SDR white = %d nits)",
                     s_sdr_white_scale, (int)(s_sdr_white_scale * 80.f + 0.5f));
+            }
+
+            // -- Color-space and luminance controls --
+            {
+                auto& appearance = settings->overlay_appearance;
+                static const char* output_modes[] = {
+                    "Auto", "scRGB / Linear", "HDR10 PQ", "sRGB RTV", "SDR UNORM", "HLG"
+                };
+                int output_mode = static_cast<int>(appearance.swapchain_override);
+                if (ImGui::Combo("Output color space##hdr", &output_mode,
+                        output_modes, IM_ARRAYSIZE(output_modes))) {
+                    appearance.swapchain_override =
+                        static_cast<Overlay_Appearance::SwapchainOverride>(output_mode);
+                    save_settings = true;
+                }
+
+                bool use_auto_white = appearance.sdr_white_nits == 0;
+                if (ImGui::Checkbox("Use OS SDR reference white##hdr", &use_auto_white)) {
+                    appearance.sdr_white_nits = use_auto_white ? 0 : 80;
+                    displays = refresh_sdr_white_scale();
+                    displays_queried = true;
+                    save_settings = true;
+                }
+                if (!use_auto_white) {
+                    if (ImGui::SliderInt("SDR reference white (nits)##hdr",
+                            &appearance.sdr_white_nits, 80, 1000)) {
+                        s_sdr_white_scale = appearance.sdr_white_nits / 80.0f;
+                    }
+                    if (ImGui::IsItemDeactivatedAfterEdit())
+                        save_settings = true;
+                }
+                ImGui::SliderInt("HLG target peak (nits)##hdr",
+                    &appearance.hlg_peak_nits, 400, 10000);
+                if (ImGui::IsItemDeactivatedAfterEdit())
+                    save_settings = true;
+                ImGui::TextDisabled("HLG is a static transfer; HDR10+ and Dolby Vision metadata are not inferred.");
             }
 
             // -- Image adjustments (live sliders) --
@@ -5428,7 +5496,7 @@ void Steam_Overlay::render_main_window()
                                                 tex.w = pw; tex.h = ph;
                                                 if (should_use_fp16()) {
                                                     auto fp16 = transform_pixels_to_fp16((const uint8_t*)tex.pixels.data(), pw, ph,
-                                                                                          effective_swapchain_cs(), s_sdr_white_scale,
+                                                                                          effective_texture_color_space(),
                                                                                           s_img_brightness, s_img_contrast, s_img_gamma_adj);
                                                     tex.fp16_pixels.assign(reinterpret_cast<const char*>(fp16.data()), fp16.size() * sizeof(uint16_t));
                                                     tex.resource->AttachResource((void*)tex.fp16_pixels.data(), (uint32_t)pw, (uint32_t)ph,
@@ -5599,7 +5667,7 @@ void Steam_Overlay::render_main_window()
                                 ftex.w = pw; ftex.h = ph;
                                 if (should_use_fp16()) {
                                     auto fp16 = transform_pixels_to_fp16((const uint8_t*)ftex.pixels.data(), pw, ph,
-                                                                          effective_swapchain_cs(), s_sdr_white_scale,
+                                                                          effective_texture_color_space(),
                                                                           s_img_brightness, s_img_contrast, s_img_gamma_adj);
                                     ftex.fp16_pixels.assign(reinterpret_cast<const char*>(fp16.data()), fp16.size() * sizeof(uint16_t));
                                     ftex.resource->AttachResource((void*)ftex.fp16_pixels.data(), (uint32_t)pw, (uint32_t)ph,
@@ -6710,7 +6778,8 @@ void Steam_Overlay::steam_run_callback()
         save_settings = false;
 
         const char *language_text = valid_languages[current_language];
-        save_global_settings(get_steam_client()->local_storage, username_text, language_text);
+        save_global_settings(get_steam_client()->local_storage, username_text, language_text,
+            get_steam_client()->settings_client->overlay_appearance);
         get_steam_client()->settings_client->set_local_name(username_text);
         get_steam_client()->settings_server->set_local_name(username_text);
         get_steam_client()->settings_client->set_language(language_text);
@@ -9648,6 +9717,52 @@ int Steam_Overlay::Bridge_SetUsername(const char *name)
     // Persisted by Bridge_RequestSaveSettings().
     strncpy(username_text, name, sizeof(username_text) - 1);
     username_text[sizeof(username_text) - 1] = '\0';
+    return 1;
+}
+
+int Steam_Overlay::Bridge_GetColorSpaceSettings(
+    int *override_mode, int *sdr_white_nits, int *hlg_peak_nits) const
+{
+    if (!override_mode || !sdr_white_nits || !hlg_peak_nits) return 0;
+    std::lock_guard<std::recursive_mutex> lock(
+        const_cast<std::recursive_mutex&>(overlay_mutex));
+    auto *client = get_steam_client();
+    if (!client || !client->settings_client) return 0;
+    const auto& appearance = client->settings_client->overlay_appearance;
+    *override_mode = static_cast<int>(appearance.swapchain_override);
+    *sdr_white_nits = appearance.sdr_white_nits;
+    *hlg_peak_nits = appearance.hlg_peak_nits;
+    return 1;
+}
+
+int Steam_Overlay::Bridge_SetColorSpaceSettings(
+    int override_mode, int sdr_white_nits, int hlg_peak_nits)
+{
+    if (override_mode < 0 || override_mode > 5 ||
+        (sdr_white_nits != 0 && (sdr_white_nits < 80 || sdr_white_nits > 1000)) ||
+        hlg_peak_nits < 400 || hlg_peak_nits > 10000)
+        return 0;
+
+    std::lock_guard<std::recursive_mutex> lock(overlay_mutex);
+    auto *client = get_steam_client();
+    if (!client || !client->settings_client || !client->settings_server) return 0;
+    const int previous_white_nits = client->settings_client->overlay_appearance.sdr_white_nits;
+    auto apply = [&](Overlay_Appearance& appearance) {
+        appearance.swapchain_override =
+            static_cast<Overlay_Appearance::SwapchainOverride>(override_mode);
+        appearance.sdr_white_nits = sdr_white_nits;
+        appearance.hlg_peak_nits = hlg_peak_nits;
+    };
+    apply(client->settings_client->overlay_appearance);
+    apply(client->settings_server->overlay_appearance);
+    if (s_ov_app && previous_white_nits != sdr_white_nits) {
+        if (sdr_white_nits > 0) {
+            s_sdr_white_scale = sdr_white_nits / 80.0f;
+            s_sdr_scale_queried = true;
+        } else {
+            refresh_sdr_white_scale();
+        }
+    }
     return 1;
 }
 
