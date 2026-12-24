@@ -360,6 +360,9 @@ end
 local zlib_archive_name = 'z'
 if os.target() == 'windows' then
     zlib_archive_name = 'zs' -- zlib v1.3.2+ uses OUTPUT_NAME 'zs' on Windows; even on MinGw we need this name
+    if _ACTION and string.match(_ACTION, 'vs.+') then
+        zlib_archive_name = 'libzs'
+    end
 end
 
 local sdl_name = 'SDL3'
@@ -2022,6 +2025,3 @@ end
 -- End LINUX ONLY TARGETS
 
 -- End Workspace
-    if _ACTION and string.match(_ACTION, 'vs.+') then
-        zlib_archive_name = 'libzs'
-    end
