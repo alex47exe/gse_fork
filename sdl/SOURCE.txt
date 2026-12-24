@@ -2,7 +2,7 @@
 
 https://github.com/libsdl-org/SDL
 
-VERSION: https://github.com/libsdl-org/SDL/releases/tag/release-3.4.8
+VERSION: https://github.com/libsdl-org/SDL/releases/tag/release-3.4.22
 
 #### LICENSE
 
