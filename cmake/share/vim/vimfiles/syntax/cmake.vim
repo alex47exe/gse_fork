@@ -143,6 +143,7 @@ syn keyword cmakeProperty contained
             \ COMPILE_PDB_NAME
             \ COMPILE_PDB_OUTPUT_DIRECTORY
             \ COMPILE_WARNING_AS_ERROR
+            \ COMPILE_WRAPPERS
             \ COST
             \ CPACK_DESKTOP_SHORTCUTS
             \ CPACK_NEVER_OVERWRITE
@@ -279,6 +280,7 @@ syn keyword cmakeProperty contained
             \ INTERFACE_COMPILE_DEFINITIONS
             \ INTERFACE_COMPILE_FEATURES
             \ INTERFACE_COMPILE_OPTIONS
+            \ INTERFACE_COMPILE_WRAPPERS
             \ INTERFACE_CXX_MODULE_SETS
             \ INTERFACE_HEADER_SETS
             \ INTERFACE_HEADER_SETS_TO_VERIFY
@@ -289,6 +291,7 @@ syn keyword cmakeProperty contained
             \ INTERFACE_LINK_LIBRARIES_DIRECT
             \ INTERFACE_LINK_LIBRARIES_DIRECT_EXCLUDE
             \ INTERFACE_LINK_OPTIONS
+            \ INTERFACE_LINK_WRAPPERS
             \ INTERFACE_POSITION_INDEPENDENT_CODE
             \ INTERFACE_PRECOMPILE_HEADERS
             \ INTERFACE_SOURCES
@@ -325,6 +328,7 @@ syn keyword cmakeProperty contained
             \ LINK_SEARCH_START_STATIC
             \ LINK_WARNING_AS_ERROR
             \ LINK_WHAT_YOU_USE
+            \ LINK_WRAPPERS
             \ LISTFILE_STACK
             \ LOCATION
             \ MACHO_COMPATIBILITY_VERSION
@@ -381,6 +385,7 @@ syn keyword cmakeProperty contained
             \ RESOURCE
             \ RESOURCE_GROUPS
             \ RESOURCE_LOCK
+            \ RESOURCE_ERROR_ACTION
             \ RULE_LAUNCH_COMPILE
             \ RULE_LAUNCH_CUSTOM
             \ RULE_LAUNCH_LINK
@@ -415,6 +420,8 @@ syn keyword cmakeProperty contained
             \ Swift_LANGUAGE_VERSION
             \ Swift_MODULE_DIRECTORY
             \ Swift_MODULE_NAME
+            \ Swift_PACKAGE_NAME
+            \ Swift_SEPARATE_MODULE_EMISSION
             \ TARGET_ARCHIVES_MAY_BE_SHARED_LIBS
             \ TARGET_MESSAGES
             \ TARGET_SUPPORTS_SHARED_LIBS
@@ -2037,6 +2044,7 @@ syn keyword cmakeVariable contained
             \ CMAKE_Swift_NUM_THREADS
             \ CMAKE_Swift_OUTPUT_EXTENSION
             \ CMAKE_Swift_PLATFORM_ID
+            \ CMAKE_Swift_SEPARATE_MODULE_EMISSION
             \ CMAKE_Swift_SIMULATE_ID
             \ CMAKE_Swift_SIMULATE_VERSION
             \ CMAKE_Swift_SIZEOF_DATA_PTR
@@ -2228,6 +2236,7 @@ syn keyword cmakeVariable contained
             \ CTEST_P4_OPTIONS
             \ CTEST_P4_UPDATE_OPTIONS
             \ CTEST_RESOURCE_SPEC_FILE
+            \ CTEST_RESOURCE_ERROR_ACTION
             \ CTEST_RUN_CURRENT_SCRIPT
             \ CTEST_SCP_COMMAND
             \ CTEST_SCRIPT_DIRECTORY
@@ -3539,7 +3548,6 @@ syn keyword cmakeKWexport contained
             \ APPENDIX
             \ AUTO
             \ CMAKE_EXPERIMENTAL_EXPORT_PACKAGE_DEPENDENCIES
-            \ CMAKE_EXPERIMENTAL_EXPORT_PACKAGE_INFO
             \ CMAKE_MAP_IMPORTED_CONFIG_
             \ COMPAT_VERSION
             \ CONFIG
@@ -3835,7 +3843,6 @@ syn keyword cmakeKWfind_package contained
             \ BYPASS_PROVIDER
             \ CATEGORY
             \ CMAKE_DISABLE_FIND_PACKAGE_
-            \ CMAKE_EXPERIMENTAL_FIND_CPS_PACKAGES
             \ CMAKE_FIND_ROOT_PATH_BOTH
             \ CMAKE_FIND_USE_
             \ CMAKE_REQUIRE_FIND_PACKAGE_
@@ -4149,7 +4156,6 @@ syn keyword cmakeKWinstall contained
             \ BUILD_TYPE
             \ BUNDLE_EXECUTABLE
             \ CMAKE_EXPERIMENTAL_EXPORT_PACKAGE_DEPENDENCIES
-            \ CMAKE_EXPERIMENTAL_EXPORT_PACKAGE_INFO
             \ CMAKE_INSTALL_BINDIR
             \ CMAKE_INSTALL_DATADIR
             \ CMAKE_INSTALL_DATAROOTDIR
@@ -4417,7 +4423,6 @@ syn keyword cmakeKWproject contained
             \ ASM_MASM
             \ ASM_NASM
             \ ATT
-            \ CMAKE_EXPERIMENTAL_EXPORT_PACKAGE_INFO
             \ CMAKE_PROJECT_
             \ COMPAT_VERSION
             \ CPS
