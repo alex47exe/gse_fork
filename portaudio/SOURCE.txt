@@ -2,7 +2,7 @@
 
 https://github.com/PortAudio/portaudio
 
-VERSION: https://github.com/PortAudio/portaudio/commit/b0fe9de7ec86ebe5a26086f1d662ab74d7ebfae4
+VERSION: https://github.com/PortAudio/portaudio/commit/628552cae0e9fefc3d035cc86ad93fa7574928cf
 
 #### LICENSE
 
