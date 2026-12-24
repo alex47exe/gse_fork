@@ -1,0 +1,2242 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>cmake-presets(7) &mdash; CMake 4.5.2 Documentation</title>
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=a3862c66" />
+    <link rel="stylesheet" type="text/css" href="../_static/cmake.css?v=d27bb136" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    
+    <script src="../_static/documentation_options.js?v=cd7592eb"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    
+    <link rel="icon" href="../_static/cmake-favicon.ico"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="cmake-properties(7)" href="cmake-properties.7.html" />
+    <link rel="prev" title="CMP0000" href="../policy/CMP0000.html" />
+ 
+
+  </head><body>
+    <input id="sidebar-check" type="checkbox" />
+    <label id="sidebar-overlay" for="sidebar-check"></label>
+
+
+
+    <div class="related relbar1" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="cmake-properties.7.html" title="cmake-properties(7)"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="../policy/CMP0000.html" title="CMP0000"
+             accesskey="P">previous</a> |</li>
+  <li>
+    <label class="sidebar-toggle" for="sidebar-check"></label>
+  </li>
+  <li class="rootlink">
+    <img src="../_static/cmake-logo-16.png" width="16" height="16" alt=""/>
+    <a href="https://cmake.org/">CMake 4.5.2</a>
+    <span class="reldelim1"> &#187;</span>
+  </li>
+  <li>
+    <a href="../index.html">Documentation</a> &#187;
+  </li>
+
+        <li class="nav-item nav-item-this"><a href="">cmake-presets(7)</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <span class="target" id="manual:cmake-presets(7)"></span><section id="cmake-presets-7">
+<h1><a class="toc-backref" href="#id17" role="doc-backlink">cmake-presets(7)</a><a class="headerlink" href="#cmake-presets-7" title="Link to this heading">¶</a></h1>
+<nav class="contents" id="contents">
+<p class="topic-title">Contents</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="#cmake-presets-7" id="id17">cmake-presets(7)</a></p>
+<ul>
+<li><p><a class="reference internal" href="#introduction" id="id18">Introduction</a></p></li>
+<li><p><a class="reference internal" href="#format" id="id19">Format</a></p>
+<ul>
+<li><p><a class="reference internal" href="#includes" id="id20">Includes</a></p></li>
+<li><p><a class="reference internal" href="#configure-preset" id="id21">Configure Preset</a></p></li>
+<li><p><a class="reference internal" href="#build-preset" id="id22">Build Preset</a></p></li>
+<li><p><a class="reference internal" href="#test-preset" id="id23">Test Preset</a></p></li>
+<li><p><a class="reference internal" href="#package-preset" id="id24">Package Preset</a></p></li>
+<li><p><a class="reference internal" href="#workflow-preset" id="id25">Workflow Preset</a></p></li>
+<li><p><a class="reference internal" href="#condition" id="id26">Condition</a></p></li>
+<li><p><a class="reference internal" href="#macro-expansion" id="id27">Macro Expansion</a></p></li>
+</ul>
+</li>
+<li><p><a class="reference internal" href="#versions" id="id28">Versions</a></p></li>
+<li><p><a class="reference internal" href="#schema" id="id29">Schema</a></p></li>
+</ul>
+</li>
+</ul>
+</nav>
+<section id="introduction">
+<h2><a class="toc-backref" href="#id18" role="doc-backlink">Introduction</a><a class="headerlink" href="#introduction" title="Link to this heading">¶</a></h2>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.19.</span></p>
+</div>
+<p>One problem that CMake users often face is sharing settings with other people
+for common ways to configure a project. This may be done to support CI builds,
+or for users who frequently use the same build. CMake supports two main files,
+<code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code> and <code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code>, that allow users to
+specify common configure options and share them with others.</p>
+<div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 4: </span>CMake also supports files included with the <a class="reference internal" href="#cmakepresets-include" title="cmakepresets.include"><code class="docutils literal notranslate"><span class="pre">include</span></code></a> field.  See
+<a class="reference internal" href="#includes">Includes</a> for more details.</p>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code> and <code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code> live in the project's root
+directory. They both have exactly the same format, and both are optional
+(though at least one must be present if <a class="reference internal" href="cmake.1.html#cmdoption-cmake-preset"><code class="xref std std-option docutils literal notranslate"><span class="pre">--preset</span></code></a>
+is specified).  <code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code> is meant to specify project-wide build
+details, while <code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code> is meant for developers to specify
+their own local build details.</p>
+<p><code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code> may be checked into a version control system, and
+<code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code> should NOT be checked in. For example, if a
+project is using Git, <code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code> may be tracked, and
+<code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code> should be added to the <code class="docutils literal notranslate"><span class="pre">.gitignore</span></code>.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.4: </span>CMake also supports specifying a file from which to read presets via the
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-presets-file"><code class="xref std std-option docutils literal notranslate"><span class="pre">--presets-file</span></code></a> option.  If this option is specified, neither
+of <code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code> nor <code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code> are required to be
+present, and any presets defined in those files will be ignored/unavailable.</p>
+</div>
+</section>
+<section id="format">
+<h2><a class="toc-backref" href="#id19" role="doc-backlink">Format</a><a class="headerlink" href="#format" title="Link to this heading">¶</a></h2>
+<p>The files are a JSON document with an object as the root:</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;version&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;cmakeMinimumRequired&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;major&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;minor&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">23</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;patch&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;$comment&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;An example CMakePresets.json file&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;include&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="s2">&quot;otherThings.json&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">&quot;moreThings.json&quot;</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">&quot;configurePresets&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;$comment&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="s2">&quot;This is a comment row.&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">&quot;This is another comment,&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">&quot;just because we can do it&quot;</span>
+<span class="w">      </span><span class="p">],</span>
+<span class="w">      </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;default&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;displayName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Default Config&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Default build using Ninja generator&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;generator&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Ninja&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;binaryDir&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;${sourceDir}/build/default&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;cacheVariables&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;FIRST_CACHE_VARIABLE&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;BOOL&quot;</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">&quot;value&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;OFF&quot;</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">&quot;SECOND_CACHE_VARIABLE&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ON&quot;</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">&quot;environment&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;MY_ENVIRONMENT_VARIABLE&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Test&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;PATH&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;$env{HOME}/ninja/bin:$penv{PATH}&quot;</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">&quot;vendor&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;example.com/ExampleIDE/1.0&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">&quot;autoFormat&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ninja-multi&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;inherits&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;default&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;displayName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Ninja Multi-Config&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Default build using Ninja Multi-Config generator&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;generator&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Ninja Multi-Config&quot;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;windows-only&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;inherits&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;default&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;displayName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Windows-only configuration&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;This build is only available on Windows&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;condition&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;equals&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;lhs&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;${hostSystemName}&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;rhs&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Windows&quot;</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">&quot;buildPresets&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;default&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;configurePreset&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;default&quot;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">&quot;testPresets&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;default&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;configurePreset&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;default&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;output&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;outputOnFailure&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">},</span>
+<span class="w">      </span><span class="nt">&quot;execution&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;noTestsAction&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;error&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;stopOnFailure&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">&quot;packagePresets&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;default&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;configurePreset&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;default&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;generators&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="s2">&quot;TGZ&quot;</span>
+<span class="w">      </span><span class="p">]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">&quot;workflowPresets&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;default&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;steps&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;configure&quot;</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;default&quot;</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;build&quot;</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;default&quot;</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;test&quot;</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;default&quot;</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;package&quot;</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;default&quot;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">&quot;vendor&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;example.com/ExampleIDE/1.0&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;autoFormat&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 10: </span>Presets files may include comments using the key <code class="docutils literal notranslate"><span class="pre">$comment</span></code> at any level
+within the JSON object to provide documentation.</p>
+</div>
+<p>The root object recognizes the following fields:</p>
+<dl id="cmakepresets-schema">
+<dt><code class="docutils literal notranslate"><span class="pre">$schema</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 8.</span></p>
+</div>
+<p>An optional string that provides a URI to the JSON schema that describes the structure of this JSON document. This field is used for validation and autocompletion in editors that support JSON schema. It doesn't affect the behavior of the document itself. If this field is not specified, the JSON document will still be valid, but tools that use JSON schema for validation and autocompletion may not function correctly.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-version">
+<dt><code class="docutils literal notranslate"><span class="pre">version</span></code></dt><dd><p>A required integer representing the version of the JSON schema. See
+<a class="reference internal" href="#versions">Versions</a> for discussion of the supported versions and the
+corresponding version of CMake in which they were added.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-cmakeminimumrequired">
+<dt><code class="docutils literal notranslate"><span class="pre">cmakeMinimumRequired</span></code></dt><dd><p>An optional object representing the minimum version of CMake
+needed to build this project. This object consists of the following
+fields:</p>
+<dl class="simple" id="cmakepresets-cmakeminimumrequired-major">
+<dt><code class="docutils literal notranslate"><span class="pre">major</span></code></dt><dd><p>An optional integer representing the major version.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-cmakeminimumrequired-minor">
+<dt><code class="docutils literal notranslate"><span class="pre">minor</span></code></dt><dd><p>An optional integer representing the minor version.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-cmakeminimumrequired-patch">
+<dt><code class="docutils literal notranslate"><span class="pre">patch</span></code></dt><dd><p>An optional integer representing the patch version.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<dl id="cmakepresets-include">
+<dt><code class="docutils literal notranslate"><span class="pre">include</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 4.</span></p>
+</div>
+<p>An optional array of strings representing files to include. If the
+filenames are not absolute, they are considered relative to the current
+file. See <a class="reference internal" href="#includes">Includes</a> for discussion of the constraints on included
+files.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-vendor">
+<dt><code class="docutils literal notranslate"><span class="pre">vendor</span></code></dt><dd><p>An optional map containing vendor-specific information. CMake does not
+interpret the contents of this field except to verify that it is a map if
+it does exist. However, the keys should be a vendor-specific domain name
+followed by a <code class="docutils literal notranslate"><span class="pre">/</span></code>-separated path. For example, the Example IDE 1.0
+could use <code class="docutils literal notranslate"><span class="pre">example.com/ExampleIDE/1.0</span></code>. The value of each field can be
+anything desired by the vendor, though will typically be a map.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-configurepresets">
+<dt><code class="docutils literal notranslate"><span class="pre">configurePresets</span></code></dt><dd><p>An optional array of <a class="reference internal" href="#configure-preset">Configure Preset</a> objects.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-buildpresets">
+<dt><code class="docutils literal notranslate"><span class="pre">buildPresets</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 2.</span></p>
+</div>
+<p>An optional array of <a class="reference internal" href="#build-preset">Build Preset</a> objects.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-testpresets">
+<dt><code class="docutils literal notranslate"><span class="pre">testPresets</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 2.</span></p>
+</div>
+<p>An optional array of <a class="reference internal" href="#test-preset">Test Preset</a> objects.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-packagepresets">
+<dt><code class="docutils literal notranslate"><span class="pre">packagePresets</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 6.</span></p>
+</div>
+<p>An optional array of <a class="reference internal" href="#package-preset">Package Preset</a> objects.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-workflowpresets">
+<dt><code class="docutils literal notranslate"><span class="pre">workflowPresets</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 6.</span></p>
+</div>
+<p>An optional array of <a class="reference internal" href="#workflow-preset">Workflow Preset</a> objects.</p>
+</dd>
+</dl>
+<section id="includes">
+<h3><a class="toc-backref" href="#id20" role="doc-backlink">Includes</a><a class="headerlink" href="#includes" title="Link to this heading">¶</a></h3>
+<div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 4.</span></p>
+</div>
+<p>CMake presets files can include other files with the <a class="reference internal" href="#cmakepresets-include" title="cmakepresets.include"><code class="docutils literal notranslate"><span class="pre">include</span></code></a> field.
+Files included in this manner can also include other files.  If
+<code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code> and <code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code> are both present,
+<code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code> implicitly includes <code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code>, even with
+no <a class="reference internal" href="#cmakepresets-include" title="cmakepresets.include"><code class="docutils literal notranslate"><span class="pre">include</span></code></a> field, in all versions of the format.</p>
+<p>If a presets file contains presets that inherit from presets in another file,
+the file must include the other file either directly or indirectly.
+Include cycles are not allowed among files. If <code class="docutils literal notranslate"><span class="pre">a.json</span></code> includes
+<code class="docutils literal notranslate"><span class="pre">b.json</span></code>, <code class="docutils literal notranslate"><span class="pre">b.json</span></code> cannot include <code class="docutils literal notranslate"><span class="pre">a.json</span></code>. However, a file may be
+included multiple times from the same file or from different files.</p>
+<p>Files directly or indirectly included from <code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code> should be
+guaranteed to be provided by the project. <code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code> may
+include files from anywhere.</p>
+<div class="presets-versionchanged">
+<p><span class="versionmodified changed">Changed in presets version 7: </span>The <a class="reference internal" href="#cmakepresets-include" title="cmakepresets.include"><code class="docutils literal notranslate"><span class="pre">include</span></code></a> field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>, but only <code class="docutils literal notranslate"><span class="pre">$penv{}</span></code>
+macro expansion.</p>
+</div>
+<div class="presets-versionchanged">
+<p><span class="versionmodified changed">Changed in presets version 9: </span>The <a class="reference internal" href="#cmakepresets-include" title="cmakepresets.include"><code class="docutils literal notranslate"><span class="pre">include</span></code></a> field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>, except for
+<code class="docutils literal notranslate"><span class="pre">$env{}</span></code> and preset-specific macros (i.e., those derived from the fields
+inside a preset's definition like <code class="docutils literal notranslate"><span class="pre">presetName</span></code>).</p>
+</div>
+</section>
+<section id="configure-preset">
+<span id="id1"></span><h3><a class="toc-backref" href="#id21" role="doc-backlink">Configure Preset</a><a class="headerlink" href="#configure-preset" title="Link to this heading">¶</a></h3>
+<p>Each entry of the <code class="docutils literal notranslate"><span class="pre">configurePresets</span></code> array is a JSON object
+that may contain the following fields:</p>
+<dl class="simple" id="cmakepresets-configurepresets-name">
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>A required string representing the machine-friendly name of the
+preset. This identifier is used in the <a class="reference internal" href="cmake.1.html#cmdoption-cmake-preset"><code class="xref std std-option docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">--preset</span></code></a>
+option. There must not be two configure presets in the union of
+<code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code> and <code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code> in the same
+directory with the same name. However, a configure preset may have
+the same name as a build, test, package, or workflow preset.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-configurepresets-hidden">
+<dt><code class="docutils literal notranslate"><span class="pre">hidden</span></code></dt><dd><p>An optional boolean specifying whether or not a preset should be
+hidden. If a preset is hidden, it cannot be used in the
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-preset"><code class="xref std std-option docutils literal notranslate"><span class="pre">--preset</span></code></a> argument, will not show up in the
+<span class="target" id="index-0-manual:cmake-gui(1)"></span><a class="reference internal" href="cmake-gui.1.html#manual:cmake-gui(1)" title="cmake-gui(1)"><code class="xref cmake cmake-manual docutils literal notranslate"><span class="pre">CMake</span> <span class="pre">GUI</span></code></a>, and does not have to have a
+valid <code class="docutils literal notranslate"><span class="pre">generator</span></code> or <code class="docutils literal notranslate"><span class="pre">binaryDir</span></code>, even from inheritance.
+<code class="docutils literal notranslate"><span class="pre">hidden</span></code> presets are intended to be used as a base for other
+presets to inherit via the <code class="docutils literal notranslate"><span class="pre">inherits</span></code> field.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-inherits">
+<dt><code class="docutils literal notranslate"><span class="pre">inherits</span></code></dt><dd><p>An optional array of strings representing the names of presets from which
+to inherit. This field can also be a string, which is equivalent to an
+array containing one string.</p>
+<p>The preset will inherit all of the fields from the <code class="docutils literal notranslate"><span class="pre">inherits</span></code> presets
+by default (except <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">hidden</span></code>, <code class="docutils literal notranslate"><span class="pre">inherits</span></code>, <code class="docutils literal notranslate"><span class="pre">description</span></code>,
+and <code class="docutils literal notranslate"><span class="pre">displayName</span></code>), but can override them as desired. If multiple
+<code class="docutils literal notranslate"><span class="pre">inherits</span></code> presets provide conflicting values for the same field, the
+earlier preset in the <code class="docutils literal notranslate"><span class="pre">inherits</span></code> array will be preferred.</p>
+<p>A preset can only inherit from another preset that is defined in the same
+file or in one of the files it includes (directly or indirectly). Presets
+in <code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code> may not inherit from presets in
+<code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-condition">
+<dt><code class="docutils literal notranslate"><span class="pre">condition</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 3.</span></p>
+</div>
+<p>An optional <a class="reference internal" href="#condition">Condition</a> object.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-configurepresets-vendor">
+<dt><code class="docutils literal notranslate"><span class="pre">vendor</span></code></dt><dd><p>An optional map containing vendor-specific information. CMake does not
+interpret the contents of this field except to verify that it is a map if
+it does exist. However, it should follow the same conventions as the
+root-level <code class="docutils literal notranslate"><span class="pre">vendor</span></code> field. If vendors use their own per-preset
+<code class="docutils literal notranslate"><span class="pre">vendor</span></code> field, they should implement inheritance in a sensible manner
+when appropriate.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-configurepresets-displayname">
+<dt><code class="docutils literal notranslate"><span class="pre">displayName</span></code></dt><dd><p>An optional string with a human-friendly name of the preset.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-configurepresets-description">
+<dt><code class="docutils literal notranslate"><span class="pre">description</span></code></dt><dd><p>An optional string with a human-friendly description of the preset.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-generator">
+<dt><code class="docutils literal notranslate"><span class="pre">generator</span></code></dt><dd><p>An optional string representing the
+<span class="target" id="index-0-manual:cmake-generators(7)"></span><a class="reference internal" href="cmake-generators.7.html#manual:cmake-generators(7)" title="cmake-generators(7)"><code class="xref cmake cmake-manual docutils literal notranslate"><span class="pre">generator</span></code></a> to use for the preset.</p>
+<div class="presets-versionchanged">
+<p><span class="versionmodified changed">Changed in presets version 3: </span>If omitted, CMake will fall back to regular generator discovery
+procedure. In previous versions, if not specified, this field
+must be inherited from the <code class="docutils literal notranslate"><span class="pre">inherits</span></code> preset (unless this
+preset is <code class="docutils literal notranslate"><span class="pre">hidden</span></code>).</p>
+</div>
+<p>Note that for <a class="reference internal" href="cmake-generators.7.html#visual-studio-generators"><span class="std std-ref">Visual Studio Generators</span></a>, unlike in the
+command line <a class="reference internal" href="cmake.1.html#cmdoption-cmake-G"><code class="xref std std-option docutils literal notranslate"><span class="pre">-G</span></code></a> argument, you cannot include the
+platform name in the generator name. Use the <code class="docutils literal notranslate"><span class="pre">architecture</span></code>
+field instead.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-architecture">
+<dt><code class="docutils literal notranslate"><span class="pre">architecture</span></code></dt><dd><p>Optional field representing the platform for
+<span class="target" id="index-1-manual:cmake-generators(7)"></span><a class="reference internal" href="cmake-generators.7.html#manual:cmake-generators(7)" title="cmake-generators(7)"><code class="xref cmake cmake-manual docutils literal notranslate"><span class="pre">generators</span></code></a> that support it.</p>
+<p>See <a class="reference internal" href="cmake.1.html#cmdoption-cmake-A"><code class="xref std std-option docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">-A</span></code></a> for possible values.</p>
+<p><code class="docutils literal notranslate"><span class="pre">architecture</span></code> may be either a string or an object with the
+following fields:</p>
+<dl class="simple" id="cmakepresets-configurepresets-architecture-value">
+<dt><code class="docutils literal notranslate"><span class="pre">value</span></code></dt><dd><p>An optional string representing the value.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-architecture-strategy">
+<dt><code class="docutils literal notranslate"><span class="pre">strategy</span></code></dt><dd><p>An optional string telling CMake how to handle the field.
+Valid values are:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">&quot;set&quot;</span></code></dt><dd><p>Set the respective value. This will result in an error for generators
+that do not support the respective field.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">&quot;external&quot;</span></code></dt><dd><p>Do not set the value, even if the generator supports it. This is
+useful if, for example, a preset uses the Ninja generator, and an IDE
+knows how to set up the Visual C++ environment from the architecture
+and toolset fields. In that case, CMake will ignore the field, but
+the IDE can use them to set up the environment before invoking CMake.</p>
+</dd>
+</dl>
+<p>If no <code class="docutils literal notranslate"><span class="pre">strategy</span></code> field is given, or if the field uses the string form
+rather than the object form, the behavior is the same as <code class="docutils literal notranslate"><span class="pre">&quot;set&quot;</span></code>.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-toolset">
+<dt><code class="docutils literal notranslate"><span class="pre">toolset</span></code></dt><dd><p>Optional field representing the toolset for
+<span class="target" id="index-2-manual:cmake-generators(7)"></span><a class="reference internal" href="cmake-generators.7.html#manual:cmake-generators(7)" title="cmake-generators(7)"><code class="xref cmake cmake-manual docutils literal notranslate"><span class="pre">generators</span></code></a> that support it.</p>
+<p>See <a class="reference internal" href="cmake.1.html#cmdoption-cmake-T"><code class="xref std std-option docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">-T</span></code></a> for possible values.</p>
+<p><code class="docutils literal notranslate"><span class="pre">toolset</span></code> may be either a string or an object with the following
+fields:</p>
+<dl class="simple" id="cmakepresets-configurepresets-toolset-value">
+<dt><code class="docutils literal notranslate"><span class="pre">value</span></code></dt><dd><p>An optional string representing the value.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-toolset-strategy">
+<dt><code class="docutils literal notranslate"><span class="pre">strategy</span></code></dt><dd><p>An optional string telling CMake how to handle the field.
+Valid values are:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">&quot;set&quot;</span></code></dt><dd><p>Set the respective value. This will result in an error for generators
+that do not support the respective field.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">&quot;external&quot;</span></code></dt><dd><p>Do not set the value, even if the generator supports it. This is
+useful if, for example, a preset uses the Ninja generator, and an IDE
+knows how to set up the Visual C++ environment from the architecture
+and toolset fields. In that case, CMake will ignore the field, but
+the IDE can use them to set up the environment before invoking CMake.</p>
+</dd>
+</dl>
+<p>If no <code class="docutils literal notranslate"><span class="pre">strategy</span></code> field is given, or if the field uses the string form
+rather than the object form, the behavior is the same as <code class="docutils literal notranslate"><span class="pre">&quot;set&quot;</span></code>.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-toolchainfile">
+<dt><code class="docutils literal notranslate"><span class="pre">toolchainFile</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 3.</span></p>
+</div>
+<p>An optional string representing the path to the toolchain file.
+This field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>. If a relative path is
+specified, it is calculated relative to the build directory, and if
+not found, relative to the source directory. This field takes
+precedence over any <span class="target" id="index-0-variable:CMAKE_TOOLCHAIN_FILE"></span><a class="reference internal" href="../variable/CMAKE_TOOLCHAIN_FILE.html#variable:CMAKE_TOOLCHAIN_FILE" title="CMAKE_TOOLCHAIN_FILE"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">CMAKE_TOOLCHAIN_FILE</span></code></a> value.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-graphviz">
+<dt><code class="docutils literal notranslate"><span class="pre">graphviz</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 10.</span></p>
+</div>
+<p>An optional string representing the path to the graphviz input
+file, that will contain all the library and executable dependencies
+in the project. See the documentation for
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-graphviz"><code class="xref std std-option docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">--graphviz</span></code></a> for more details.</p>
+<p>This field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>. If a relative path is
+specified, it is calculated relative to the current working
+directory.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-binarydir">
+<dt><code class="docutils literal notranslate"><span class="pre">binaryDir</span></code></dt><dd><p>An optional string representing the path to the output binary
+directory. This field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>. If a relative
+path is specified, it is calculated relative to the source
+directory.</p>
+<div class="presets-versionchanged">
+<p><span class="versionmodified changed">Changed in presets version 3: </span>If omitted, CMake will calculate the path using regular methods.
+In previous versions, if not specified, this field must be
+inherited from the <code class="docutils literal notranslate"><span class="pre">inherits</span></code> preset (unless this preset is
+<code class="docutils literal notranslate"><span class="pre">hidden</span></code>).</p>
+</div>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-installdir">
+<dt><code class="docutils literal notranslate"><span class="pre">installDir</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 3.</span></p>
+</div>
+<p>An optional string representing the path to the installation
+directory, which will be used as the
+<span class="target" id="index-0-variable:CMAKE_INSTALL_PREFIX"></span><a class="reference internal" href="../variable/CMAKE_INSTALL_PREFIX.html#variable:CMAKE_INSTALL_PREFIX" title="CMAKE_INSTALL_PREFIX"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">CMAKE_INSTALL_PREFIX</span></code></a> variable. This field supports
+<a class="reference internal" href="#macro-expansion">macro expansion</a>. If a relative path is specified, it is
+calculated relative to the source directory.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-configurepresets-cmakeexecutable">
+<dt><code class="docutils literal notranslate"><span class="pre">cmakeExecutable</span></code></dt><dd><p>An optional string representing the path to the CMake executable to use for this preset. This is reserved for use by IDEs, and is not used by CMake itself. IDEs that use this field should expand any macros in it.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-cachevariables">
+<dt><code class="docutils literal notranslate"><span class="pre">cacheVariables</span></code></dt><dd><p>An optional map of cache variables. The key is the variable name
+(which may not be an empty string), and the value is either
+<code class="docutils literal notranslate"><span class="pre">null</span></code>, a boolean (which is equivalent to a value of <code class="docutils literal notranslate"><span class="pre">&quot;TRUE&quot;</span></code>
+or <code class="docutils literal notranslate"><span class="pre">&quot;FALSE&quot;</span></code> and a type of <code class="docutils literal notranslate"><span class="pre">BOOL</span></code>), a string representing the
+value of the variable (which supports <a class="reference internal" href="#macro-expansion">macro expansion</a>), or an
+object with the following fields:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">type</span></code></dt><dd><p>An optional string representing the type of the variable.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">value</span></code></dt><dd><p>A required string or boolean representing the value of the
+variable. A boolean is equivalent to <code class="docutils literal notranslate"><span class="pre">&quot;TRUE&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;FALSE&quot;</span></code>.
+This field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>.</p>
+</dd>
+</dl>
+<p>Cache variables are inherited through the <code class="docutils literal notranslate"><span class="pre">inherits</span></code> field, and
+the preset's variables will be the union of its own
+<code class="docutils literal notranslate"><span class="pre">cacheVariables</span></code> and the <code class="docutils literal notranslate"><span class="pre">cacheVariables</span></code> from all its parents.
+If multiple presets in this union define the same variable, the
+standard rules of <code class="docutils literal notranslate"><span class="pre">inherits</span></code> are applied. Setting a variable to
+<code class="docutils literal notranslate"><span class="pre">null</span></code> causes it to not be set, even if a value was inherited
+from another preset.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-environment">
+<dt><code class="docutils literal notranslate"><span class="pre">environment</span></code></dt><dd><p>An optional map of environment variables. The key is the variable name
+(which may not be an empty string), and the value is either <code class="docutils literal notranslate"><span class="pre">null</span></code> or a
+string representing the value of the variable. Each variable is set
+regardless of whether or not a value was given to it by the process's
+environment.</p>
+<p>This field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>, and environment variables in this
+map may reference each other, and may be listed in any order, as long as
+such references do not cause a cycle (for example, if <code class="docutils literal notranslate"><span class="pre">ENV_1</span></code> is
+<code class="docutils literal notranslate"><span class="pre">$env{ENV_2}</span></code>, <code class="docutils literal notranslate"><span class="pre">ENV_2</span></code> may not be <code class="docutils literal notranslate"><span class="pre">$env{ENV_1}</span></code>). <code class="docutils literal notranslate"><span class="pre">$penv{NAME}</span></code>
+allows one to prepend or append values to existing environment variables
+by accessing only values from the parent environment.</p>
+<p>Environment variables are inherited through the <code class="docutils literal notranslate"><span class="pre">inherits</span></code> field, and
+the preset's environment will be the union of its own <code class="docutils literal notranslate"><span class="pre">environment</span></code> and
+the <code class="docutils literal notranslate"><span class="pre">environment</span></code> from all its parents. If multiple presets in this
+union define the same variable, the standard rules of <code class="docutils literal notranslate"><span class="pre">inherits</span></code> are
+applied. Setting a variable to <code class="docutils literal notranslate"><span class="pre">null</span></code> causes it to not be set, even if
+a value was inherited from another preset.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-warnings">
+<dt><code class="docutils literal notranslate"><span class="pre">warnings</span></code></dt><dd><p>An optional object specifying the warnings to enable.
+The object may contain the following fields:</p>
+<dl id="cmakepresets-configurepresets-warnings-author">
+<dt><code class="docutils literal notranslate"><span class="pre">author</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 12.</span></p>
+</div>
+<p>An optional boolean. Equivalent to passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-W"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wauthor</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-author</span></code></a> on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">false</span></code> if <code class="docutils literal notranslate"><span class="pre">errors.author</span></code> is set to <code class="docutils literal notranslate"><span class="pre">true</span></code>.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-configurepresets-warnings-deprecated">
+<dt><code class="docutils literal notranslate"><span class="pre">deprecated</span></code></dt><dd><p>An optional boolean. Equivalent to passing
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-W"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wdeprecated</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-deprecated</span></code></a>
+on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">false</span></code>
+if <code class="docutils literal notranslate"><span class="pre">errors.deprecated</span></code> is set to <code class="docutils literal notranslate"><span class="pre">true</span></code>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-warnings-dev">
+<dt><code class="docutils literal notranslate"><span class="pre">dev</span></code></dt><dd><div class="presets-versionremoved">
+<p><span class="versionmodified removed">Removed in presets version 12.</span></p>
+</div>
+<p>An optional boolean. Equivalent to passing
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-W"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wdev</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-dev</span></code></a>
+on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">false</span></code>
+if <code class="docutils literal notranslate"><span class="pre">errors.dev</span></code> is set to <code class="docutils literal notranslate"><span class="pre">true</span></code>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-warnings-experimental">
+<dt><code class="docutils literal notranslate"><span class="pre">experimental</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 12.</span></p>
+</div>
+<p>An optional boolean. Equivalent to passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-W"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wexperimental</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-experimental</span></code></a> on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">false</span></code> if <code class="docutils literal notranslate"><span class="pre">errors.experimental</span></code> is set to <code class="docutils literal notranslate"><span class="pre">true</span></code>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-warnings-installabsolutedestination">
+<dt><code class="docutils literal notranslate"><span class="pre">installAbsoluteDestination</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 12.</span></p>
+</div>
+<p>An optional boolean. Equivalent to passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-W"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Winstall-absolute-destination</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-install-absolute-destination</span></code></a> on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">false</span></code> if <code class="docutils literal notranslate"><span class="pre">errors.installAbsoluteDestination</span></code> is set to <code class="docutils literal notranslate"><span class="pre">true</span></code>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-warnings-nontargetdirective">
+<dt><code class="docutils literal notranslate"><span class="pre">nonTargetDirective</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 13.</span></p>
+</div>
+<p>An optional boolean. Equivalent to passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-W"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wnon-target-directive</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-non-target-directive</span></code></a> on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">false</span></code> if <code class="docutils literal notranslate"><span class="pre">errors.nonTargetDirective</span></code> is set to <code class="docutils literal notranslate"><span class="pre">true</span></code>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-warnings-policy">
+<dt><code class="docutils literal notranslate"><span class="pre">policy</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 12.</span></p>
+</div>
+<p>An optional boolean. Equivalent to passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-W"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wpolicy</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-policy</span></code></a> on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">false</span></code> if <code class="docutils literal notranslate"><span class="pre">errors.policy</span></code> is set to <code class="docutils literal notranslate"><span class="pre">true</span></code>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-warnings-strict">
+<dt><code class="docutils literal notranslate"><span class="pre">strict</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 13.</span></p>
+</div>
+<p>An optional boolean. Equivalent to passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-W"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wstrict</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-strict</span></code></a> on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">false</span></code> if <code class="docutils literal notranslate"><span class="pre">errors.strict</span></code> is set to <code class="docutils literal notranslate"><span class="pre">true</span></code>.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-configurepresets-warnings-uninitialized">
+<dt><code class="docutils literal notranslate"><span class="pre">uninitialized</span></code></dt><dd><p>An optional boolean. Equivalent to passing
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-W"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wuninitialized</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-uninitialized</span></code></a>
+on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">false</span></code>
+if <code class="docutils literal notranslate"><span class="pre">errors.uninitialized</span></code> is set to <code class="docutils literal notranslate"><span class="pre">true</span></code>.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-configurepresets-warnings-unusedcli">
+<dt><code class="docutils literal notranslate"><span class="pre">unusedCli</span></code></dt><dd><p>An optional boolean. Equivalent to passing
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-W"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wunused-cli</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-unused-cli</span></code></a>
+on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">false</span></code>
+if <code class="docutils literal notranslate"><span class="pre">errors.unusedCli</span></code> is set to <code class="docutils literal notranslate"><span class="pre">true</span></code>.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-configurepresets-warnings-systemvars">
+<dt><code class="docutils literal notranslate"><span class="pre">systemVars</span></code></dt><dd><p>An optional boolean. Setting this to <code class="docutils literal notranslate"><span class="pre">true</span></code> is equivalent to
+passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-check-system-vars"><code class="xref std std-option docutils literal notranslate"><span class="pre">--check-system-vars</span></code></a> on the command
+line.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-errors">
+<dt><code class="docutils literal notranslate"><span class="pre">errors</span></code></dt><dd><p>An optional object specifying the errors to enable.
+The object may contain the following fields:</p>
+<dl id="cmakepresets-configurepresets-errors-author">
+<dt><code class="docutils literal notranslate"><span class="pre">author</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 12.</span></p>
+</div>
+<p>An optional boolean. Equivalent to passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-Werror"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Werror=author</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno-error"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-error=author</span></code></a> on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">true</span></code> if <code class="docutils literal notranslate"><span class="pre">warnings.author</span></code> is set to <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-configurepresets-errors-deprecated">
+<dt><code class="docutils literal notranslate"><span class="pre">deprecated</span></code></dt><dd><p>An optional boolean. Equivalent to passing
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Werror"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Werror=deprecated</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno-error"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-error=deprecated</span></code></a>
+on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">true</span></code>
+if <code class="docutils literal notranslate"><span class="pre">warnings.deprecated</span></code> is set to <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-errors-dev">
+<dt><code class="docutils literal notranslate"><span class="pre">dev</span></code></dt><dd><div class="presets-versionremoved">
+<p><span class="versionmodified removed">Removed in presets version 12.</span></p>
+</div>
+<p>An optional boolean. Equivalent to passing
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Werror"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Werror=dev</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno-error"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-error=dev</span></code></a>
+on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">true</span></code>
+if <code class="docutils literal notranslate"><span class="pre">warnings.dev</span></code> is set to <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-errors-experimental">
+<dt><code class="docutils literal notranslate"><span class="pre">experimental</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 12.</span></p>
+</div>
+<p>An optional boolean. Equivalent to passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-Werror"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Werror=experimental</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno-error"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-error=experimental</span></code></a> on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">true</span></code> if <code class="docutils literal notranslate"><span class="pre">warnings.experimental</span></code> is set to <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-errors-installabsolutedestination">
+<dt><code class="docutils literal notranslate"><span class="pre">installAbsoluteDestination</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 12.</span></p>
+</div>
+<p>An optional boolean. Equivalent to passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-Werror"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Werror=install-absolute-destination</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno-error"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-error=install-absolute-destination</span></code></a> on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">true</span></code> if <code class="docutils literal notranslate"><span class="pre">warnings.installAbsoluteDestination</span></code> is set to <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-errors-nontargetdirective">
+<dt><code class="docutils literal notranslate"><span class="pre">nonTargetDirective</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 13.</span></p>
+</div>
+<p>An optional boolean. Equivalent to passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-Werror"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Werror=non-target-directive</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno-error"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-error=non-target-directive</span></code></a> on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">true</span></code> if <code class="docutils literal notranslate"><span class="pre">warnings.nonTargetDirective</span></code> is set to <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-errors-policy">
+<dt><code class="docutils literal notranslate"><span class="pre">policy</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 12.</span></p>
+</div>
+<p>An optional boolean. Equivalent to passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-Werror"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Werror=policy</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno-error"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-error=policy</span></code></a> on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">true</span></code> if <code class="docutils literal notranslate"><span class="pre">warnings.policy</span></code> is set to <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-errors-strict">
+<dt><code class="docutils literal notranslate"><span class="pre">strict</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 13.</span></p>
+</div>
+<p>An optional boolean. Equivalent to passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-Werror"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Werror=strict</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno-error"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-error=strict</span></code></a> on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">true</span></code> if <code class="docutils literal notranslate"><span class="pre">warnings.strict</span></code> is set to <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-errors-uninitialized">
+<dt><code class="docutils literal notranslate"><span class="pre">uninitialized</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 12.</span></p>
+</div>
+<p>An optional boolean. Equivalent to passing
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Werror"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Werror=uninitialized</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno-error"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-error=uninitialized</span></code></a>
+on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">true</span></code>
+if <code class="docutils literal notranslate"><span class="pre">warnings.uninitialized</span></code> is set to <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-errors-unusedcli">
+<dt><code class="docutils literal notranslate"><span class="pre">unusedCli</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 12.</span></p>
+</div>
+<p>An optional boolean. Equivalent to passing
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Werror"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Werror=unused-cli</span></code></a> or
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-Wno-error"><code class="xref std std-option docutils literal notranslate"><span class="pre">-Wno-error=unused-cli</span></code></a>
+on the command line.
+This may not be set to <code class="docutils literal notranslate"><span class="pre">true</span></code>
+if <code class="docutils literal notranslate"><span class="pre">warnings.unusedCli</span></code> is set to <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-debug">
+<dt><code class="docutils literal notranslate"><span class="pre">debug</span></code></dt><dd><p>An optional object specifying debug options.
+The object may contain the following fields:</p>
+<dl class="simple" id="cmakepresets-configurepresets-debug-output">
+<dt><code class="docutils literal notranslate"><span class="pre">output</span></code></dt><dd><p>An optional boolean. Setting this to <code class="docutils literal notranslate"><span class="pre">true</span></code> is equivalent to
+passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-debug-output"><code class="xref std std-option docutils literal notranslate"><span class="pre">--debug-output</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-configurepresets-debug-trycompile">
+<dt><code class="docutils literal notranslate"><span class="pre">tryCompile</span></code></dt><dd><p>An optional boolean. Setting this to <code class="docutils literal notranslate"><span class="pre">true</span></code> is equivalent to
+passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-debug-trycompile"><code class="xref std std-option docutils literal notranslate"><span class="pre">--debug-trycompile</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-configurepresets-debug-find">
+<dt><code class="docutils literal notranslate"><span class="pre">find</span></code></dt><dd><p>An optional boolean. Setting this to <code class="docutils literal notranslate"><span class="pre">true</span></code> is equivalent to
+passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-debug-find"><code class="xref std std-option docutils literal notranslate"><span class="pre">--debug-find</span></code></a> on the command line.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-trace">
+<dt><code class="docutils literal notranslate"><span class="pre">trace</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 7.</span></p>
+</div>
+<p>An optional object specifying trace options.
+The object may contain the following fields:</p>
+<dl id="cmakepresets-configurepresets-trace-mode">
+<dt><code class="docutils literal notranslate"><span class="pre">mode</span></code></dt><dd><p>An optional string that specifies the trace mode.
+Valid values are:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">on</span></code></dt><dd><p>Causes a trace of all calls made and from where to be
+printed. Equivalent to passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-trace"><code class="xref std std-option docutils literal notranslate"><span class="pre">--trace</span></code></a>
+on the command line.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">off</span></code></dt><dd><p>A trace of all calls will not be printed.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">expand</span></code></dt><dd><p>Causes a trace with variables expanded of all calls made
+and from where to be printed. Equivalent to passing
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-trace-expand"><code class="xref std std-option docutils literal notranslate"><span class="pre">--trace-expand</span></code></a> on the command line.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<dl id="cmakepresets-configurepresets-trace-format">
+<dt><code class="docutils literal notranslate"><span class="pre">format</span></code></dt><dd><p>An optional string that specifies the format output of the
+trace. Valid values are:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">human</span></code></dt><dd><p>Prints each trace line in a human-readable format.
+This is the default format. Equivalent to passing
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-trace-format"><code class="xref std std-option docutils literal notranslate"><span class="pre">--trace-format=human</span></code></a>
+on the command line.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">json-v1</span></code></dt><dd><p>Prints each line as a separate JSON document. Equivalent
+to passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-trace-format"><code class="xref std std-option docutils literal notranslate"><span class="pre">--trace-format=json-v1</span></code></a>
+on the command line.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-configurepresets-trace-source">
+<dt><code class="docutils literal notranslate"><span class="pre">source</span></code></dt><dd><p>An optional array of strings representing the paths of source
+files to be traced. This field can also be a string, which is
+equivalent to an array containing one string. Equivalent to
+passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-trace-source"><code class="xref std std-option docutils literal notranslate"><span class="pre">--trace-source</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-configurepresets-trace-redirect">
+<dt><code class="docutils literal notranslate"><span class="pre">redirect</span></code></dt><dd><p>An optional string specifying a path to a trace output file.
+Equivalent to passing <a class="reference internal" href="cmake.1.html#cmdoption-cmake-trace-redirect"><code class="xref std std-option docutils literal notranslate"><span class="pre">--trace-redirect</span></code></a> on the
+command line.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</section>
+<section id="build-preset">
+<span id="id2"></span><h3><a class="toc-backref" href="#id22" role="doc-backlink">Build Preset</a><a class="headerlink" href="#build-preset" title="Link to this heading">¶</a></h3>
+<div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 2.</span></p>
+</div>
+<p>Each entry of the <code class="docutils literal notranslate"><span class="pre">buildPresets</span></code> array is a JSON object
+that may contain the following fields:</p>
+<dl class="simple" id="cmakepresets-buildpresets-name">
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>A required string representing the machine-friendly name of the
+preset. This identifier is used in the
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-build-preset"><code class="xref std std-option docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">--build</span> <span class="pre">--preset</span></code></a> option.
+There must not be two build presets in the union of
+<code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code> and <code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code> in the same
+directory with the same name. However, a build preset may have the
+same name as a configure, test, package, or workflow preset.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-buildpresets-hidden">
+<dt><code class="docutils literal notranslate"><span class="pre">hidden</span></code></dt><dd><p>An optional boolean specifying whether or not a preset should be
+hidden. If a preset is hidden, it cannot be used in the
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-build-preset"><code class="xref std std-option docutils literal notranslate"><span class="pre">--preset</span></code></a> argument and does not have to have a
+valid <a class="reference internal" href="#cmakepresets-buildpresets-configurepreset" title="cmakepresets.buildpresets.configurepreset"><code class="docutils literal notranslate"><span class="pre">configurePreset</span></code></a>, even from
+inheritance. <code class="docutils literal notranslate"><span class="pre">hidden</span></code> presets are intended to be used as a base
+for other presets to inherit via the
+<a class="reference internal" href="#cmakepresets-buildpresets-inherits" title="cmakepresets.buildpresets.inherits"><code class="docutils literal notranslate"><span class="pre">inherits</span></code></a> field.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-buildpresets-inherits">
+<dt><code class="docutils literal notranslate"><span class="pre">inherits</span></code></dt><dd><p>An optional array of strings representing the names of presets from which
+to inherit. This field can also be a string, which is equivalent to an
+array containing one string.</p>
+<p>The preset will inherit all of the fields from the <code class="docutils literal notranslate"><span class="pre">inherits</span></code> presets
+by default (except <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">hidden</span></code>, <code class="docutils literal notranslate"><span class="pre">inherits</span></code>, <code class="docutils literal notranslate"><span class="pre">description</span></code>,
+and <code class="docutils literal notranslate"><span class="pre">displayName</span></code>), but can override them as desired. If multiple
+<code class="docutils literal notranslate"><span class="pre">inherits</span></code> presets provide conflicting values for the same field, the
+earlier preset in the <code class="docutils literal notranslate"><span class="pre">inherits</span></code> array will be preferred.</p>
+<p>A preset can only inherit from another preset that is defined in the same
+file or in one of the files it includes (directly or indirectly). Presets
+in <code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code> may not inherit from presets in
+<code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-buildpresets-condition">
+<dt><code class="docutils literal notranslate"><span class="pre">condition</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 3.</span></p>
+</div>
+<p>An optional <a class="reference internal" href="#condition">Condition</a> object.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-buildpresets-vendor">
+<dt><code class="docutils literal notranslate"><span class="pre">vendor</span></code></dt><dd><p>An optional map containing vendor-specific information. CMake does not
+interpret the contents of this field except to verify that it is a map if
+it does exist. However, it should follow the same conventions as the
+root-level <code class="docutils literal notranslate"><span class="pre">vendor</span></code> field. If vendors use their own per-preset
+<code class="docutils literal notranslate"><span class="pre">vendor</span></code> field, they should implement inheritance in a sensible manner
+when appropriate.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-buildpresets-displayname">
+<dt><code class="docutils literal notranslate"><span class="pre">displayName</span></code></dt><dd><p>An optional string with a human-friendly name of the preset.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-buildpresets-description">
+<dt><code class="docutils literal notranslate"><span class="pre">description</span></code></dt><dd><p>An optional string with a human-friendly description of the preset.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-buildpresets-environment">
+<dt><code class="docutils literal notranslate"><span class="pre">environment</span></code></dt><dd><p>An optional map of environment variables. The key is the variable name
+(which may not be an empty string), and the value is either <code class="docutils literal notranslate"><span class="pre">null</span></code> or a
+string representing the value of the variable. Each variable is set
+regardless of whether or not a value was given to it by the process's
+environment.</p>
+<p>This field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>, and environment variables in this
+map may reference each other, and may be listed in any order, as long as
+such references do not cause a cycle (for example, if <code class="docutils literal notranslate"><span class="pre">ENV_1</span></code> is
+<code class="docutils literal notranslate"><span class="pre">$env{ENV_2}</span></code>, <code class="docutils literal notranslate"><span class="pre">ENV_2</span></code> may not be <code class="docutils literal notranslate"><span class="pre">$env{ENV_1}</span></code>). <code class="docutils literal notranslate"><span class="pre">$penv{NAME}</span></code>
+allows one to prepend or append values to existing environment variables
+by accessing only values from the parent environment.</p>
+<p>Environment variables are inherited through the <code class="docutils literal notranslate"><span class="pre">inherits</span></code> field, and
+the preset's environment will be the union of its own <code class="docutils literal notranslate"><span class="pre">environment</span></code> and
+the <code class="docutils literal notranslate"><span class="pre">environment</span></code> from all its parents. If multiple presets in this
+union define the same variable, the standard rules of <code class="docutils literal notranslate"><span class="pre">inherits</span></code> are
+applied. Setting a variable to <code class="docutils literal notranslate"><span class="pre">null</span></code> causes it to not be set, even if
+a value was inherited from another preset.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>For a CMake project using <span class="target" id="index-0-module:ExternalProject"></span><a class="reference internal" href="../module/ExternalProject.html#module:ExternalProject" title="ExternalProject"><code class="xref cmake cmake-module docutils literal notranslate"><span class="pre">ExternalProject</span></code></a> with a
+configuration preset having environment variables needed in the
+ExternalProject, use a build preset that inherits that
+configuration preset or the ExternalProject will not have the
+environment variables set in the configuration preset. Example:
+suppose the host defaults to one compiler (say Clang) and the user
+wishes to use another compiler (say GCC). Set configuration preset
+environment variables <span class="target" id="index-0-envvar:CC"></span><a class="reference internal" href="../envvar/CC.html#envvar:CC" title="CC"><code class="xref cmake cmake-envvar docutils literal notranslate"><span class="pre">CC</span></code></a> and <span class="target" id="index-0-envvar:CXX"></span><a class="reference internal" href="../envvar/CXX.html#envvar:CXX" title="CXX"><code class="xref cmake cmake-envvar docutils literal notranslate"><span class="pre">CXX</span></code></a> and use a
+build preset that inherits that configuration preset. Otherwise the
+ExternalProject may use a different (system default) compiler than
+the top-level CMake project.</p>
+</div>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-buildpresets-configurepreset">
+<dt><code class="docutils literal notranslate"><span class="pre">configurePreset</span></code></dt><dd><p>An optional string specifying the name of a configure preset to
+associate with this build preset. If <code class="docutils literal notranslate"><span class="pre">configurePreset</span></code> is not
+specified, it must be inherited from the inherits preset (unless
+this preset is hidden). The build directory is inferred from the
+configure preset, so the build will take place in the same
+<code class="docutils literal notranslate"><span class="pre">binaryDir</span></code> that the configuration did.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-buildpresets-inheritconfigureenvironment">
+<dt><code class="docutils literal notranslate"><span class="pre">inheritConfigureEnvironment</span></code></dt><dd><p>An optional boolean that defaults to <code class="docutils literal notranslate"><span class="pre">true</span></code>. If <code class="docutils literal notranslate"><span class="pre">true</span></code>, the
+environment variables from the associated configure preset are
+inherited after all inherited build preset environments, but before
+environment variables explicitly specified in this build preset.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-buildpresets-jobs">
+<dt><code class="docutils literal notranslate"><span class="pre">jobs</span></code></dt><dd><p>An optional integer. Equivalent to passing
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-build-j"><code class="xref std std-option docutils literal notranslate"><span class="pre">--parallel</span></code></a> or <code class="docutils literal notranslate"><span class="pre">-j</span></code> on the command line.
+If the value is <code class="docutils literal notranslate"><span class="pre">0</span></code>, it is equivalent to passing <code class="docutils literal notranslate"><span class="pre">--parallel</span></code>
+with <code class="docutils literal notranslate"><span class="pre">&lt;jobs&gt;</span></code> omitted; alternatively, one can define the
+environment variable <span class="target" id="index-0-envvar:CMAKE_BUILD_PARALLEL_LEVEL"></span><a class="reference internal" href="../envvar/CMAKE_BUILD_PARALLEL_LEVEL.html#envvar:CMAKE_BUILD_PARALLEL_LEVEL" title="CMAKE_BUILD_PARALLEL_LEVEL"><code class="xref cmake cmake-envvar docutils literal notranslate"><span class="pre">CMAKE_BUILD_PARALLEL_LEVEL</span></code></a> as an
+empty string using the <code class="docutils literal notranslate"><span class="pre">environment</span></code> field.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 4.3: </span>This field does not accept negative integer values, regardless of
+the version in the presets file.</p>
+</div>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-buildpresets-targets">
+<dt><code class="docutils literal notranslate"><span class="pre">targets</span></code></dt><dd><p>An optional string or array of strings. Equivalent to passing
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-build-t"><code class="xref std std-option docutils literal notranslate"><span class="pre">--target</span></code></a> or <code class="docutils literal notranslate"><span class="pre">-t</span></code> on the command line.
+Vendors may ignore the targets property or hide build presets that
+explicitly specify targets. This field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-buildpresets-configuration">
+<dt><code class="docutils literal notranslate"><span class="pre">configuration</span></code></dt><dd><p>An optional string. Equivalent to passing
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-build-config"><code class="xref std std-option docutils literal notranslate"><span class="pre">--config</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-buildpresets-cleanfirst">
+<dt><code class="docutils literal notranslate"><span class="pre">cleanFirst</span></code></dt><dd><p>An optional bool. If <code class="docutils literal notranslate"><span class="pre">true</span></code>, equivalent to passing
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-build-clean-first"><code class="xref std std-option docutils literal notranslate"><span class="pre">--clean-first</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-buildpresets-resolvepackagereferences">
+<dt><code class="docutils literal notranslate"><span class="pre">resolvePackageReferences</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 4.</span></p>
+</div>
+<p>An optional string that specifies the package resolve mode.</p>
+<p>Package references are used to define dependencies to packages from
+external package managers. Currently only NuGet in combination with
+the <a class="reference internal" href="cmake-generators.7.html#visual-studio-generators"><span class="std std-ref">Visual Studio Generators</span></a> is supported. If there are no
+targets that define package references, this option does nothing.
+Valid values are:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">on</span></code></dt><dd><p>Causes package references to be resolved before attempting a
+build.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">off</span></code></dt><dd><p>Package references will not be resolved. Note that this may cause
+errors in some build environments, such as .NET SDK style
+projects.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">only</span></code></dt><dd><p>Only resolve package references, but do not perform a build.</p>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The command line parameter
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-build-resolve-package-references"><code class="xref std std-option docutils literal notranslate"><span class="pre">--resolve-package-references</span></code></a>
+will take priority over this setting. If the command line
+parameter is not provided and this setting is not specified, an
+environment-specific cache variable will be evaluated to decide,
+if package restoration should be performed.</p>
+<p>When using the <a class="reference internal" href="cmake-generators.7.html#visual-studio-generators"><span class="std std-ref">Visual Studio Generators</span></a>,
+package  references are defined using the
+<span class="target" id="index-0-prop_tgt:VS_PACKAGE_REFERENCES"></span><a class="reference internal" href="../prop_tgt/VS_PACKAGE_REFERENCES.html#prop_tgt:VS_PACKAGE_REFERENCES" title="VS_PACKAGE_REFERENCES"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">VS_PACKAGE_REFERENCES</span></code></a> property. Package references
+are restored using NuGet. It can be disabled by setting the
+<span class="target" id="index-0-variable:CMAKE_VS_NUGET_PACKAGE_RESTORE"></span><a class="reference internal" href="../variable/CMAKE_VS_NUGET_PACKAGE_RESTORE.html#variable:CMAKE_VS_NUGET_PACKAGE_RESTORE" title="CMAKE_VS_NUGET_PACKAGE_RESTORE"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">CMAKE_VS_NUGET_PACKAGE_RESTORE</span></code></a> variable to <code class="docutils literal notranslate"><span class="pre">OFF</span></code>.
+This can also be done from within a configure preset.</p>
+</div>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-buildpresets-verbose">
+<dt><code class="docutils literal notranslate"><span class="pre">verbose</span></code></dt><dd><p>An optional boolean. If <code class="docutils literal notranslate"><span class="pre">true</span></code>, equivalent to passing
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-build-v"><code class="xref std std-option docutils literal notranslate"><span class="pre">--verbose</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-buildpresets-nativetooloptions">
+<dt><code class="docutils literal notranslate"><span class="pre">nativeToolOptions</span></code></dt><dd><p>An optional array of strings. Equivalent to passing options after
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake--build-0"><code class="xref std std-option docutils literal notranslate"><span class="pre">--</span></code></a> on the command line. The array values
+support <a class="reference internal" href="#macro-expansion">macro expansion</a>.</p>
+</dd>
+</dl>
+</section>
+<section id="test-preset">
+<span id="id3"></span><h3><a class="toc-backref" href="#id23" role="doc-backlink">Test Preset</a><a class="headerlink" href="#test-preset" title="Link to this heading">¶</a></h3>
+<div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 2.</span></p>
+</div>
+<p>Each entry of the <code class="docutils literal notranslate"><span class="pre">testPresets</span></code> array is a JSON object
+that may contain the following fields:</p>
+<dl class="simple" id="cmakepresets-testpresets-name">
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>A required string representing the machine-friendly name of the
+preset. This identifier is used in the <a class="reference internal" href="ctest.1.html#cmdoption-ctest-preset"><code class="xref std std-option docutils literal notranslate"><span class="pre">ctest</span> <span class="pre">--preset</span></code></a>
+option. There must not be two test presets in the union of
+<code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code> and <code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code> in the same
+directory with the same name. However, a test preset may have the
+same name as a configure, build, package, or workflow preset.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-hidden">
+<dt><code class="docutils literal notranslate"><span class="pre">hidden</span></code></dt><dd><p>An optional boolean specifying whether or not a preset should be
+hidden. If a preset is hidden, it cannot be used in the
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-preset"><code class="xref std std-option docutils literal notranslate"><span class="pre">--preset</span></code></a> argument and does not have to have a valid
+<a class="reference internal" href="#cmakepresets-testpresets-configurepreset" title="cmakepresets.testpresets.configurepreset"><code class="docutils literal notranslate"><span class="pre">configurePreset</span></code></a>, even from
+inheritance. <code class="docutils literal notranslate"><span class="pre">hidden</span></code> presets are intended to be used as a base
+for other presets to inherit via the
+<a class="reference internal" href="#cmakepresets-testpresets-inherits" title="cmakepresets.testpresets.inherits"><code class="docutils literal notranslate"><span class="pre">inherits</span></code></a> field.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-testpresets-inherits">
+<dt><code class="docutils literal notranslate"><span class="pre">inherits</span></code></dt><dd><p>An optional array of strings representing the names of presets from which
+to inherit. This field can also be a string, which is equivalent to an
+array containing one string.</p>
+<p>The preset will inherit all of the fields from the <code class="docutils literal notranslate"><span class="pre">inherits</span></code> presets
+by default (except <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">hidden</span></code>, <code class="docutils literal notranslate"><span class="pre">inherits</span></code>, <code class="docutils literal notranslate"><span class="pre">description</span></code>,
+and <code class="docutils literal notranslate"><span class="pre">displayName</span></code>), but can override them as desired. If multiple
+<code class="docutils literal notranslate"><span class="pre">inherits</span></code> presets provide conflicting values for the same field, the
+earlier preset in the <code class="docutils literal notranslate"><span class="pre">inherits</span></code> array will be preferred.</p>
+<p>A preset can only inherit from another preset that is defined in the same
+file or in one of the files it includes (directly or indirectly). Presets
+in <code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code> may not inherit from presets in
+<code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-testpresets-condition">
+<dt><code class="docutils literal notranslate"><span class="pre">condition</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 3.</span></p>
+</div>
+<p>An optional <a class="reference internal" href="#condition">Condition</a> object.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-vendor">
+<dt><code class="docutils literal notranslate"><span class="pre">vendor</span></code></dt><dd><p>An optional map containing vendor-specific information. CMake does not
+interpret the contents of this field except to verify that it is a map if
+it does exist. However, it should follow the same conventions as the
+root-level <code class="docutils literal notranslate"><span class="pre">vendor</span></code> field. If vendors use their own per-preset
+<code class="docutils literal notranslate"><span class="pre">vendor</span></code> field, they should implement inheritance in a sensible manner
+when appropriate.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-displayname">
+<dt><code class="docutils literal notranslate"><span class="pre">displayName</span></code></dt><dd><p>An optional string with a human-friendly name of the preset.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-description">
+<dt><code class="docutils literal notranslate"><span class="pre">description</span></code></dt><dd><p>An optional string with a human-friendly description of the preset.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-testpresets-environment">
+<dt><code class="docutils literal notranslate"><span class="pre">environment</span></code></dt><dd><p>An optional map of environment variables. The key is the variable name
+(which may not be an empty string), and the value is either <code class="docutils literal notranslate"><span class="pre">null</span></code> or a
+string representing the value of the variable. Each variable is set
+regardless of whether or not a value was given to it by the process's
+environment.</p>
+<p>This field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>, and environment variables in this
+map may reference each other, and may be listed in any order, as long as
+such references do not cause a cycle (for example, if <code class="docutils literal notranslate"><span class="pre">ENV_1</span></code> is
+<code class="docutils literal notranslate"><span class="pre">$env{ENV_2}</span></code>, <code class="docutils literal notranslate"><span class="pre">ENV_2</span></code> may not be <code class="docutils literal notranslate"><span class="pre">$env{ENV_1}</span></code>). <code class="docutils literal notranslate"><span class="pre">$penv{NAME}</span></code>
+allows one to prepend or append values to existing environment variables
+by accessing only values from the parent environment.</p>
+<p>Environment variables are inherited through the <code class="docutils literal notranslate"><span class="pre">inherits</span></code> field, and
+the preset's environment will be the union of its own <code class="docutils literal notranslate"><span class="pre">environment</span></code> and
+the <code class="docutils literal notranslate"><span class="pre">environment</span></code> from all its parents. If multiple presets in this
+union define the same variable, the standard rules of <code class="docutils literal notranslate"><span class="pre">inherits</span></code> are
+applied. Setting a variable to <code class="docutils literal notranslate"><span class="pre">null</span></code> causes it to not be set, even if
+a value was inherited from another preset.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-configurepreset">
+<dt><code class="docutils literal notranslate"><span class="pre">configurePreset</span></code></dt><dd><p>An optional string specifying the name of a configure preset to
+associate with this test preset. If <code class="docutils literal notranslate"><span class="pre">configurePreset</span></code> is not
+specified, it must be inherited from the inherits preset (unless
+this preset is hidden). The build directory is inferred from the
+configure preset, so tests will run in the same <code class="docutils literal notranslate"><span class="pre">binaryDir</span></code> that
+the configuration and build used.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-inheritconfigureenvironment">
+<dt><code class="docutils literal notranslate"><span class="pre">inheritConfigureEnvironment</span></code></dt><dd><p>An optional boolean that defaults to <code class="docutils literal notranslate"><span class="pre">true</span></code>. If <code class="docutils literal notranslate"><span class="pre">true</span></code>, the
+environment variables from the associated configure preset are
+inherited after all inherited test preset environments, but before
+environment variables explicitly specified in this test preset.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-configuration">
+<dt><code class="docutils literal notranslate"><span class="pre">configuration</span></code></dt><dd><p>An optional string. Equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-C"><code class="xref std std-option docutils literal notranslate"><span class="pre">--build-config</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-overwriteconfigurationfile">
+<dt><code class="docutils literal notranslate"><span class="pre">overwriteConfigurationFile</span></code></dt><dd><p>An optional array of configuration options to overwrite options
+specified in the CTest configuration file. Equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-overwrite"><code class="xref std std-option docutils literal notranslate"><span class="pre">--overwrite</span></code></a> for each value in the array. The array
+values support <a class="reference internal" href="#macro-expansion">macro expansion</a>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-testpresets-output">
+<dt><code class="docutils literal notranslate"><span class="pre">output</span></code></dt><dd><p>An optional object specifying output options.
+The object may contain the following fields:</p>
+<dl class="simple" id="cmakepresets-testpresets-output-shortprogress">
+<dt><code class="docutils literal notranslate"><span class="pre">shortProgress</span></code></dt><dd><p>An optional bool. If <code class="docutils literal notranslate"><span class="pre">true</span></code>, equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-progress"><code class="xref std std-option docutils literal notranslate"><span class="pre">--progress</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-testpresets-output-verbosity">
+<dt><code class="docutils literal notranslate"><span class="pre">verbosity</span></code></dt><dd><p>An optional string specifying verbosity level. Must be one of
+the following:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">default</span></code></dt><dd><p>Equivalent to passing no verbosity flags on the command line.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">verbose</span></code></dt><dd><p>Equivalent to passing <a class="reference internal" href="ctest.1.html#cmdoption-ctest-V"><code class="xref std std-option docutils literal notranslate"><span class="pre">--verbose</span></code></a> on the
+command line.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">extra</span></code></dt><dd><p>Equivalent to passing <a class="reference internal" href="ctest.1.html#cmdoption-ctest-VV"><code class="xref std std-option docutils literal notranslate"><span class="pre">--extra-verbose</span></code></a> on the
+command line.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-output-debug">
+<dt><code class="docutils literal notranslate"><span class="pre">debug</span></code></dt><dd><p>An optional bool. If <code class="docutils literal notranslate"><span class="pre">true</span></code>, equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-debug"><code class="xref std std-option docutils literal notranslate"><span class="pre">--debug</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-output-outputonfailure">
+<dt><code class="docutils literal notranslate"><span class="pre">outputOnFailure</span></code></dt><dd><p>An optional bool. If <code class="docutils literal notranslate"><span class="pre">true</span></code>, equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-output-on-failure"><code class="xref std std-option docutils literal notranslate"><span class="pre">--output-on-failure</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-output-quiet">
+<dt><code class="docutils literal notranslate"><span class="pre">quiet</span></code></dt><dd><p>An optional bool. If <code class="docutils literal notranslate"><span class="pre">true</span></code>, equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-Q"><code class="xref std std-option docutils literal notranslate"><span class="pre">--quiet</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-output-outputlogfile">
+<dt><code class="docutils literal notranslate"><span class="pre">outputLogFile</span></code></dt><dd><p>An optional string specifying a path to a log file. Equivalent
+to passing <a class="reference internal" href="ctest.1.html#cmdoption-ctest-O"><code class="xref std std-option docutils literal notranslate"><span class="pre">--output-log</span></code></a> on the command line.
+This field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-testpresets-output-outputjunitfile">
+<dt><code class="docutils literal notranslate"><span class="pre">outputJUnitFile</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 6.</span></p>
+</div>
+<p>An optional string specifying a path to a JUnit file.
+Equivalent to passing <a class="reference internal" href="ctest.1.html#cmdoption-ctest-output-junit"><code class="xref std std-option docutils literal notranslate"><span class="pre">--output-junit</span></code></a> on the
+command line. This field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-output-labelsummary">
+<dt><code class="docutils literal notranslate"><span class="pre">labelSummary</span></code></dt><dd><p>An optional bool. If <code class="docutils literal notranslate"><span class="pre">false</span></code>, equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-no-label-summary"><code class="xref std std-option docutils literal notranslate"><span class="pre">--no-label-summary</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-output-subprojectsummary">
+<dt><code class="docutils literal notranslate"><span class="pre">subprojectSummary</span></code></dt><dd><p>An optional bool. If <code class="docutils literal notranslate"><span class="pre">false</span></code>, equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-no-subproject-summary"><code class="xref std std-option docutils literal notranslate"><span class="pre">--no-subproject-summary</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-output-maxpassedtestoutputsize">
+<dt><code class="docutils literal notranslate"><span class="pre">maxPassedTestOutputSize</span></code></dt><dd><p>An optional integer specifying the maximum output for passed
+tests in bytes. Equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-test-output-size-passed"><code class="xref std std-option docutils literal notranslate"><span class="pre">--test-output-size-passed</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-output-maxfailedtestoutputsize">
+<dt><code class="docutils literal notranslate"><span class="pre">maxFailedTestOutputSize</span></code></dt><dd><p>An optional integer specifying the maximum output for failed
+tests in bytes. Equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-test-output-size-failed"><code class="xref std std-option docutils literal notranslate"><span class="pre">--test-output-size-failed</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-testpresets-output-testoutputtruncation">
+<dt><code class="docutils literal notranslate"><span class="pre">testOutputTruncation</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 5.</span></p>
+</div>
+<p>An optional string specifying the test output truncation mode.
+Equivalent to passing <a class="reference internal" href="ctest.1.html#cmdoption-ctest-test-output-truncation"><code class="xref std std-option docutils literal notranslate"><span class="pre">--test-output-truncation</span></code></a>
+on the command line. Must be one of the following values:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">tail</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">middle</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">head</span></code></p></li>
+</ul>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-output-maxtestnamewidth">
+<dt><code class="docutils literal notranslate"><span class="pre">maxTestNameWidth</span></code></dt><dd><p>An optional integer specifying the maximum width of a test name
+to output. Equivalent to passing <a class="reference internal" href="ctest.1.html#cmdoption-ctest-max-width"><code class="xref std std-option docutils literal notranslate"><span class="pre">--max-width</span></code></a> on
+the command line.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<dl id="cmakepresets-testpresets-filter">
+<dt><code class="docutils literal notranslate"><span class="pre">filter</span></code></dt><dd><p>An optional object specifying how to filter the tests to run.
+The object may contain the following fields:</p>
+<dl id="cmakepresets-testpresets-filter-include">
+<dt><code class="docutils literal notranslate"><span class="pre">include</span></code></dt><dd><p>An optional object specifying which tests to include.
+The object may contain the following fields:</p>
+<dl id="cmakepresets-testpresets-filter-include-name">
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>An optional string specifying a regex for test names.
+Equivalent to passing <a class="reference internal" href="ctest.1.html#cmdoption-ctest-R"><code class="xref std std-option docutils literal notranslate"><span class="pre">--tests-regex</span></code></a> on the
+command line. This field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>.</p>
+<p>See the <a class="reference internal" href="cmake-language.7.html#cmake-language-regex-specification"><span class="std std-ref">Regex Specification</span></a> for the
+regex syntax.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-filter-include-label">
+<dt><code class="docutils literal notranslate"><span class="pre">label</span></code></dt><dd><p>An optional string specifying a regex for test labels.
+Equivalent to passing <a class="reference internal" href="ctest.1.html#cmdoption-ctest-L"><code class="xref std std-option docutils literal notranslate"><span class="pre">--label-regex</span></code></a> on the
+command line. This field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-filter-include-useunion">
+<dt><code class="docutils literal notranslate"><span class="pre">useUnion</span></code></dt><dd><p>An optional bool. Equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-U"><code class="xref std std-option docutils literal notranslate"><span class="pre">--union</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-testpresets-filter-include-index">
+<dt><code class="docutils literal notranslate"><span class="pre">index</span></code></dt><dd><p>An optional object specifying tests to include by test
+index. The object may contain the following fields. Can
+also be an optional string specifying a file with the
+command line syntax for
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-I"><code class="xref std std-option docutils literal notranslate"><span class="pre">--tests-information</span></code></a>. If specified as a
+string, this field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>.</p>
+<dl class="simple" id="cmakepresets-testpresets-filter-include-index-start">
+<dt><code class="docutils literal notranslate"><span class="pre">start</span></code></dt><dd><p>An optional integer specifying a test index at which to start testing.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-filter-include-index-end">
+<dt><code class="docutils literal notranslate"><span class="pre">end</span></code></dt><dd><p>An optional integer specifying a test index at which to stop testing.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-filter-include-index-stride">
+<dt><code class="docutils literal notranslate"><span class="pre">stride</span></code></dt><dd><p>An optional integer specifying the increment.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-filter-include-index-specifictests">
+<dt><code class="docutils literal notranslate"><span class="pre">specificTests</span></code></dt><dd><p>An optional array of integers specifying specific test indices to run.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd>
+</dl>
+<dl id="cmakepresets-testpresets-filter-exclude">
+<dt><code class="docutils literal notranslate"><span class="pre">exclude</span></code></dt><dd><p>An optional object specifying which tests to exclude.
+The object may contain the following fields:</p>
+<dl class="simple" id="cmakepresets-testpresets-filter-exclude-name">
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>An optional string specifying a regex for test names.
+Equivalent to passing <a class="reference internal" href="ctest.1.html#cmdoption-ctest-E"><code class="xref std std-option docutils literal notranslate"><span class="pre">--exclude-regex</span></code></a> on
+the command line. This field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-filter-exclude-label">
+<dt><code class="docutils literal notranslate"><span class="pre">label</span></code></dt><dd><p>An optional string specifying a regex for test labels.
+Equivalent to passing <a class="reference internal" href="ctest.1.html#cmdoption-ctest-LE"><code class="xref std std-option docutils literal notranslate"><span class="pre">--label-exclude</span></code></a> on
+the command line. This field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-testpresets-filter-exclude-fixtures">
+<dt><code class="docutils literal notranslate"><span class="pre">fixtures</span></code></dt><dd><p>An optional object specifying which fixtures to exclude
+from adding tests. The object may contain the following
+fields:</p>
+<dl class="simple" id="cmakepresets-testpresets-filter-exclude-fixtures-any">
+<dt><code class="docutils literal notranslate"><span class="pre">any</span></code></dt><dd><p>An optional string specifying a regex for text fixtures
+to exclude from adding any tests. Equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-FA"><code class="xref std std-option docutils literal notranslate"><span class="pre">--fixture-exclude-any</span></code></a> on the command
+line. This field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-filter-exclude-fixtures-setup">
+<dt><code class="docutils literal notranslate"><span class="pre">setup</span></code></dt><dd><p>An optional string specifying a regex for text fixtures
+to exclude from adding setup tests. Equivalent to
+passing <a class="reference internal" href="ctest.1.html#cmdoption-ctest-FS"><code class="xref std std-option docutils literal notranslate"><span class="pre">--fixture-exclude-setup</span></code></a> on the
+command line. This field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-filter-exclude-fixtures-cleanup">
+<dt><code class="docutils literal notranslate"><span class="pre">cleanup</span></code></dt><dd><p>An optional string specifying a regex for text fixtures
+to exclude from adding cleanup tests. Equivalent to
+passing <a class="reference internal" href="ctest.1.html#cmdoption-ctest-FC"><code class="xref std std-option docutils literal notranslate"><span class="pre">--fixture-exclude-cleanup</span></code></a> on
+the command line.
+This field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd>
+</dl>
+<dl id="cmakepresets-testpresets-execution">
+<dt><code class="docutils literal notranslate"><span class="pre">execution</span></code></dt><dd><p>An optional object specifying options for test execution.
+The object may contain the following fields:</p>
+<dl class="simple" id="cmakepresets-testpresets-execution-stoponfailure">
+<dt><code class="docutils literal notranslate"><span class="pre">stopOnFailure</span></code></dt><dd><p>An optional bool. If <code class="docutils literal notranslate"><span class="pre">true</span></code>, equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-stop-on-failure"><code class="xref std std-option docutils literal notranslate"><span class="pre">--stop-on-failure</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-execution-enablefailover">
+<dt><code class="docutils literal notranslate"><span class="pre">enableFailover</span></code></dt><dd><p>An optional bool. If <code class="docutils literal notranslate"><span class="pre">true</span></code>, equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-F"><code class="xref std std-option docutils literal notranslate"><span class="pre">-F</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-testpresets-execution-jobs">
+<dt><code class="docutils literal notranslate"><span class="pre">jobs</span></code></dt><dd><p>An optional integer. Equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-j"><code class="xref std std-option docutils literal notranslate"><span class="pre">--parallel</span></code></a> on the command line. If the value is
+<code class="docutils literal notranslate"><span class="pre">0</span></code>, it is equivalent to unbounded parallelism.</p>
+<p>If set, this field takes precedence over the
+<span class="target" id="index-0-envvar:CTEST_PARALLEL_LEVEL"></span><a class="reference internal" href="../envvar/CTEST_PARALLEL_LEVEL.html#envvar:CTEST_PARALLEL_LEVEL" title="CTEST_PARALLEL_LEVEL"><code class="xref cmake cmake-envvar docutils literal notranslate"><span class="pre">CTEST_PARALLEL_LEVEL</span></code></a> environment variable,
+including when that variable is instead set via this test
+preset's own <a class="reference internal" href="#cmakepresets-testpresets-environment" title="cmakepresets.testpresets.environment"><code class="docutils literal notranslate"><span class="pre">environment</span></code></a> field.</p>
+<div class="presets-versionchanged">
+<p><span class="versionmodified changed">Changed in presets version 11: </span>This field can also be a string, in which case it must be
+empty, and is equivalent to passing <code class="docutils literal notranslate"><span class="pre">--parallel</span></code> with
+<code class="docutils literal notranslate"><span class="pre">&lt;jobs&gt;</span></code> omitted.</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 4.3: </span>This field does not accept negative integer values,
+regardless of the version in the presets file.</p>
+</div>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-execution-resourcespecfile">
+<dt><code class="docutils literal notranslate"><span class="pre">resourceSpecFile</span></code></dt><dd><p>An optional string. Equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-resource-spec-file"><code class="xref std std-option docutils literal notranslate"><span class="pre">--resource-spec-file</span></code></a> on the command line. This
+field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-execution-testload">
+<dt><code class="docutils literal notranslate"><span class="pre">testLoad</span></code></dt><dd><p>An optional integer. Equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-test-load"><code class="xref std std-option docutils literal notranslate"><span class="pre">--test-load</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-execution-showonly">
+<dt><code class="docutils literal notranslate"><span class="pre">showOnly</span></code></dt><dd><p>An optional string. Equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-N"><code class="xref std std-option docutils literal notranslate"><span class="pre">--show-only</span></code></a> on the command line. The string
+must be one of the following values:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">human</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">json-v1</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">json-v1-raw</span></code></p></li>
+</ul>
+</dd>
+</dl>
+<dl id="cmakepresets-testpresets-execution-repeat">
+<dt><code class="docutils literal notranslate"><span class="pre">repeat</span></code></dt><dd><p>An optional object specifying how to repeat tests. Equivalent
+to passing <a class="reference internal" href="ctest.1.html#cmdoption-ctest-repeat"><code class="xref std std-option docutils literal notranslate"><span class="pre">--repeat</span></code></a> on the command line.
+The object must have the following fields:</p>
+<dl class="simple" id="cmakepresets-testpresets-execution-repeat-mode">
+<dt><code class="docutils literal notranslate"><span class="pre">mode</span></code></dt><dd><p>A required string. Must be one of the following values:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">until-fail</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">until-pass</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">after-timeout</span></code></p></li>
+</ul>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-execution-repeat-count">
+<dt><code class="docutils literal notranslate"><span class="pre">count</span></code></dt><dd><p>A required integer.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-execution-interactivedebugging">
+<dt><code class="docutils literal notranslate"><span class="pre">interactiveDebugging</span></code></dt><dd><p>An optional bool. If <code class="docutils literal notranslate"><span class="pre">true</span></code>, equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-interactive-debug-mode"><code class="xref std std-option docutils literal notranslate"><span class="pre">--interactive-debug-mode</span> <span class="pre">1</span></code></a> on the command line.
+If <code class="docutils literal notranslate"><span class="pre">false</span></code>, equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-interactive-debug-mode"><code class="xref std std-option docutils literal notranslate"><span class="pre">--interactive-debug-mode</span> <span class="pre">0</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-execution-schedulerandom">
+<dt><code class="docutils literal notranslate"><span class="pre">scheduleRandom</span></code></dt><dd><p>An optional bool. If <code class="docutils literal notranslate"><span class="pre">true</span></code>, equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-schedule-random"><code class="xref std std-option docutils literal notranslate"><span class="pre">--schedule-random</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-testpresets-execution-timeout">
+<dt><code class="docutils literal notranslate"><span class="pre">timeout</span></code></dt><dd><p>An optional integer. Equivalent to passing
+<a class="reference internal" href="ctest.1.html#cmdoption-ctest-timeout"><code class="xref std std-option docutils literal notranslate"><span class="pre">--timeout</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-testpresets-execution-notestsaction">
+<dt><code class="docutils literal notranslate"><span class="pre">noTestsAction</span></code></dt><dd><p>An optional string specifying the behavior if no tests are
+found. Must be one of the following values:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">default</span></code></dt><dd><p>Equivalent to not passing any value on the command line.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">error</span></code></dt><dd><p>Equivalent to passing <a class="reference internal" href="ctest.1.html#cmdoption-ctest-no-tests"><code class="xref std std-option docutils literal notranslate"><span class="pre">--no-tests=error</span></code></a>
+on the command line.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">ignore</span></code></dt><dd><p>Equivalent to passing <a class="reference internal" href="ctest.1.html#cmdoption-ctest-no-tests"><code class="xref std std-option docutils literal notranslate"><span class="pre">--no-tests=ignore</span></code></a>
+on the command line.</p>
+</dd>
+</dl>
+<p>If set, this field is overridden by the
+<span class="target" id="index-0-envvar:CTEST_NO_TESTS_ACTION"></span><a class="reference internal" href="../envvar/CTEST_NO_TESTS_ACTION.html#envvar:CTEST_NO_TESTS_ACTION" title="CTEST_NO_TESTS_ACTION"><code class="xref cmake cmake-envvar docutils literal notranslate"><span class="pre">CTEST_NO_TESTS_ACTION</span></code></a> environment variable,
+including when that variable is instead set via this test
+preset's own <a class="reference internal" href="#cmakepresets-testpresets-environment" title="cmakepresets.testpresets.environment"><code class="docutils literal notranslate"><span class="pre">environment</span></code></a> field.
+See <span class="target" id="index-1-envvar:CTEST_NO_TESTS_ACTION"></span><a class="reference internal" href="../envvar/CTEST_NO_TESTS_ACTION.html#envvar:CTEST_NO_TESTS_ACTION" title="CTEST_NO_TESTS_ACTION"><code class="xref cmake cmake-envvar docutils literal notranslate"><span class="pre">CTEST_NO_TESTS_ACTION</span></code></a> for the full precedence
+order.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-testpresets-execution-testpassthrougharguments">
+<dt><code class="docutils literal notranslate"><span class="pre">testPassthroughArguments</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 12.</span></p>
+</div>
+<p>An optional array of strings. Each element is forwarded as an
+argument to every test executable, equivalent to passing
+arguments after <a class="reference internal" href="ctest.1.html#cmdoption-ctest-0"><code class="xref std std-option docutils literal notranslate"><span class="pre">ctest</span> <span class="pre">--</span></code></a> on the command line.</p>
+<p>When both preset and command-line passthrough arguments are
+specified, preset arguments appear first, followed by
+command-line arguments.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</section>
+<section id="package-preset">
+<span id="id4"></span><h3><a class="toc-backref" href="#id24" role="doc-backlink">Package Preset</a><a class="headerlink" href="#package-preset" title="Link to this heading">¶</a></h3>
+<div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 6.</span></p>
+</div>
+<p>Each entry of the <code class="docutils literal notranslate"><span class="pre">packagePresets</span></code> array is a JSON object
+that may contain the following fields:</p>
+<dl class="simple" id="cmakepresets-packagepresets-name">
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>A required string representing the machine-friendly name of the
+preset. This identifier is used in the <a class="reference internal" href="cpack.1.html#cmdoption-cpack-preset"><code class="xref std std-option docutils literal notranslate"><span class="pre">cpack</span> <span class="pre">--preset</span></code></a>
+option. There must not be two package presets in the union of
+<code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code> and <code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code> in the same
+directory with the same name. However, a package preset may have
+the same name as a configure, build, test, or workflow preset.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-packagepresets-hidden">
+<dt><code class="docutils literal notranslate"><span class="pre">hidden</span></code></dt><dd><p>An optional boolean specifying whether or not a preset should be
+hidden. If a preset is hidden, it cannot be used in the
+<a class="reference internal" href="cpack.1.html#cmdoption-cpack-preset"><code class="xref std std-option docutils literal notranslate"><span class="pre">--preset</span></code></a> argument and does not have to have a valid
+<a class="reference internal" href="#cmakepresets-packagepresets-configurepreset" title="cmakepresets.packagepresets.configurepreset"><code class="docutils literal notranslate"><span class="pre">configurePreset</span></code></a>, even from
+inheritance. <code class="docutils literal notranslate"><span class="pre">hidden</span></code> presets are intended to be used as a base
+for other presets to inherit via the
+<a class="reference internal" href="#cmakepresets-packagepresets-inherits" title="cmakepresets.packagepresets.inherits"><code class="docutils literal notranslate"><span class="pre">inherits</span></code></a> field.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-packagepresets-inherits">
+<dt><code class="docutils literal notranslate"><span class="pre">inherits</span></code></dt><dd><p>An optional array of strings representing the names of presets from which
+to inherit. This field can also be a string, which is equivalent to an
+array containing one string.</p>
+<p>The preset will inherit all of the fields from the <code class="docutils literal notranslate"><span class="pre">inherits</span></code> presets
+by default (except <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">hidden</span></code>, <code class="docutils literal notranslate"><span class="pre">inherits</span></code>, <code class="docutils literal notranslate"><span class="pre">description</span></code>,
+and <code class="docutils literal notranslate"><span class="pre">displayName</span></code>), but can override them as desired. If multiple
+<code class="docutils literal notranslate"><span class="pre">inherits</span></code> presets provide conflicting values for the same field, the
+earlier preset in the <code class="docutils literal notranslate"><span class="pre">inherits</span></code> array will be preferred.</p>
+<p>A preset can only inherit from another preset that is defined in the same
+file or in one of the files it includes (directly or indirectly). Presets
+in <code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code> may not inherit from presets in
+<code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code>.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-packagepresets-condition">
+<dt><code class="docutils literal notranslate"><span class="pre">condition</span></code></dt><dd><p>An optional <a class="reference internal" href="#condition">Condition</a> object.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-packagepresets-vendor">
+<dt><code class="docutils literal notranslate"><span class="pre">vendor</span></code></dt><dd><p>An optional map containing vendor-specific information. CMake does not
+interpret the contents of this field except to verify that it is a map if
+it does exist. However, it should follow the same conventions as the
+root-level <code class="docutils literal notranslate"><span class="pre">vendor</span></code> field. If vendors use their own per-preset
+<code class="docutils literal notranslate"><span class="pre">vendor</span></code> field, they should implement inheritance in a sensible manner
+when appropriate.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-packagepresets-displayname">
+<dt><code class="docutils literal notranslate"><span class="pre">displayName</span></code></dt><dd><p>An optional string with a human-friendly name of the preset.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-packagepresets-description">
+<dt><code class="docutils literal notranslate"><span class="pre">description</span></code></dt><dd><p>An optional string with a human-friendly description of the preset.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-packagepresets-environment">
+<dt><code class="docutils literal notranslate"><span class="pre">environment</span></code></dt><dd><p>An optional map of environment variables. The key is the variable name
+(which may not be an empty string), and the value is either <code class="docutils literal notranslate"><span class="pre">null</span></code> or a
+string representing the value of the variable. Each variable is set
+regardless of whether or not a value was given to it by the process's
+environment.</p>
+<p>This field supports <a class="reference internal" href="#macro-expansion">macro expansion</a>, and environment variables in this
+map may reference each other, and may be listed in any order, as long as
+such references do not cause a cycle (for example, if <code class="docutils literal notranslate"><span class="pre">ENV_1</span></code> is
+<code class="docutils literal notranslate"><span class="pre">$env{ENV_2}</span></code>, <code class="docutils literal notranslate"><span class="pre">ENV_2</span></code> may not be <code class="docutils literal notranslate"><span class="pre">$env{ENV_1}</span></code>). <code class="docutils literal notranslate"><span class="pre">$penv{NAME}</span></code>
+allows one to prepend or append values to existing environment variables
+by accessing only values from the parent environment.</p>
+<p>Environment variables are inherited through the <code class="docutils literal notranslate"><span class="pre">inherits</span></code> field, and
+the preset's environment will be the union of its own <code class="docutils literal notranslate"><span class="pre">environment</span></code> and
+the <code class="docutils literal notranslate"><span class="pre">environment</span></code> from all its parents. If multiple presets in this
+union define the same variable, the standard rules of <code class="docutils literal notranslate"><span class="pre">inherits</span></code> are
+applied. Setting a variable to <code class="docutils literal notranslate"><span class="pre">null</span></code> causes it to not be set, even if
+a value was inherited from another preset.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-packagepresets-configurepreset">
+<dt><code class="docutils literal notranslate"><span class="pre">configurePreset</span></code></dt><dd><p>An optional string specifying the name of a configure preset to
+associate with this package preset. If <code class="docutils literal notranslate"><span class="pre">configurePreset</span></code> is not
+specified, it must be inherited from the inherits preset (unless
+this preset is hidden). The build directory is inferred from the
+configure preset, so packaging will run in the same <code class="docutils literal notranslate"><span class="pre">binaryDir</span></code>
+that the configuration did and build did.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-packagepresets-inheritconfigureenvironment">
+<dt><code class="docutils literal notranslate"><span class="pre">inheritConfigureEnvironment</span></code></dt><dd><p>An optional boolean that defaults to <code class="docutils literal notranslate"><span class="pre">true</span></code>. If <code class="docutils literal notranslate"><span class="pre">true</span></code>, the
+environment variables from the associated configure preset are
+inherited after all inherited package preset environments, but
+before environment variables explicitly specified in this package
+preset.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-packagepresets-generators">
+<dt><code class="docutils literal notranslate"><span class="pre">generators</span></code></dt><dd><p>An optional array of strings representing generators for CPack to use.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-packagepresets-configurations">
+<dt><code class="docutils literal notranslate"><span class="pre">configurations</span></code></dt><dd><p>An optional array of strings representing build configurations for CPack to package.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-packagepresets-variables">
+<dt><code class="docutils literal notranslate"><span class="pre">variables</span></code></dt><dd><p>An optional map of variables to pass to CPack, equivalent to
+<a class="reference internal" href="cpack.1.html#cmdoption-cpack-D"><code class="xref std std-option docutils literal notranslate"><span class="pre">-D</span></code></a> arguments. Each key is the name of a variable,
+and the value is the string to assign to that variable.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-packagepresets-configfile">
+<dt><code class="docutils literal notranslate"><span class="pre">configFile</span></code></dt><dd><p>An optional string representing the config file for CPack to use.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-packagepresets-output">
+<dt><code class="docutils literal notranslate"><span class="pre">output</span></code></dt><dd><p>An optional object specifying output options. Valid keys are:</p>
+<dl class="simple" id="cmakepresets-packagepresets-output-debug">
+<dt><code class="docutils literal notranslate"><span class="pre">debug</span></code></dt><dd><p>An optional boolean specifying whether or not to print debug
+information. A value of <code class="docutils literal notranslate"><span class="pre">true</span></code> is equivalent to passing
+<a class="reference internal" href="cpack.1.html#cmdoption-cpack-debug"><code class="xref std std-option docutils literal notranslate"><span class="pre">--debug</span></code></a> on the command line.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-packagepresets-output-verbose">
+<dt><code class="docutils literal notranslate"><span class="pre">verbose</span></code></dt><dd><p>An optional boolean specifying whether or not to print
+verbosely. A value of <code class="docutils literal notranslate"><span class="pre">true</span></code> is equivalent to passing
+<a class="reference internal" href="cpack.1.html#cmdoption-cpack-V"><code class="xref std std-option docutils literal notranslate"><span class="pre">--verbose</span></code></a> on the command line.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<dl id="cmakepresets-packagepresets-packagename">
+<dt><code class="docutils literal notranslate"><span class="pre">packageName</span></code></dt><dd><p>An optional string representing the package name.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Due to problems with the implementation, this field does not affect
+the name of the final package file produced. However, other aspects
+of the package may use the value, leading to inconsistencies. A
+future CMake release may address this problem, but until then, it
+is recommended that this field not be used.</p>
+</div>
+</dd>
+</dl>
+<dl id="cmakepresets-packagepresets-packageversion">
+<dt><code class="docutils literal notranslate"><span class="pre">packageVersion</span></code></dt><dd><p>An optional string representing the package version.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Due to problems with the implementation, this field does not affect
+the name of the final package file produced. However, other aspects
+of the package may use the value, leading to inconsistencies. A
+future CMake release may address this problem, but until then, it
+is recommended that this field not be used.</p>
+</div>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-packagepresets-packagedirectory">
+<dt><code class="docutils literal notranslate"><span class="pre">packageDirectory</span></code></dt><dd><p>An optional string representing the directory in which to place the package.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-packagepresets-vendorname">
+<dt><code class="docutils literal notranslate"><span class="pre">vendorName</span></code></dt><dd><p>An optional string representing the vendor name.</p>
+</dd>
+</dl>
+</section>
+<section id="workflow-preset">
+<span id="id5"></span><h3><a class="toc-backref" href="#id25" role="doc-backlink">Workflow Preset</a><a class="headerlink" href="#workflow-preset" title="Link to this heading">¶</a></h3>
+<div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 6.</span></p>
+</div>
+<p>Each entry of the <code class="docutils literal notranslate"><span class="pre">workflowPresets</span></code> array is a JSON object
+that may contain the following fields:</p>
+<dl class="simple" id="cmakepresets-workflowpresets-name">
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>A required string representing the machine-friendly name of the
+preset. This identifier is used in the
+<a class="reference internal" href="cmake.1.html#cmdoption-cmake-workflow-preset"><code class="xref std std-option docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">--workflow</span> <span class="pre">--preset</span></code></a>
+option. There must not be two workflow presets in the union of
+<code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code> and <code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code> in the same
+directory with the same name. However, a workflow preset may have
+the same name as a configure, build, test, or package preset.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-workflowpresets-vendor">
+<dt><code class="docutils literal notranslate"><span class="pre">vendor</span></code></dt><dd><p>An optional map containing vendor-specific information. CMake does not
+interpret the contents of this field except to verify that it is a map if
+it does exist. However, it should follow the same conventions as the
+root-level <code class="docutils literal notranslate"><span class="pre">vendor</span></code> field. If vendors use their own per-preset
+<code class="docutils literal notranslate"><span class="pre">vendor</span></code> field, they should implement inheritance in a sensible manner
+when appropriate.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-workflowpresets-displayname">
+<dt><code class="docutils literal notranslate"><span class="pre">displayName</span></code></dt><dd><p>An optional string with a human-friendly name of the preset.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-workflowpresets-description">
+<dt><code class="docutils literal notranslate"><span class="pre">description</span></code></dt><dd><p>An optional string with a human-friendly description of the preset.</p>
+</dd>
+</dl>
+<dl id="cmakepresets-workflowpresets-steps">
+<dt><code class="docutils literal notranslate"><span class="pre">steps</span></code></dt><dd><p>A required array of objects describing the steps of the workflow.
+The first step must be a configure preset, and all subsequent steps
+must be non-configure presets whose <code class="docutils literal notranslate"><span class="pre">configurePreset</span></code> field
+matches the starting configure preset. Each object may contain the
+following fields:</p>
+<dl class="simple" id="cmakepresets-workflowpresets-steps-type">
+<dt><code class="docutils literal notranslate"><span class="pre">type</span></code></dt><dd><p>A required string. The first step must be <code class="docutils literal notranslate"><span class="pre">configure</span></code>.
+Subsequent steps must be either <code class="docutils literal notranslate"><span class="pre">build</span></code>, <code class="docutils literal notranslate"><span class="pre">test</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">package</span></code>.</p>
+</dd>
+</dl>
+<dl class="simple" id="cmakepresets-workflowpresets-steps-name">
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>A required string representing the name of the configure, build, test, or package preset to run as this workflow step.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</section>
+<section id="condition">
+<h3><a class="toc-backref" href="#id26" role="doc-backlink">Condition</a><a class="headerlink" href="#condition" title="Link to this heading">¶</a></h3>
+<div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 3.</span></p>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">condition</span></code> field of a preset is used to determine whether or not the
+preset is enabled. For example, this can be used to disable a preset on
+platforms other than Windows. <code class="docutils literal notranslate"><span class="pre">condition</span></code> may be either a boolean, <code class="docutils literal notranslate"><span class="pre">null</span></code>,
+or an object. If it is a boolean, the boolean indicates whether the preset is
+enabled or disabled. If it is <code class="docutils literal notranslate"><span class="pre">null</span></code>, the preset is enabled, but the <code class="docutils literal notranslate"><span class="pre">null</span></code>
+condition is not inherited by any presets that may inherit from the preset.
+Sub-conditions (for example in a <code class="docutils literal notranslate"><span class="pre">not</span></code>, <code class="docutils literal notranslate"><span class="pre">anyOf</span></code>, or <code class="docutils literal notranslate"><span class="pre">allOf</span></code> condition)
+may not be <code class="docutils literal notranslate"><span class="pre">null</span></code>. If it is an object, it has the following fields:</p>
+<dl>
+<dt><code class="docutils literal notranslate"><span class="pre">type</span></code></dt><dd><p>A required string with one of the following values:</p>
+<dl>
+<dt><code class="docutils literal notranslate"><span class="pre">&quot;const&quot;</span></code></dt><dd><p>Indicates that the condition is constant. This is equivalent to using a
+boolean in place of the object. The condition object will have the
+following additional fields:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">value</span></code></dt><dd><p>A required boolean which provides a constant value for the condition's
+evaluation.</p>
+</dd>
+</dl>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">&quot;equals&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;notEquals&quot;</span></code></dt><dd><p>Indicates that the condition compares two strings to see if they are equal
+(or not equal). The condition object will have the following additional
+fields:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">lhs</span></code></dt><dd><p>First string to compare. This field supports macro expansion.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">rhs</span></code></dt><dd><p>Second string to compare. This field supports macro expansion.</p>
+</dd>
+</dl>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">&quot;inList&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;notInList&quot;</span></code></dt><dd><p>Indicates that the condition searches for a string in a list of strings.
+The condition object will have the following additional fields:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">string</span></code></dt><dd><p>A required string to search for. This field supports macro expansion.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">list</span></code></dt><dd><p>A required array of strings to search. This field supports macro
+expansion, and uses short-circuit evaluation.</p>
+</dd>
+</dl>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">&quot;matches&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;notMatches&quot;</span></code></dt><dd><p>Indicates that the condition searches for a regular expression in a string.
+The condition object will have the following additional fields:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">string</span></code></dt><dd><p>A required string to search. This field supports macro expansion.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">regex</span></code></dt><dd><p>A required regular expression to search for. This field supports macro
+expansion.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<p><code class="docutils literal notranslate"><span class="pre">&quot;anyOf&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;allOf&quot;</span></code></p>
+<blockquote>
+<div><p>Indicates that the condition is an aggregation of zero or more nested
+conditions. The condition object will have the following additional fields:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">conditions</span></code></dt><dd><p>A required array of condition objects. These conditions use short-circuit
+evaluation.</p>
+</dd>
+</dl>
+</div></blockquote>
+<dl>
+<dt><code class="docutils literal notranslate"><span class="pre">&quot;not&quot;</span></code></dt><dd><p>Indicates that the condition is an inversion of another condition. The
+condition object will have the following additional fields:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">condition</span></code></dt><dd><p>A required condition object.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd>
+</dl>
+</section>
+<section id="macro-expansion">
+<h3><a class="toc-backref" href="#id27" role="doc-backlink">Macro Expansion</a><a class="headerlink" href="#macro-expansion" title="Link to this heading">¶</a></h3>
+<p>As mentioned above, some fields support macro expansion. Macros are
+recognized in the form <code class="docutils literal notranslate"><span class="pre">$&lt;macro-namespace&gt;{&lt;macro-name&gt;}</span></code>.</p>
+<p>In general, macros are evaluated in the context of the preset being used, even
+if the macro is in a field that was inherited from another preset. For example,
+if the <code class="docutils literal notranslate"><span class="pre">Base</span></code> preset sets variable <code class="docutils literal notranslate"><span class="pre">PRESET_NAME</span></code> to <code class="docutils literal notranslate"><span class="pre">${presetName}</span></code>, and
+the <code class="docutils literal notranslate"><span class="pre">Derived</span></code> preset inherits from <code class="docutils literal notranslate"><span class="pre">Base</span></code>, <code class="docutils literal notranslate"><span class="pre">PRESET_NAME</span></code> will be set to
+<code class="docutils literal notranslate"><span class="pre">Derived</span></code>. The <code class="docutils literal notranslate"><span class="pre">${fileDir}</span></code> macro as of preset version <code class="docutils literal notranslate"><span class="pre">12</span></code> is an
+exception to this rule.</p>
+<p>It is an error to not put a closing brace at the end of a macro name. For
+example, <code class="docutils literal notranslate"><span class="pre">${sourceDir</span></code> is invalid. A dollar sign (<code class="docutils literal notranslate"><span class="pre">$</span></code>) followed by
+anything other than a left curly brace (<code class="docutils literal notranslate"><span class="pre">{</span></code>) with a possible namespace is
+interpreted as a literal dollar sign.</p>
+<p>Recognized macros include:</p>
+<dl>
+<dt><code class="docutils literal notranslate"><span class="pre">${sourceDir}</span></code></dt><dd><p>Path to the project source directory (i.e. the same as
+<span class="target" id="index-0-variable:CMAKE_SOURCE_DIR"></span><a class="reference internal" href="../variable/CMAKE_SOURCE_DIR.html#variable:CMAKE_SOURCE_DIR" title="CMAKE_SOURCE_DIR"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">CMAKE_SOURCE_DIR</span></code></a>).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">${sourceParentDir}</span></code></dt><dd><p>Path to the project source directory's parent directory.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">${sourceDirName}</span></code></dt><dd><p>The last filename component of <code class="docutils literal notranslate"><span class="pre">${sourceDir}</span></code>. For example, if
+<code class="docutils literal notranslate"><span class="pre">${sourceDir}</span></code> is <code class="docutils literal notranslate"><span class="pre">/path/to/source</span></code>, this would be <code class="docutils literal notranslate"><span class="pre">source</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">${presetName}</span></code></dt><dd><p>Name specified in the preset's <code class="docutils literal notranslate"><span class="pre">name</span></code> field.</p>
+<p>This is a preset-specific macro.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">${configurePresetName}</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 13.</span></p>
+</div>
+<p>Name of the configure preset associated with the preset being evaluated.
+For configure presets, this is equivalent to <code class="docutils literal notranslate"><span class="pre">${presetName}</span></code>. For build,
+test, and package presets, this is the name specified by the
+<code class="docutils literal notranslate"><span class="pre">configurePreset</span></code> field.</p>
+<p>This macro is not available for workflow presets.</p>
+<p>This is a preset-specific macro.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">${generator}</span></code></dt><dd><p>Generator specified in the preset's <code class="docutils literal notranslate"><span class="pre">generator</span></code> field. For build and
+test presets, this will evaluate to the generator specified by
+<code class="docutils literal notranslate"><span class="pre">configurePreset</span></code>.</p>
+<p>This is a preset-specific macro.</p>
+</dd>
+</dl>
+<span class="target" id="cmakepresets-hostsystemname"></span><dl>
+<dt><code class="docutils literal notranslate"><span class="pre">${hostSystemName}</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 3.</span></p>
+</div>
+<p>The name of the host operating system. Contains the same value as
+<span class="target" id="index-0-variable:CMAKE_HOST_SYSTEM_NAME"></span><a class="reference internal" href="../variable/CMAKE_HOST_SYSTEM_NAME.html#variable:CMAKE_HOST_SYSTEM_NAME" title="CMAKE_HOST_SYSTEM_NAME"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">CMAKE_HOST_SYSTEM_NAME</span></code></a>.</p>
+</dd>
+</dl>
+<span class="target" id="cmakepresets-filedir"></span><dl>
+<dt><code class="docutils literal notranslate"><span class="pre">${fileDir}</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 4.</span></p>
+</div>
+<p>Path to the directory containing the presets file which defines the preset
+being used.</p>
+<div class="presets-versionchanged">
+<p><span class="versionmodified changed">Changed in presets version 12: </span>This macro <em>always</em> expands to the directory of the current presets file
+containing the macro, regardless of the preset being used.</p>
+<p>For example, consider the following scenario.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">/path/to/CMakePresets.json</span></code> includes
+<code class="docutils literal notranslate"><span class="pre">/path/to/subdir/CMakePresets.json</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">/path/to/subdir/CMakePresets.json</span></code> defines preset <code class="docutils literal notranslate"><span class="pre">Base</span></code>, which
+sets variable <code class="docutils literal notranslate"><span class="pre">MY_DIR</span></code> to <code class="docutils literal notranslate"><span class="pre">${fileDir}</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">/path/to/CMakePresets.json</span></code> defines preset <code class="docutils literal notranslate"><span class="pre">Derived</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">Derived</span></code> inherits from <code class="docutils literal notranslate"><span class="pre">Base</span></code>.</p></li>
+</ul>
+<p>Under preset versions <code class="docutils literal notranslate"><span class="pre">4</span></code>-<code class="docutils literal notranslate"><span class="pre">11</span></code>, <code class="docutils literal notranslate"><span class="pre">MY_DIR</span></code> will be set to <code class="docutils literal notranslate"><span class="pre">/path/to/</span></code>
+when using the <code class="docutils literal notranslate"><span class="pre">Derived</span></code> preset, and <code class="docutils literal notranslate"><span class="pre">/path/to/subdir/</span></code> when using the
+<code class="docutils literal notranslate"><span class="pre">Base</span></code> preset.</p>
+<p>When <code class="docutils literal notranslate"><span class="pre">/path/to/subdir/CMakePresets.json</span></code> specifies version <code class="docutils literal notranslate"><span class="pre">12</span></code> or
+above, <code class="docutils literal notranslate"><span class="pre">MY_DIR</span></code> will always be set to <code class="docutils literal notranslate"><span class="pre">/path/to/subdir/</span></code>, regardless of
+the preset being used.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Since the <code class="docutils literal notranslate"><span class="pre">${fileDir}</span></code> macro in version 12 is expanded in the context
+of the current presets file, it is the version of the current file, rather
+than the version of the root file containing the preset being used, which
+dictates this behavior.</p>
+</div>
+</div>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">${dollar}</span></code></dt><dd><p>A literal dollar sign (<code class="docutils literal notranslate"><span class="pre">$</span></code>).</p>
+</dd>
+</dl>
+<span class="target" id="cmakepresets-pathlistsep"></span><dl>
+<dt><code class="docutils literal notranslate"><span class="pre">${pathListSep}</span></code></dt><dd><div class="presets-versionadded">
+<p><span class="versionmodified added">Added in presets version 5.</span></p>
+</div>
+<p>Native character for separating lists of paths, such as <code class="docutils literal notranslate"><span class="pre">:</span></code> or <code class="docutils literal notranslate"><span class="pre">;</span></code>.</p>
+<p>For example, by setting <code class="docutils literal notranslate"><span class="pre">PATH</span></code> to
+<code class="docutils literal notranslate"><span class="pre">/path/to/ninja/bin${pathListSep}$env{PATH}</span></code>, <code class="docutils literal notranslate"><span class="pre">${pathListSep}</span></code> will
+expand to the underlying operating system's character used for
+concatenation in <code class="docutils literal notranslate"><span class="pre">PATH</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">$env{&lt;variable-name&gt;}</span></code></dt><dd><p>Environment variable with name <code class="docutils literal notranslate"><span class="pre">&lt;variable-name&gt;</span></code>. The variable name may
+not be an empty string. If the variable is defined in the <code class="docutils literal notranslate"><span class="pre">environment</span></code>
+field, that value is used instead of the value from the parent environment.
+If the environment variable is not defined, this evaluates as an empty
+string.</p>
+<p>Note that while Windows environment variable names are case-insensitive,
+variable names within a preset are still case-sensitive. This may lead to
+unexpected results when using inconsistent casing. For best results, keep
+the casing of environment variable names consistent.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">$penv{&lt;variable-name&gt;}</span></code></dt><dd><p>Similar to <code class="docutils literal notranslate"><span class="pre">$env{&lt;variable-name&gt;}</span></code>, except that the value only comes from
+the parent environment, and never from the <code class="docutils literal notranslate"><span class="pre">environment</span></code> field. This
+allows one to prepend or append values to existing environment variables.
+For example, setting <code class="docutils literal notranslate"><span class="pre">PATH</span></code> to <code class="docutils literal notranslate"><span class="pre">/path/to/ninja/bin:$penv{PATH}</span></code> will
+prepend <code class="docutils literal notranslate"><span class="pre">/path/to/ninja/bin</span></code> to the <code class="docutils literal notranslate"><span class="pre">PATH</span></code> environment variable. This
+is needed because <code class="docutils literal notranslate"><span class="pre">$env{&lt;variable-name&gt;}</span></code> does not allow circular
+references.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">$vendor{&lt;macro-name&gt;}</span></code></dt><dd><p>An extension point for vendors to insert their own macros. CMake will not
+be able to use presets which have a <code class="docutils literal notranslate"><span class="pre">$vendor{&lt;macro-name&gt;}</span></code> macro, and
+effectively ignores such presets. However, it will still be able to use
+other presets from the same file.</p>
+<p>CMake does not make any attempt to interpret <code class="docutils literal notranslate"><span class="pre">$vendor{&lt;macro-name&gt;}</span></code>
+macros. However, to avoid name collisions, IDE vendors should prefix
+<code class="docutils literal notranslate"><span class="pre">&lt;macro-name&gt;</span></code> with a very short (preferably &lt;= 4 characters) vendor
+identifier prefix, followed by a <code class="docutils literal notranslate"><span class="pre">.</span></code>, followed by the macro name. For
+example, the Example IDE could have <code class="docutils literal notranslate"><span class="pre">$vendor{xide.ideInstallDir}</span></code>.</p>
+</dd>
+</dl>
+</section>
+</section>
+<section id="versions">
+<h2><a class="toc-backref" href="#id28" role="doc-backlink">Versions</a><a class="headerlink" href="#versions" title="Link to this heading">¶</a></h2>
+<p>The JSON schema of CMake presets files follows a version scheme where new
+versions are added and allowed in newer versions of CMake.</p>
+<p>A list of the supported versions along with the version of CMake in which
+they were added and a summary of the new features and changes is given below.</p>
+<blockquote>
+<div><dl>
+<dt><code class="docutils literal notranslate"><span class="pre">1</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.19.</span></p>
+</div>
+<p>The initial version supports <a class="reference internal" href="#configure-preset">Configure Presets</a>
+and <a class="reference internal" href="#macro-expansion">Macro Expansion</a>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">2</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.20.</span></p>
+</div>
+<ul class="simple">
+<li><p><a class="reference internal" href="#build-preset">Build Presets</a> were added.</p></li>
+<li><p><a class="reference internal" href="#test-preset">Test Presets</a> were added.</p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">3</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.21.</span></p>
+</div>
+<ul class="simple">
+<li><p>The <a class="reference internal" href="#condition">Condition</a> object was added for <a class="reference internal" href="#configure-preset">Configure</a>,
+<a class="reference internal" href="#build-preset">Build</a>, and <a class="reference internal" href="#test-preset">Test Presets</a>.</p></li>
+<li><p>Changes to <a class="reference internal" href="#configure-preset">Configure Presets</a></p>
+<ul>
+<li><p>The <a class="reference internal" href="#cmakepresets-configurepresets-installdir" title="cmakepresets.configurepresets.installdir"><code class="docutils literal notranslate"><span class="pre">installDir</span></code></a> field was added.</p></li>
+<li><p>The <a class="reference internal" href="#cmakepresets-configurepresets-toolchainfile" title="cmakepresets.configurepresets.toolchainfile"><code class="docutils literal notranslate"><span class="pre">toolchainFile</span></code></a> field was added.</p></li>
+<li><p>The <a class="reference internal" href="#cmakepresets-configurepresets-binarydir" title="cmakepresets.configurepresets.binarydir"><code class="docutils literal notranslate"><span class="pre">binaryDir</span></code></a> field is now optional.</p></li>
+<li><p>The <a class="reference internal" href="#cmakepresets-configurepresets-generator" title="cmakepresets.configurepresets.generator"><code class="docutils literal notranslate"><span class="pre">generator</span></code></a> field is now optional.</p></li>
+</ul>
+</li>
+<li><p>Changes to <a class="reference internal" href="#macro-expansion">Macro Expansion</a></p>
+<ul>
+<li><p>The <a class="reference internal" href="#cmakepresets-hostsystemname"><code class="docutils literal notranslate"><span class="pre">${hostSystemName}</span></code></a> macro was
+added.</p></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">4</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.23.</span></p>
+</div>
+<ul class="simple">
+<li><p><a class="reference internal" href="#includes">Includes</a> were added to support including other JSON files in
+<code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code> and <code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code>.</p></li>
+<li><p>Changes to <a class="reference internal" href="#build-preset">Build Presets</a></p>
+<ul>
+<li><p>The <a class="reference internal" href="#cmakepresets-buildpresets-resolvepackagereferences" title="cmakepresets.buildpresets.resolvepackagereferences"><code class="docutils literal notranslate"><span class="pre">resolvePackageReferences</span></code></a> field was added.</p></li>
+</ul>
+</li>
+<li><p>Changes to <a class="reference internal" href="#macro-expansion">Macro Expansion</a></p>
+<ul>
+<li><p>The <a class="reference internal" href="#cmakepresets-filedir"><code class="docutils literal notranslate"><span class="pre">${fileDir}</span></code></a> macro was added.</p></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">5</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.24.</span></p>
+</div>
+<ul class="simple">
+<li><p>Changes to <a class="reference internal" href="#test-preset">Test Presets</a></p>
+<ul>
+<li><p>The <a class="reference internal" href="#cmakepresets-testpresets-output-testoutputtruncation" title="cmakepresets.testpresets.output.testoutputtruncation"><code class="docutils literal notranslate"><span class="pre">testOutputTruncation</span></code></a> field was added
+to the <a class="reference internal" href="#cmakepresets-testpresets-output" title="cmakepresets.testpresets.output"><code class="docutils literal notranslate"><span class="pre">output</span></code></a> object.</p></li>
+</ul>
+</li>
+<li><p>Changes to <a class="reference internal" href="#macro-expansion">Macro Expansion</a></p>
+<ul>
+<li><p>The <a class="reference internal" href="#cmakepresets-pathlistsep"><code class="docutils literal notranslate"><span class="pre">${pathListSep}</span></code></a> macro was added.</p></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">6</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.25.</span></p>
+</div>
+<ul class="simple">
+<li><p><a class="reference internal" href="#package-preset">Package Presets</a> were added.</p></li>
+<li><p><a class="reference internal" href="#workflow-preset">Workflow Presets</a> were added.</p></li>
+<li><p>Changes to <a class="reference internal" href="#test-preset">Test Presets</a></p>
+<ul>
+<li><p>The <a class="reference internal" href="#cmakepresets-testpresets-output-outputjunitfile" title="cmakepresets.testpresets.output.outputjunitfile"><code class="docutils literal notranslate"><span class="pre">outputJUnitFile</span></code></a> field was added to the
+<a class="reference internal" href="#cmakepresets-testpresets-output" title="cmakepresets.testpresets.output"><code class="docutils literal notranslate"><span class="pre">output</span></code></a> object.</p></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">7</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.27.</span></p>
+</div>
+<ul class="simple">
+<li><p>Changes to <a class="reference internal" href="#configure-preset">Configure Presets</a></p>
+<ul>
+<li><p>The <a class="reference internal" href="#cmakepresets-configurepresets-trace" title="cmakepresets.configurepresets.trace"><code class="docutils literal notranslate"><span class="pre">trace</span></code></a> field was added.</p></li>
+</ul>
+</li>
+<li><p>Changes to <a class="reference internal" href="#includes">Includes</a></p>
+<ul>
+<li><p>The <a class="reference internal" href="#cmakepresets-include" title="cmakepresets.include"><code class="docutils literal notranslate"><span class="pre">include</span></code></a> field now supports <code class="docutils literal notranslate"><span class="pre">$penv{}</span></code> <a class="reference internal" href="#macro-expansion">macro expansion</a>.</p></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">8</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.28.</span></p>
+</div>
+<ul class="simple">
+<li><p>The <a class="reference internal" href="#cmakepresets-schema" title="cmakepresets.$schema"><code class="docutils literal notranslate"><span class="pre">$schema</span></code></a> field was added to the root object.</p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">9</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.30.</span></p>
+</div>
+<ul class="simple">
+<li><p>Changes to <a class="reference internal" href="#includes">Includes</a></p>
+<ul>
+<li><p>The <a class="reference internal" href="#cmakepresets-include" title="cmakepresets.include"><code class="docutils literal notranslate"><span class="pre">include</span></code></a> field now supports other types of
+<a class="reference internal" href="#macro-expansion">macro expansion</a>.</p></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">10</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.31.</span></p>
+</div>
+<ul class="simple">
+<li><p>The optional <code class="docutils literal notranslate"><span class="pre">$comment</span></code> field was added to support documentation
+throughout <code class="docutils literal notranslate"><span class="pre">CMakePresets.json</span></code> and <code class="docutils literal notranslate"><span class="pre">CMakeUserPresets.json</span></code>.</p></li>
+<li><p>Changes to <a class="reference internal" href="#configure-preset">Configure Presets</a>:</p>
+<ul>
+<li><p>The <a class="reference internal" href="#cmakepresets-configurepresets-graphviz" title="cmakepresets.configurepresets.graphviz"><code class="docutils literal notranslate"><span class="pre">graphviz</span></code></a> field was added.</p></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">11</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.3.</span></p>
+</div>
+<ul class="simple">
+<li><p>Changes to <a class="reference internal" href="#test-preset">Test Presets</a></p>
+<ul>
+<li><p>The <a class="reference internal" href="#cmakepresets-testpresets-execution-jobs" title="cmakepresets.testpresets.execution.jobs"><code class="docutils literal notranslate"><span class="pre">jobs</span></code></a> field now accepts an empty
+string representing <a class="reference internal" href="ctest.1.html#cmdoption-ctest-j"><code class="xref std std-option docutils literal notranslate"><span class="pre">--parallel</span></code></a> with <code class="docutils literal notranslate"><span class="pre">&lt;jobs&gt;</span></code> omitted.</p></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">12</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.4.</span></p>
+</div>
+<ul class="simple">
+<li><p>Changes to <a class="reference internal" href="#configure-preset">Configure Presets</a>:</p>
+<ul>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">dev</span></code> field is renamed to <code class="docutils literal notranslate"><span class="pre">author</span></code> in
+<a class="reference internal" href="#cmakepresets-configurepresets-warnings" title="cmakepresets.configurepresets.warnings"><code class="docutils literal notranslate"><span class="pre">warnings</span></code></a> and
+<a class="reference internal" href="#cmakepresets-configurepresets-errors" title="cmakepresets.configurepresets.errors"><code class="docutils literal notranslate"><span class="pre">errors</span></code></a>.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">uninitialized</span></code> and <code class="docutils literal notranslate"><span class="pre">unusedCli</span></code> fields were added to
+<a class="reference internal" href="#cmakepresets-configurepresets-errors" title="cmakepresets.configurepresets.errors"><code class="docutils literal notranslate"><span class="pre">errors</span></code></a>.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">installAbsoluteDestination</span></code> field was added to
+<a class="reference internal" href="#cmakepresets-configurepresets-warnings" title="cmakepresets.configurepresets.warnings"><code class="docutils literal notranslate"><span class="pre">warnings</span></code></a> and
+<a class="reference internal" href="#cmakepresets-configurepresets-errors" title="cmakepresets.configurepresets.errors"><code class="docutils literal notranslate"><span class="pre">errors</span></code></a>.</p></li>
+</ul>
+</li>
+<li><p>Changes to <a class="reference internal" href="#macro-expansion">Macro Expansion</a></p>
+<ul>
+<li><p>The <a class="reference internal" href="#cmakepresets-filedir"><code class="docutils literal notranslate"><span class="pre">${fileDir}</span></code></a> macro now always expands to the directory
+of presets file containing the <code class="docutils literal notranslate"><span class="pre">${fileDir}</span></code> macro, regardless of
+whether it is inherited by another preset in a different directory.</p></li>
+</ul>
+</li>
+<li><p>Changes to <a class="reference internal" href="#test-preset">Test Presets</a></p>
+<ul>
+<li><p>The <a class="reference internal" href="#cmakepresets-testpresets-execution-testpassthrougharguments" title="cmakepresets.testpresets.execution.testpassthrougharguments"><code class="docutils literal notranslate"><span class="pre">testPassthroughArguments</span></code></a> field was
+added to forward arguments to test executables.</p></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">13</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.5.</span></p>
+</div>
+<ul class="simple">
+<li><p>Changes to <a class="reference internal" href="#configure-preset">Configure Presets</a>:</p>
+<ul>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">strict</span></code> and <code class="docutils literal notranslate"><span class="pre">nonTargetDirective</span></code> fields were added to
+<a class="reference internal" href="#cmakepresets-configurepresets-warnings" title="cmakepresets.configurepresets.warnings"><code class="docutils literal notranslate"><span class="pre">warnings</span></code></a> and
+<a class="reference internal" href="#cmakepresets-configurepresets-errors" title="cmakepresets.configurepresets.errors"><code class="docutils literal notranslate"><span class="pre">errors</span></code></a>.</p></li>
+</ul>
+</li>
+<li><p>Changes to <a class="reference internal" href="#macro-expansion">Macro Expansion</a></p>
+<ul>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">${configurePresetName}</span></code> macro was added.</p></li>
+</ul>
+</li>
+</ul>
+</dd>
+</dl>
+</div></blockquote>
+</section>
+<section id="schema">
+<h2><a class="toc-backref" href="#id29" role="doc-backlink">Schema</a><a class="headerlink" href="#schema" title="Link to this heading">¶</a></h2>
+<p><a class="reference download internal" download="" href="../_downloads/3e2d73bff478d88a7de0de736ba5e361/schema.json"><code class="xref download docutils literal notranslate"><span class="pre">This</span> <span class="pre">file</span></code></a> provides a machine-readable
+JSON schema for the CMake presets file format.</p>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+  <div>
+    <h3>Table of Contents</h3>
+    <ul>
+<li><a class="reference internal" href="#">cmake-presets(7)</a><ul>
+<li><a class="reference internal" href="#introduction">Introduction</a></li>
+<li><a class="reference internal" href="#format">Format</a><ul>
+<li><a class="reference internal" href="#includes">Includes</a></li>
+<li><a class="reference internal" href="#configure-preset">Configure Preset</a></li>
+<li><a class="reference internal" href="#build-preset">Build Preset</a></li>
+<li><a class="reference internal" href="#test-preset">Test Preset</a></li>
+<li><a class="reference internal" href="#package-preset">Package Preset</a></li>
+<li><a class="reference internal" href="#workflow-preset">Workflow Preset</a></li>
+<li><a class="reference internal" href="#condition">Condition</a></li>
+<li><a class="reference internal" href="#macro-expansion">Macro Expansion</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#versions">Versions</a></li>
+<li><a class="reference internal" href="#schema">Schema</a></li>
+</ul>
+</li>
+</ul>
+
+  </div>
+  <div>
+    <h4>Previous topic</h4>
+    <p class="topless"><a href="../policy/CMP0000.html"
+                          title="previous chapter">CMP0000</a></p>
+  </div>
+  <div>
+    <h4>Next topic</h4>
+    <p class="topless"><a href="cmake-properties.7.html"
+                          title="next chapter">cmake-properties(7)</a></p>
+  </div>
+  <div role="note" aria-label="source link">
+    <h3>This Page</h3>
+    <ul class="this-page-menu">
+      <li><a href="../_sources/manual/cmake-presets.7.rst.txt"
+            rel="nofollow">Show Source</a></li>
+    </ul>
+   </div>
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="cmake-properties.7.html" title="cmake-properties(7)"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="../policy/CMP0000.html" title="CMP0000"
+             >previous</a> |</li>
+  <li>
+    <label class="sidebar-toggle" for="sidebar-check"></label>
+  </li>
+  <li class="rootlink">
+    <img src="../_static/cmake-logo-16.png" width="16" height="16" alt=""/>
+    <a href="https://cmake.org/">CMake 4.5.2</a>
+    <span class="reldelim1"> &#187;</span>
+  </li>
+  <li>
+    <a href="../index.html">Documentation</a> &#187;
+  </li>
+
+        <li class="nav-item nav-item-this"><a href="">cmake-presets(7)</a></li> 
+      </ul>
+    </div>
+
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2000-2026 Kitware, Inc. and Contributors.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+    </div>
+<script type="text/javascript">
+(function() {
+  "use strict";
+  const hide = () => document.getElementById("sidebar-check").checked = false;
+  addEventListener("keydown", e => (e.key === "Escape") && hide());
+  addEventListener("click", e => (e.target.tagName === "A") && hide());
+  addEventListener("hashchange", hide)
+})();
+</script>
+  </body>
+</html>

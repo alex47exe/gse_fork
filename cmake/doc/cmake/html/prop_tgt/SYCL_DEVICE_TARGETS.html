@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>SYCL_DEVICE_TARGETS &mdash; CMake 4.5.2 Documentation</title>
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=a3862c66" />
+    <link rel="stylesheet" type="text/css" href="../_static/cmake.css?v=d27bb136" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    
+    <script src="../_static/documentation_options.js?v=cd7592eb"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    
+    <link rel="icon" href="../_static/cmake-favicon.ico"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="SYCL_EXTENSIONS" href="SYCL_EXTENSIONS.html" />
+    <link rel="prev" title="SYCL_CXX_STANDARD_REQUIRED" href="SYCL_CXX_STANDARD_REQUIRED.html" />
+ 
+
+  </head><body>
+    <input id="sidebar-check" type="checkbox" />
+    <label id="sidebar-overlay" for="sidebar-check"></label>
+
+
+
+    <div class="related relbar1" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="SYCL_EXTENSIONS.html" title="SYCL_EXTENSIONS"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="SYCL_CXX_STANDARD_REQUIRED.html" title="SYCL_CXX_STANDARD_REQUIRED"
+             accesskey="P">previous</a> |</li>
+  <li>
+    <label class="sidebar-toggle" for="sidebar-check"></label>
+  </li>
+  <li class="rootlink">
+    <img src="../_static/cmake-logo-16.png" width="16" height="16" alt=""/>
+    <a href="https://cmake.org/">CMake 4.5.2</a>
+    <span class="reldelim1"> &#187;</span>
+  </li>
+  <li>
+    <a href="../index.html">Documentation</a> &#187;
+  </li>
+
+          <li class="nav-item nav-item-1"><a href="../manual/cmake-properties.7.html" accesskey="U">cmake-properties(7)</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">SYCL_DEVICE_TARGETS</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="sycl-device-targets">
+<span id="prop_tgt:SYCL_DEVICE_TARGETS"></span><h1>SYCL_DEVICE_TARGETS<a class="headerlink" href="#sycl-device-targets" title="Link to this heading">¶</a></h1>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.5.</span></p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Experimental. Gated by <code class="docutils literal notranslate"><span class="pre">CMAKE_EXPERIMENTAL_SYCL</span></code>.</p>
+</div>
+<p>List of device targets to generate code for.  Names are interpreted by the
+SYCL compiler:</p>
+<ul class="simple">
+<li><p>AdaptiveCpp accepts compilation flows with optional architecture lists,
+such as <code class="docutils literal notranslate"><span class="pre">generic</span></code>, <code class="docutils literal notranslate"><span class="pre">omp.accelerated</span></code>,
+<code class="docutils literal notranslate"><span class="pre">cuda.explicit-multipass:sm_80,sm_86</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">hip.explicit-multipass:gfx90a</span></code>.</p></li>
+<li><p>IntelLLVM and DPClang accept SYCL target triples or architecture aliases, such
+as <code class="docutils literal notranslate"><span class="pre">spir64</span></code> and <code class="docutils literal notranslate"><span class="pre">intel_gpu_pvc</span></code>.</p></li>
+<li><p>Clang accepts offload target triples, such as <code class="docutils literal notranslate"><span class="pre">spirv64-unknown-unknown</span></code>.</p></li>
+</ul>
+<p>The compiler installation must support the requested targets.  These values
+are not interchangeable across compilers.</p>
+<p>This property is initialized by <span class="target" id="index-0-variable:CMAKE_SYCL_DEVICE_TARGETS"></span><a class="reference internal" href="../variable/CMAKE_SYCL_DEVICE_TARGETS.html#variable:CMAKE_SYCL_DEVICE_TARGETS" title="CMAKE_SYCL_DEVICE_TARGETS"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">CMAKE_SYCL_DEVICE_TARGETS</span></code></a> when a
+target is created.  If unset or empty, the compiler's configure-time device
+target selection is used.  A non-empty false value (for example <code class="docutils literal notranslate"><span class="pre">OFF</span></code>)
+suppresses CMake-generated device target options.</p>
+<p>For example:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">if(</span><span class="no">CMAKE_SYCL_COMPILER_ID</span><span class="w"> </span><span class="no">STREQUAL</span><span class="w"> </span><span class="s">&quot;AdaptiveCpp&quot;</span><span class="nf">)</span>
+<span class="w">  </span><span class="nf">set_property(</span><span class="no">TARGET</span><span class="w"> </span><span class="nb">app</span><span class="w"> </span><span class="no">PROPERTY</span><span class="w"> </span><span class="no">SYCL_DEVICE_TARGETS</span>
+<span class="w">    </span><span class="nb">cuda.explicit-multipass</span><span class="o">:</span><span class="nb">sm_80</span><span class="nf">)</span>
+<span class="nf">elseif(</span><span class="no">CMAKE_SYCL_COMPILER_ID</span><span class="w"> </span><span class="no">MATCHES</span><span class="w"> </span><span class="s">&quot;^(DPClang|IntelLLVM)$&quot;</span><span class="nf">)</span>
+<span class="w">  </span><span class="nf">set_property(</span><span class="no">TARGET</span><span class="w"> </span><span class="nb">app</span><span class="w"> </span><span class="no">PROPERTY</span><span class="w"> </span><span class="no">SYCL_DEVICE_TARGETS</span><span class="w"> </span><span class="nb">intel_gpu_pvc</span><span class="nf">)</span>
+<span class="nf">endif()</span>
+</pre></div>
+</div>
+<p>Selections are applied to SYCL compilation and linking, including standalone
+device linking when the host link uses another language. Set compatible
+selections on targets that compile device code and on the target that links
+it; this property is not a transitive usage requirement.</p>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+  <div>
+    <h4>Previous topic</h4>
+    <p class="topless"><a href="SYCL_CXX_STANDARD_REQUIRED.html"
+                          title="previous chapter">SYCL_CXX_STANDARD_REQUIRED</a></p>
+  </div>
+  <div>
+    <h4>Next topic</h4>
+    <p class="topless"><a href="SYCL_EXTENSIONS.html"
+                          title="next chapter">SYCL_EXTENSIONS</a></p>
+  </div>
+  <div role="note" aria-label="source link">
+    <h3>This Page</h3>
+    <ul class="this-page-menu">
+      <li><a href="../_sources/prop_tgt/SYCL_DEVICE_TARGETS.rst.txt"
+            rel="nofollow">Show Source</a></li>
+    </ul>
+   </div>
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="SYCL_EXTENSIONS.html" title="SYCL_EXTENSIONS"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="SYCL_CXX_STANDARD_REQUIRED.html" title="SYCL_CXX_STANDARD_REQUIRED"
+             >previous</a> |</li>
+  <li>
+    <label class="sidebar-toggle" for="sidebar-check"></label>
+  </li>
+  <li class="rootlink">
+    <img src="../_static/cmake-logo-16.png" width="16" height="16" alt=""/>
+    <a href="https://cmake.org/">CMake 4.5.2</a>
+    <span class="reldelim1"> &#187;</span>
+  </li>
+  <li>
+    <a href="../index.html">Documentation</a> &#187;
+  </li>
+
+          <li class="nav-item nav-item-1"><a href="../manual/cmake-properties.7.html" >cmake-properties(7)</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">SYCL_DEVICE_TARGETS</a></li> 
+      </ul>
+    </div>
+
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2000-2026 Kitware, Inc. and Contributors.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+    </div>
+<script type="text/javascript">
+(function() {
+  "use strict";
+  const hide = () => document.getElementById("sidebar-check").checked = false;
+  addEventListener("keydown", e => (e.key === "Escape") && hide());
+  addEventListener("click", e => (e.target.tagName === "A") && hide());
+  addEventListener("hashchange", hide)
+})();
+</script>
+  </body>
+</html>

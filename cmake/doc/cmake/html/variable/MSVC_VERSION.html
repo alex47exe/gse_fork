@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>MSVC_VERSION &mdash; CMake 4.5.2 Documentation</title>
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=a3862c66" />
+    <link rel="stylesheet" type="text/css" href="../_static/cmake.css?v=d27bb136" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    
+    <script src="../_static/documentation_options.js?v=cd7592eb"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    
+    <link rel="icon" href="../_static/cmake-favicon.ico"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="MSYS" href="MSYS.html" />
+    <link rel="prev" title="MSVC_TOOLSET_VERSION" href="MSVC_TOOLSET_VERSION.html" />
+ 
+
+  </head><body>
+    <input id="sidebar-check" type="checkbox" />
+    <label id="sidebar-overlay" for="sidebar-check"></label>
+
+
+
+    <div class="related relbar1" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="MSYS.html" title="MSYS"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="MSVC_TOOLSET_VERSION.html" title="MSVC_TOOLSET_VERSION"
+             accesskey="P">previous</a> |</li>
+  <li>
+    <label class="sidebar-toggle" for="sidebar-check"></label>
+  </li>
+  <li class="rootlink">
+    <img src="../_static/cmake-logo-16.png" width="16" height="16" alt=""/>
+    <a href="https://cmake.org/">CMake 4.5.2</a>
+    <span class="reldelim1"> &#187;</span>
+  </li>
+  <li>
+    <a href="../index.html">Documentation</a> &#187;
+  </li>
+
+          <li class="nav-item nav-item-1"><a href="../manual/cmake-variables.7.html" accesskey="U">cmake-variables(7)</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">MSVC_VERSION</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="msvc-version">
+<span id="variable:MSVC_VERSION"></span><h1>MSVC_VERSION<a class="headerlink" href="#msvc-version" title="Link to this heading">¶</a></h1>
+<p>The version of Microsoft Visual C/C++ being used if any.
+If a compiler simulating Visual C++ is being used, this variable is set
+to the toolset version simulated as given by the <code class="docutils literal notranslate"><span class="pre">_MSC_VER</span></code>
+preprocessor definition.</p>
+<p>Known version numbers are:</p>
+<table class="docutils align-left">
+<thead>
+<tr class="row-odd"><th class="head"><p>Value</p></th>
+<th class="head"><p>Version</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1200</p></td>
+<td><p>VS  6.0</p></td>
+</tr>
+<tr class="row-odd"><td><p>1300</p></td>
+<td><p>VS  7.0</p></td>
+</tr>
+<tr class="row-even"><td><p>1310</p></td>
+<td><p>VS  7.1</p></td>
+</tr>
+<tr class="row-odd"><td><p>1400</p></td>
+<td><p>VS  8.0 (v80 toolset)</p></td>
+</tr>
+<tr class="row-even"><td><p>1500</p></td>
+<td><p>VS  9.0 (v90 toolset)</p></td>
+</tr>
+<tr class="row-odd"><td><p>1600</p></td>
+<td><p>VS 10.0 (v100 toolset)</p></td>
+</tr>
+<tr class="row-even"><td><p>1700</p></td>
+<td><p>VS 11.0 (v110 toolset)</p></td>
+</tr>
+<tr class="row-odd"><td><p>1800</p></td>
+<td><p>VS 12.0 (v120 toolset)</p></td>
+</tr>
+<tr class="row-even"><td><p>1900</p></td>
+<td><p>VS 14.0 (v140 toolset)</p></td>
+</tr>
+<tr class="row-odd"><td><p>1910-1919</p></td>
+<td><p>VS 15.0 (v141 toolset)</p></td>
+</tr>
+<tr class="row-even"><td><p>1920-1929</p></td>
+<td><p>VS 16.0 (v142 toolset)</p></td>
+</tr>
+<tr class="row-odd"><td><p>1930-1949</p></td>
+<td><p>VS 17.0 (v143 toolset)</p></td>
+</tr>
+<tr class="row-even"><td><p>1950-1959</p></td>
+<td><p>VS 18.0 (v145 toolset)</p></td>
+</tr>
+</tbody>
+</table>
+<p>See also the  <span class="target" id="index-0-variable:CMAKE_&lt;LANG&gt;_COMPILER_VERSION"></span><a class="reference internal" href="CMAKE_LANG_COMPILER_VERSION.html#variable:CMAKE_&lt;LANG&gt;_COMPILER_VERSION" title="CMAKE_&lt;LANG&gt;_COMPILER_VERSION"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">CMAKE_&lt;LANG&gt;_COMPILER_VERSION</span></code></a> and
+<span class="target" id="index-0-variable:MSVC_TOOLSET_VERSION"></span><a class="reference internal" href="MSVC_TOOLSET_VERSION.html#variable:MSVC_TOOLSET_VERSION" title="MSVC_TOOLSET_VERSION"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">MSVC_TOOLSET_VERSION</span></code></a> variable.</p>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+  <div>
+    <h4>Previous topic</h4>
+    <p class="topless"><a href="MSVC_TOOLSET_VERSION.html"
+                          title="previous chapter">MSVC_TOOLSET_VERSION</a></p>
+  </div>
+  <div>
+    <h4>Next topic</h4>
+    <p class="topless"><a href="MSYS.html"
+                          title="next chapter">MSYS</a></p>
+  </div>
+  <div role="note" aria-label="source link">
+    <h3>This Page</h3>
+    <ul class="this-page-menu">
+      <li><a href="../_sources/variable/MSVC_VERSION.rst.txt"
+            rel="nofollow">Show Source</a></li>
+    </ul>
+   </div>
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="MSYS.html" title="MSYS"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="MSVC_TOOLSET_VERSION.html" title="MSVC_TOOLSET_VERSION"
+             >previous</a> |</li>
+  <li>
+    <label class="sidebar-toggle" for="sidebar-check"></label>
+  </li>
+  <li class="rootlink">
+    <img src="../_static/cmake-logo-16.png" width="16" height="16" alt=""/>
+    <a href="https://cmake.org/">CMake 4.5.2</a>
+    <span class="reldelim1"> &#187;</span>
+  </li>
+  <li>
+    <a href="../index.html">Documentation</a> &#187;
+  </li>
+
+          <li class="nav-item nav-item-1"><a href="../manual/cmake-variables.7.html" >cmake-variables(7)</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">MSVC_VERSION</a></li> 
+      </ul>
+    </div>
+
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2000-2026 Kitware, Inc. and Contributors.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+    </div>
+<script type="text/javascript">
+(function() {
+  "use strict";
+  const hide = () => document.getElementById("sidebar-check").checked = false;
+  addEventListener("keydown", e => (e.key === "Escape") && hide());
+  addEventListener("click", e => (e.target.tagName === "A") && hide());
+  addEventListener("hashchange", hide)
+})();
+</script>
+  </body>
+</html>

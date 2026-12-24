@@ -2,7 +2,7 @@
 
 https://gitlab.kitware.com/cmake/cmake
 
-VERSION: https://github.com/Kitware/CMake/releases/tag/v4.2.3
+VERSION: https://github.com/Kitware/CMake/releases/tag/v4.5.2
 
 #### LICENSE
 
