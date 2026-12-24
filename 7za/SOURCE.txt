@@ -2,7 +2,7 @@
 
 https://www.7-zip.org/
 
-VERSION: https://github.com/ip7z/7zip/releases/download/26.03/7z2603-linux-arm64.tar.xz
+VERSION: https://github.com/ip7z/7zip/releases/download/26.06/7z2606-linux-arm64.tar.xz
 
 #### LICENSE
 
