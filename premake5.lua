@@ -2022,3 +2022,6 @@ end
 -- End LINUX ONLY TARGETS
 
 -- End Workspace
+    if _ACTION and string.match(_ACTION, 'vs.+') then
+        zlib_archive_name = 'libzs'
+    end
