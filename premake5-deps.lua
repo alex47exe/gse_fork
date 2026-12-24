@@ -223,7 +223,8 @@ local deps_dir = _OPTIONS["deps-dir"]
 local third_party_dir = path.getabsolute('third-party')
 local third_party_deps_dir = path.join(third_party_dir, 'deps', deps_dir_os)
 local third_party_common_dir = path.join(third_party_dir, 'deps', 'common')
-local extractor = os.realpath(path.join(third_party_deps_dir, '7za', '7za'))
+local extractor_name = os.target() == 'windows' and '7za' or '7zz'
+local extractor = os.realpath(path.join(third_party_deps_dir, '7za', extractor_name))
 local mycmake = os.realpath(path.join(third_party_deps_dir, 'cmake', 'bin', 'cmake'))
 
 if _OPTIONS["custom-cmake"] then
