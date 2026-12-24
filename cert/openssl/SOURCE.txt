@@ -2,11 +2,15 @@
 
 https://github.com/openssl/openssl
 
-VERSION: https://github.com/openssl/openssl/tree/openssl-3.3.1
+VERSION: https://github.com/openssl/openssl/releases/tag/openssl-4.1.1
 
 Pre-compiled binaries provided by Shining Light Productions (https://slproweb.com/products/Win32OpenSSL.html)
 
+PACKAGE: https://slproweb.com/download/Win64OpenSSL_Light-4_1_1.msi
+SHA256: 87f2df4a99b1187a2e0e639d978945320482f449b414839737ea262b784c03c6
+
 #### LICENSE
+
 
                                  Apache License
                            Version 2.0, January 2004
