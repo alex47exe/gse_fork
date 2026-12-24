@@ -613,7 +613,7 @@ local mbedx509_name = ''
 -- name
 if _ACTION and os.target() == 'windows' then
     if string.match(_ACTION, 'vs.+') then
-        zlib_name = 'zs'
+        zlib_name = 'libzs'
         mbedtls_name = 'mbedtls'
         mbedcrypto_name = 'mbedcrypto'
         mbedx509_name = 'mbedx509'
