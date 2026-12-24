@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>FindPerlLibs &mdash; CMake 4.5.2 Documentation</title>
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=a3862c66" />
+    <link rel="stylesheet" type="text/css" href="../_static/cmake.css?v=d27bb136" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    
+    <script src="../_static/documentation_options.js?v=cd7592eb"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    
+    <link rel="icon" href="../_static/cmake-favicon.ico"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="FindPHP4" href="FindPHP4.html" />
+    <link rel="prev" title="FindPerl" href="FindPerl.html" />
+ 
+
+  </head><body>
+    <input id="sidebar-check" type="checkbox" />
+    <label id="sidebar-overlay" for="sidebar-check"></label>
+
+
+
+    <div class="related relbar1" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="FindPHP4.html" title="FindPHP4"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="FindPerl.html" title="FindPerl"
+             accesskey="P">previous</a> |</li>
+  <li>
+    <label class="sidebar-toggle" for="sidebar-check"></label>
+  </li>
+  <li class="rootlink">
+    <img src="../_static/cmake-logo-16.png" width="16" height="16" alt=""/>
+    <a href="https://cmake.org/">CMake 4.5.2</a>
+    <span class="reldelim1"> &#187;</span>
+  </li>
+  <li>
+    <a href="../index.html">Documentation</a> &#187;
+  </li>
+
+          <li class="nav-item nav-item-1"><a href="../manual/cmake-modules.7.html" accesskey="U">cmake-modules(7)</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">FindPerlLibs</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="findperllibs">
+<span id="module:FindPerlLibs"></span><h1>FindPerlLibs<a class="headerlink" href="#findperllibs" title="Link to this heading">¶</a></h1>
+<p>Finds Perl libraries:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">find_package(</span><span class="nb">PerlLibs</span><span class="w"> </span><span class="p">[</span><span class="nv">&lt;version&gt;</span><span class="p">]</span><span class="w"> </span><span class="p">[...]</span><span class="nf">)</span>
+</pre></div>
+</div>
+<p>Perl is a general-purpose, interpreted, dynamic programming language.</p>
+<p>This module detects whether Perl interpreter is installed via the
+<span class="target" id="index-0-module:FindPerl"></span><a class="reference internal" href="FindPerl.html#module:FindPerl" title="FindPerl"><code class="xref cmake cmake-module docutils literal notranslate"><span class="pre">FindPerl</span></code></a> module and determines the locations of Perl include paths,
+libraries, and the library name.</p>
+<section id="result-variables">
+<h2>Result Variables<a class="headerlink" href="#result-variables" title="Link to this heading">¶</a></h2>
+<p>This module defines the following variables:</p>
+<dl>
+<dt><code class="docutils literal notranslate"><span class="pre">PerlLibs_FOUND</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.3.</span></p>
+</div>
+<p>Boolean indicating whether (the requested version of) <code class="docutils literal notranslate"><span class="pre">&lt;perl.h&gt;</span></code> and
+<code class="docutils literal notranslate"><span class="pre">libperl</span></code> were found.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">PerlLibs_VERSION</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.2.</span></p>
+</div>
+<p>The version of Perl library found.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">PERL_SITESEARCH</span></code></dt><dd><p>Path to the sitesearch install directory (<code class="docutils literal notranslate"><span class="pre">-V:installsitesearch</span></code>).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">PERL_SITEARCH</span></code></dt><dd><p>Path to the sitelib install directory (<code class="docutils literal notranslate"><span class="pre">-V:installsitearch</span></code>).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">PERL_SITELIB</span></code></dt><dd><p>Path to the sitelib install directory (<code class="docutils literal notranslate"><span class="pre">-V:installsitelib</span></code>).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">PERL_VENDORARCH</span></code></dt><dd><p>Path to the vendor arch install directory (<code class="docutils literal notranslate"><span class="pre">-V:installvendorarch</span></code>).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">PERL_VENDORLIB</span></code></dt><dd><p>Path to the vendor lib install directory (<code class="docutils literal notranslate"><span class="pre">-V:installvendorlib</span></code>).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">PERL_ARCHLIB</span></code></dt><dd><p>Path to the core arch lib install directory (<code class="docutils literal notranslate"><span class="pre">-V:archlib</span></code>).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">PERL_PRIVLIB</span></code></dt><dd><p>Path to the core priv lib install directory (<code class="docutils literal notranslate"><span class="pre">-V:privlib</span></code>).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">PERL_UPDATE_ARCHLIB</span></code></dt><dd><p>Path to the update arch lib install directory (<code class="docutils literal notranslate"><span class="pre">-V:installarchlib</span></code>).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">PERL_UPDATE_PRIVLIB</span></code></dt><dd><p>Path to the update priv lib install directory (<code class="docutils literal notranslate"><span class="pre">-V:installprivlib</span></code>).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">PERL_EXTRA_C_FLAGS</span></code></dt><dd><p>Compilation flags used to build Perl.</p>
+</dd>
+</dl>
+</section>
+<section id="cache-variables">
+<h2>Cache Variables<a class="headerlink" href="#cache-variables" title="Link to this heading">¶</a></h2>
+<p>The following cache variables may also be set:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">PERL_INCLUDE_PATH</span></code></dt><dd><p>Directory containing <code class="docutils literal notranslate"><span class="pre">perl.h</span></code> and other Perl header files.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">PERL_LIBRARY</span></code></dt><dd><p>Path to the <code class="docutils literal notranslate"><span class="pre">libperl</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">PERL_EXECUTABLE</span></code></dt><dd><p>Full path to the <code class="docutils literal notranslate"><span class="pre">perl</span></code> executable.</p>
+</dd>
+</dl>
+</section>
+<section id="deprecated-variables">
+<h2>Deprecated Variables<a class="headerlink" href="#deprecated-variables" title="Link to this heading">¶</a></h2>
+<p>The following variables are provided for backward compatibility:</p>
+<dl>
+<dt><code class="docutils literal notranslate"><span class="pre">PERLLIBS_FOUND</span></code></dt><dd><div class="deprecated">
+<p><span class="versionmodified deprecated">Deprecated since version 4.2: </span>Use <code class="docutils literal notranslate"><span class="pre">PerlLibs_FOUND</span></code>, which has the same value.</p>
+</div>
+<p>Boolean indicating whether (the requested version of) <code class="docutils literal notranslate"><span class="pre">&lt;perl.h&gt;</span></code> and
+<code class="docutils literal notranslate"><span class="pre">libperl</span></code> were found.</p>
+</dd>
+</dl>
+</section>
+<section id="examples">
+<h2>Examples<a class="headerlink" href="#examples" title="Link to this heading">¶</a></h2>
+<p>Finding Perl libraries and specifying the minimum required version:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">find_package(</span><span class="nb">PerlLibs</span><span class="w"> </span><span class="m">6.0</span><span class="nf">)</span>
+</pre></div>
+</div>
+</section>
+<section id="see-also">
+<h2>See Also<a class="headerlink" href="#see-also" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>The <span class="target" id="index-1-module:FindPerl"></span><a class="reference internal" href="FindPerl.html#module:FindPerl" title="FindPerl"><code class="xref cmake cmake-module docutils literal notranslate"><span class="pre">FindPerl</span></code></a> module to find the Perl interpreter.</p></li>
+</ul>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+  <div>
+    <h3>Table of Contents</h3>
+    <ul>
+<li><a class="reference internal" href="#">FindPerlLibs</a><ul>
+<li><a class="reference internal" href="#result-variables">Result Variables</a></li>
+<li><a class="reference internal" href="#cache-variables">Cache Variables</a></li>
+<li><a class="reference internal" href="#deprecated-variables">Deprecated Variables</a></li>
+<li><a class="reference internal" href="#examples">Examples</a></li>
+<li><a class="reference internal" href="#see-also">See Also</a></li>
+</ul>
+</li>
+</ul>
+
+  </div>
+  <div>
+    <h4>Previous topic</h4>
+    <p class="topless"><a href="FindPerl.html"
+                          title="previous chapter">FindPerl</a></p>
+  </div>
+  <div>
+    <h4>Next topic</h4>
+    <p class="topless"><a href="FindPHP4.html"
+                          title="next chapter">FindPHP4</a></p>
+  </div>
+  <div role="note" aria-label="source link">
+    <h3>This Page</h3>
+    <ul class="this-page-menu">
+      <li><a href="../_sources/module/FindPerlLibs.rst.txt"
+            rel="nofollow">Show Source</a></li>
+    </ul>
+   </div>
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="FindPHP4.html" title="FindPHP4"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="FindPerl.html" title="FindPerl"
+             >previous</a> |</li>
+  <li>
+    <label class="sidebar-toggle" for="sidebar-check"></label>
+  </li>
+  <li class="rootlink">
+    <img src="../_static/cmake-logo-16.png" width="16" height="16" alt=""/>
+    <a href="https://cmake.org/">CMake 4.5.2</a>
+    <span class="reldelim1"> &#187;</span>
+  </li>
+  <li>
+    <a href="../index.html">Documentation</a> &#187;
+  </li>
+
+          <li class="nav-item nav-item-1"><a href="../manual/cmake-modules.7.html" >cmake-modules(7)</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">FindPerlLibs</a></li> 
+      </ul>
+    </div>
+
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2000-2026 Kitware, Inc. and Contributors.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+    </div>
+<script type="text/javascript">
+(function() {
+  "use strict";
+  const hide = () => document.getElementById("sidebar-check").checked = false;
+  addEventListener("keydown", e => (e.key === "Escape") && hide());
+  addEventListener("click", e => (e.target.tagName === "A") && hide());
+  addEventListener("hashchange", hide)
+})();
+</script>
+  </body>
+</html>

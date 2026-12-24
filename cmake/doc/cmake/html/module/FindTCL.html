@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>FindTCL &mdash; CMake 4.5.2 Documentation</title>
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=a3862c66" />
+    <link rel="stylesheet" type="text/css" href="../_static/cmake.css?v=d27bb136" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    
+    <script src="../_static/documentation_options.js?v=cd7592eb"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    
+    <link rel="icon" href="../_static/cmake-favicon.ico"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="FindTclsh" href="FindTclsh.html" />
+    <link rel="prev" title="FindSWIG" href="FindSWIG.html" />
+ 
+
+  </head><body>
+    <input id="sidebar-check" type="checkbox" />
+    <label id="sidebar-overlay" for="sidebar-check"></label>
+
+
+
+    <div class="related relbar1" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="FindTclsh.html" title="FindTclsh"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="FindSWIG.html" title="FindSWIG"
+             accesskey="P">previous</a> |</li>
+  <li>
+    <label class="sidebar-toggle" for="sidebar-check"></label>
+  </li>
+  <li class="rootlink">
+    <img src="../_static/cmake-logo-16.png" width="16" height="16" alt=""/>
+    <a href="https://cmake.org/">CMake 4.5.2</a>
+    <span class="reldelim1"> &#187;</span>
+  </li>
+  <li>
+    <a href="../index.html">Documentation</a> &#187;
+  </li>
+
+          <li class="nav-item nav-item-1"><a href="../manual/cmake-modules.7.html" accesskey="U">cmake-modules(7)</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">FindTCL</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="findtcl">
+<span id="module:FindTCL"></span><h1>FindTCL<a class="headerlink" href="#findtcl" title="Link to this heading">¶</a></h1>
+<p>Finds the Tcl (Tool Command Language), dynamic programming language:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">find_package(</span><span class="no">TCL</span><span class="w"> </span><span class="p">[...]</span><span class="nf">)</span>
+</pre></div>
+</div>
+<p>This module locates a Tcl installation, including its include directories and
+libraries, and determines the appropriate Tcl library name for linking.  As part
+of the Tcl ecosystem, it also finds Tk, a GUI toolkit that provides a library of
+basic widgets for building graphical user interfaces.</p>
+<section id="result-variables">
+<h2>Result Variables<a class="headerlink" href="#result-variables" title="Link to this heading">¶</a></h2>
+<p>This module defines the following variables:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">TCL_FOUND</span></code></dt><dd><p>Boolean indicating whether Tcl was found.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">TK_FOUND</span></code></dt><dd><p>Boolean indicating whether Tk was found.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">TCLTK_FOUND</span></code></dt><dd><p>Boolean indicating whether both Tcl and Tk were found.</p>
+</dd>
+</dl>
+</section>
+<section id="cache-variables">
+<h2>Cache Variables<a class="headerlink" href="#cache-variables" title="Link to this heading">¶</a></h2>
+<p>The following cache variables may also be set:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">TCL_LIBRARY</span></code></dt><dd><p>The path to the Tcl library (e.g., <code class="docutils literal notranslate"><span class="pre">tcl</span></code>, etc.).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">TCL_INCLUDE_PATH</span></code></dt><dd><p>The directory containing <code class="docutils literal notranslate"><span class="pre">tcl.h</span></code> and other Tcl-related headers needed to use
+Tcl.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">TCL_TCLSH</span></code></dt><dd><p>The path to the <code class="docutils literal notranslate"><span class="pre">tclsh</span></code> command-line executable.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">TK_LIBRARY</span></code></dt><dd><p>The path to the Tk library (e.g., <code class="docutils literal notranslate"><span class="pre">tk</span></code>, etc.).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">TK_INCLUDE_PATH</span></code></dt><dd><p>The directory containing <code class="docutils literal notranslate"><span class="pre">tk.h</span></code> and other Tk-related headers needed to use
+Tk.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">TK_WISH</span></code></dt><dd><p>The path to the <code class="docutils literal notranslate"><span class="pre">wish</span></code> windowing shell command-line executable.</p>
+</dd>
+</dl>
+</section>
+<section id="other-libraries">
+<h2>Other Libraries<a class="headerlink" href="#other-libraries" title="Link to this heading">¶</a></h2>
+<p>The Tcl Stub Library can be found using the separate <span class="target" id="index-0-module:FindTclStub"></span><a class="reference internal" href="FindTclStub.html#module:FindTclStub" title="FindTclStub"><code class="xref cmake cmake-module docutils literal notranslate"><span class="pre">FindTclStub</span></code></a>
+module.</p>
+</section>
+<section id="examples">
+<h2>Examples<a class="headerlink" href="#examples" title="Link to this heading">¶</a></h2>
+<p>Finding Tcl:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">find_package(</span><span class="no">TCL</span><span class="nf">)</span>
+</pre></div>
+</div>
+</section>
+<section id="see-also">
+<h2>See Also<a class="headerlink" href="#see-also" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>The <span class="target" id="index-0-module:FindTclsh"></span><a class="reference internal" href="FindTclsh.html#module:FindTclsh" title="FindTclsh"><code class="xref cmake cmake-module docutils literal notranslate"><span class="pre">FindTclsh</span></code></a> module to find the Tcl shell command-line executable.</p></li>
+<li><p>The <span class="target" id="index-1-module:FindTclStub"></span><a class="reference internal" href="FindTclStub.html#module:FindTclStub" title="FindTclStub"><code class="xref cmake cmake-module docutils literal notranslate"><span class="pre">FindTclStub</span></code></a> module to find the Tcl Stubs Library.</p></li>
+<li><p>The <span class="target" id="index-0-module:FindWish"></span><a class="reference internal" href="FindWish.html#module:FindWish" title="FindWish"><code class="xref cmake cmake-module docutils literal notranslate"><span class="pre">FindWish</span></code></a> module to find the <code class="docutils literal notranslate"><span class="pre">wish</span></code> windowing shell
+command-line executable .</p></li>
+</ul>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+  <div>
+    <h3>Table of Contents</h3>
+    <ul>
+<li><a class="reference internal" href="#">FindTCL</a><ul>
+<li><a class="reference internal" href="#result-variables">Result Variables</a></li>
+<li><a class="reference internal" href="#cache-variables">Cache Variables</a></li>
+<li><a class="reference internal" href="#other-libraries">Other Libraries</a></li>
+<li><a class="reference internal" href="#examples">Examples</a></li>
+<li><a class="reference internal" href="#see-also">See Also</a></li>
+</ul>
+</li>
+</ul>
+
+  </div>
+  <div>
+    <h4>Previous topic</h4>
+    <p class="topless"><a href="FindSWIG.html"
+                          title="previous chapter">FindSWIG</a></p>
+  </div>
+  <div>
+    <h4>Next topic</h4>
+    <p class="topless"><a href="FindTclsh.html"
+                          title="next chapter">FindTclsh</a></p>
+  </div>
+  <div role="note" aria-label="source link">
+    <h3>This Page</h3>
+    <ul class="this-page-menu">
+      <li><a href="../_sources/module/FindTCL.rst.txt"
+            rel="nofollow">Show Source</a></li>
+    </ul>
+   </div>
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="FindTclsh.html" title="FindTclsh"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="FindSWIG.html" title="FindSWIG"
+             >previous</a> |</li>
+  <li>
+    <label class="sidebar-toggle" for="sidebar-check"></label>
+  </li>
+  <li class="rootlink">
+    <img src="../_static/cmake-logo-16.png" width="16" height="16" alt=""/>
+    <a href="https://cmake.org/">CMake 4.5.2</a>
+    <span class="reldelim1"> &#187;</span>
+  </li>
+  <li>
+    <a href="../index.html">Documentation</a> &#187;
+  </li>
+
+          <li class="nav-item nav-item-1"><a href="../manual/cmake-modules.7.html" >cmake-modules(7)</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">FindTCL</a></li> 
+      </ul>
+    </div>
+
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2000-2026 Kitware, Inc. and Contributors.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+    </div>
+<script type="text/javascript">
+(function() {
+  "use strict";
+  const hide = () => document.getElementById("sidebar-check").checked = false;
+  addEventListener("keydown", e => (e.key === "Escape") && hide());
+  addEventListener("click", e => (e.target.tagName === "A") && hide());
+  addEventListener("hashchange", hide)
+})();
+</script>
+  </body>
+</html>

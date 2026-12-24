@@ -1,0 +1,2655 @@
+.\" Man page generated from reStructuredText
+.\" by the Docutils 0.23 manpage writer.
+.
+.
+.nr rst2man-indent-level 0
+.
+.de1 rstReportMargin
+\\$1 \\n[an-margin]
+level \\n[rst2man-indent-level]
+level margin: \\n[rst2man-indent\\n[rst2man-indent-level]]
+-
+\\n[rst2man-indent0]
+\\n[rst2man-indent1]
+\\n[rst2man-indent2]
+..
+.de1 INDENT
+.\" .rstReportMargin pre:
+. RS \\$1
+. nr rst2man-indent\\n[rst2man-indent-level] \\n[an-margin]
+. nr rst2man-indent-level +1
+.\" .rstReportMargin post:
+..
+.de UNINDENT
+. RE
+.\" indent \\n[an-margin]
+.\" old: \\n[rst2man-indent\\n[rst2man-indent-level]]
+.nr rst2man-indent-level -1
+.\" new: \\n[rst2man-indent\\n[rst2man-indent-level]]
+.in \\n[rst2man-indent\\n[rst2man-indent-level]]u
+..
+.TH "CMAKE-FILE-API" "7" "Dec 18, 2026" "4.5.2" "CMake"
+.SH NAME
+cmake-file-api \- CMake File-Based API
+.SH INTRODUCTION
+.sp
+CMake provides a file\-based API that clients may use to get semantic
+information about the buildsystems CMake generates.  Clients may use
+the API by writing query files to a specific location in a build tree
+to request zero or more Object Kinds\&.  When CMake generates the
+buildsystem in that build tree it will read the query files and write
+reply files for the client to read.
+.sp
+The file\-based API uses a \fB<build>/.cmake/api/\fP directory at the top
+of a build tree.  The API is versioned to support changes to the layout
+of files within the API directory.  API file layout versioning is
+orthogonal to the versioning of Object Kinds used in replies.
+This version of CMake supports only one API version, API v1\&.
+.sp
+Added in version 3.27: Projects may also submit queries for the current run using the
+\fBcmake_file_api()\fP \%<#\:command:cmake_file_api> command.
+
+.SH API V1
+.sp
+API v1 is housed in the \fB<build>/.cmake/api/v1/\fP directory.
+It has the following subdirectories:
+.INDENT 0.0
+.TP
+.B \fBquery/\fP
+Holds query files written by clients.
+These may be v1 Shared Stateless Query Files,
+v1 Client Stateless Query Files, or v1 Client Stateful Query Files\&.
+.TP
+.B \fBreply/\fP
+Holds reply files written by CMake when it runs to generate a build system.
+Clients may read reply files only when referenced by a reply index:
+.INDENT 7.0
+.TP
+.B \fBindex\-*.json\fP
+A v1 Reply Index File written when CMake generates a build system.
+.TP
+.B \fBerror\-*.json\fP
+Added in version 4.1.
+
+.sp
+A v1 Reply Error Index written when CMake fails to generate a build
+system due to an error.
+.UNINDENT
+.sp
+Clients may look for and read a reply index at any time.
+Clients may optionally create the \fBreply/\fP directory at any time
+and monitor it for the appearance of a new reply index.
+CMake owns all reply files.  Clients must never remove them.
+.UNINDENT
+.sp
+Added in version 3.31: Users can add query files to \fBapi/v1/query\fP inside the
+\fBCMAKE_CONFIG_DIR\fP \%<#\:envvar:CMAKE_CONFIG_DIR> to create user\-wide queries for all CMake projects.
+
+.SS v1 Shared Stateless Query Files
+.sp
+Shared stateless query files allow clients to share requests for
+major versions of the Object Kinds and get all requested versions
+recognized by the CMake that runs.
+.sp
+Clients may create shared requests by creating empty files in the
+\fBv1/query/\fP directory.  The form is:
+.INDENT 0.0
+.INDENT 3.5
+.sp
+.EX
+<build>/.cmake/api/v1/query/<kind>\-v<major>
+.EE
+.UNINDENT
+.UNINDENT
+.sp
+where \fB<kind>\fP is one of the Object Kinds, \fB\-v\fP is literal,
+and \fB<major>\fP is the major version number.
+.sp
+Files of this form are stateless shared queries not owned by any specific
+client.  Once created they should not be removed without external client
+coordination or human intervention.
+.SS v1 Client Stateless Query Files
+.sp
+Client stateless query files allow clients to create owned requests for
+major versions of the Object Kinds and get all requested versions
+recognized by the CMake that runs.
+.sp
+Clients may create owned requests by creating empty files in
+client\-specific query subdirectories.  The form is:
+.INDENT 0.0
+.INDENT 3.5
+.sp
+.EX
+<build>/.cmake/api/v1/query/client\-<client>/<kind>\-v<major>
+.EE
+.UNINDENT
+.UNINDENT
+.sp
+where \fBclient\-\fP is literal, \fB<client>\fP is a string uniquely
+identifying the client, \fB<kind>\fP is one of the Object Kinds,
+\fB\-v\fP is literal, and \fB<major>\fP is the major version number.
+Each client must choose a unique \fB<client>\fP identifier via its
+own means.
+.sp
+Files of this form are stateless queries owned by the client \fB<client>\fP\&.
+The owning client may remove them at any time.
+.SS v1 Client Stateful Query Files
+.sp
+Stateful query files allow clients to request a list of versions of
+each of the Object Kinds and get only the most recent version
+recognized by the CMake that runs.
+.sp
+Clients may create owned stateful queries by creating \fBquery.json\fP
+files in client\-specific query subdirectories.  The form is:
+.INDENT 0.0
+.INDENT 3.5
+.sp
+.EX
+<build>/.cmake/api/v1/query/client\-<client>/query.json
+.EE
+.UNINDENT
+.UNINDENT
+.sp
+where \fBclient\-\fP is literal, \fB<client>\fP is a string uniquely
+identifying the client, and \fBquery.json\fP is literal.  Each client
+must choose a unique \fB<client>\fP identifier via its own means.
+.sp
+\fBquery.json\fP files are stateful queries owned by the client \fB<client>\fP\&.
+The owning client may update or remove them at any time.  When a
+given client installation is updated it may then update the stateful
+query it writes to build trees to request newer object versions.
+This can be used to avoid asking CMake to generate multiple object
+versions unnecessarily.
+.sp
+Added in version 4.1: The \fBquery.json\fP file is described in machine\-readable form by
+\fBthis JSON schema\fP\&.
+
+.sp
+A \fBquery.json\fP file must contain a JSON object:
+.INDENT 0.0
+.INDENT 3.5
+.sp
+.EX
+{
+  \(dqrequests\(dq: [
+    { \(dqkind\(dq: \(dq<kind>\(dq , \(dqversion\(dq: 1 },
+    { \(dqkind\(dq: \(dq<kind>\(dq , \(dqversion\(dq: { \(dqmajor\(dq: 1, \(dqminor\(dq: 2 } },
+    { \(dqkind\(dq: \(dq<kind>\(dq , \(dqversion\(dq: [2, 1] },
+    { \(dqkind\(dq: \(dq<kind>\(dq , \(dqversion\(dq: [2, { \(dqmajor\(dq: 1, \(dqminor\(dq: 2 }] },
+    { \(dqkind\(dq: \(dq<kind>\(dq , \(dqversion\(dq: 1, \(dqclient\(dq: {} },
+    { \(dqkind\(dq: \(dq...\(dq }
+  ],
+  \(dqclient\(dq: {}
+}
+.EE
+.UNINDENT
+.UNINDENT
+.sp
+The members are:
+.INDENT 0.0
+.TP
+.B \fBrequests\fP
+A JSON array containing zero or more requests.  Each request is
+a JSON object with members:
+.INDENT 7.0
+.TP
+.B \fBkind\fP
+Specifies one of the Object Kinds to be included in the reply.
+.TP
+.B \fBversion\fP
+Indicates the version(s) of the object kind that the client
+understands.  Versions have major and minor components following
+semantic version conventions.  The value must be
+.INDENT 7.0
+.IP \(bu 2
+a JSON integer specifying a (non\-negative) major version number, or
+.IP \(bu 2
+a JSON object containing \fBmajor\fP and (optionally) \fBminor\fP
+members specifying non\-negative integer version components, or
+.IP \(bu 2
+a JSON array whose elements are each one of the above.
+.UNINDENT
+.TP
+.B \fBclient\fP
+Optional member reserved for use by the client.  This value is
+preserved in the reply written for the client in the
+v1 Reply Index File but is otherwise ignored.  Clients may use
+this to pass custom information with a request through to its reply.
+.UNINDENT
+.sp
+For each requested object kind CMake will choose the \fIfirst\fP version
+that it recognizes for that kind among those listed in the request.
+The response will use the selected \fImajor\fP version with the highest
+\fIminor\fP version known to the running CMake for that major version.
+Therefore clients should list all supported major versions in
+preferred order along with the minimal minor version required
+for each major version.
+.TP
+.B \fBclient\fP
+Optional member reserved for use by the client.  This value is
+preserved in the reply written for the client in the
+v1 Reply Index File but is otherwise ignored.  Clients may use
+this to pass custom information with a query through to its reply.
+.UNINDENT
+.sp
+Other \fBquery.json\fP top\-level members are reserved for future use.
+If present they are ignored for forward compatibility.
+.SS v1 Reply Index File
+.sp
+CMake writes an \fBindex\-*.json\fP file to the \fBv1/reply/\fP directory
+when it successfully generates a build system.  Clients must read the
+reply index file first and may read other v1 Reply Files only by
+following references.  The form of the reply index file name is:
+.INDENT 0.0
+.INDENT 3.5
+.sp
+.EX
+<build>/.cmake/api/v1/reply/index\-<unspecified>.json
+.EE
+.UNINDENT
+.UNINDENT
+.sp
+where \fBindex\-\fP is literal and \fB<unspecified>\fP is an unspecified
+name selected by CMake.  Whenever a new index file is generated it
+is given a new name and any old one is deleted.  During the short
+time between these steps there may be multiple index files present;
+the one with the largest name in lexicographic order is the current
+index file.
+.sp
+Added in version 4.1: The reply index file is described in machine\-readable form by
+\fBthis JSON schema\fP\&.
+
+.sp
+The reply index file contains a JSON object:
+.INDENT 0.0
+.INDENT 3.5
+.sp
+.EX
+{
+  \(dqcmake\(dq: {
+    \(dqversion\(dq: {
+      \(dqmajor\(dq: 3, \(dqminor\(dq: 14, \(dqpatch\(dq: 0, \(dqsuffix\(dq: \(dq\(dq,
+      \(dqstring\(dq: \(dq3.14.0\(dq, \(dqisDirty\(dq: false
+    },
+    \(dqpaths\(dq: {
+      \(dqcmake\(dq: \(dq/prefix/bin/cmake\(dq,
+      \(dqctest\(dq: \(dq/prefix/bin/ctest\(dq,
+      \(dqcpack\(dq: \(dq/prefix/bin/cpack\(dq,
+      \(dqroot\(dq: \(dq/prefix/share/cmake\-3.14\(dq
+    },
+    \(dqgenerator\(dq: {
+      \(dqmultiConfig\(dq: false,
+      \(dqname\(dq: \(dqUnix Makefiles\(dq
+    }
+  },
+  \(dqobjects\(dq: [
+    { \(dqkind\(dq: \(dq<kind>\(dq,
+      \(dqversion\(dq: { \(dqmajor\(dq: 1, \(dqminor\(dq: 0 },
+      \(dqjsonFile\(dq: \(dq<file>\(dq },
+    { \(dq...\(dq: \(dq...\(dq }
+  ],
+  \(dqreply\(dq: {
+    \(dq<kind>\-v<major>\(dq: { \(dqkind\(dq: \(dq<kind>\(dq,
+                         \(dqversion\(dq: { \(dqmajor\(dq: 1, \(dqminor\(dq: 0 },
+                         \(dqjsonFile\(dq: \(dq<file>\(dq },
+    \(dq<unknown>\(dq: { \(dqerror\(dq: \(dqunknown query file\(dq },
+    \(dq...\(dq: {},
+    \(dqclient\-<client>\(dq: {
+      \(dq<kind>\-v<major>\(dq: { \(dqkind\(dq: \(dq<kind>\(dq,
+                           \(dqversion\(dq: { \(dqmajor\(dq: 1, \(dqminor\(dq: 0 },
+                           \(dqjsonFile\(dq: \(dq<file>\(dq },
+      \(dq<unknown>\(dq: { \(dqerror\(dq: \(dqunknown query file\(dq },
+      \(dq...\(dq: {},
+      \(dqquery.json\(dq: {
+        \(dqrequests\(dq: [ {}, {}, {} ],
+        \(dqresponses\(dq: [
+          { \(dqkind\(dq: \(dq<kind>\(dq,
+            \(dqversion\(dq: { \(dqmajor\(dq: 1, \(dqminor\(dq: 0 },
+            \(dqjsonFile\(dq: \(dq<file>\(dq },
+          { \(dqerror\(dq: \(dqunknown query file\(dq },
+          { \(dq...\(dq: {} }
+        ],
+        \(dqclient\(dq: {}
+      }
+    }
+  }
+}
+.EE
+.UNINDENT
+.UNINDENT
+.sp
+The members are:
+.INDENT 0.0
+.TP
+.B \fBcmake\fP
+A JSON object containing information about the instance of CMake that
+generated the reply.  It contains members:
+.INDENT 7.0
+.TP
+.B \fBversion\fP
+A JSON object specifying the version of CMake with members:
+.INDENT 7.0
+.TP
+.B \fBmajor\fP, \fBminor\fP, \fBpatch\fP
+Integer values specifying the major, minor, and patch version components.
+.TP
+.B \fBsuffix\fP
+A string specifying the version suffix, if any, e.g. \fBg0abc3\fP\&.
+.TP
+.B \fBstring\fP
+A string specifying the full version in the format
+\fB<major>.<minor>.<patch>[\-<suffix>]\fP\&.
+.TP
+.B \fBisDirty\fP
+A boolean indicating whether the version was built from a version
+controlled source tree with local modifications.
+.UNINDENT
+.TP
+.B \fBpaths\fP
+A JSON object specifying paths to things that come with CMake.
+It has members for \fBcmake\fP, \fBctest\fP, and \fBcpack\fP
+whose values are JSON strings specifying the absolute path to each tool,
+represented with forward slashes.  It also has a \fBroot\fP member for
+the absolute path to the directory containing CMake resources like the
+\fBModules/\fP directory (see \fBCMAKE_ROOT\fP \%<#\:variable:CMAKE_ROOT>).
+.TP
+.B \fBgenerator\fP
+A JSON object describing the CMake generator used for the build.
+It has members:
+.INDENT 7.0
+.TP
+.B \fBmultiConfig\fP
+A boolean specifying whether the generator supports multiple output
+configurations.
+.TP
+.B \fBname\fP
+A string specifying the name of the generator.
+.TP
+.B \fBplatform\fP
+If the generator supports \fBCMAKE_GENERATOR_PLATFORM\fP \%<#\:variable:CMAKE_GENERATOR_PLATFORM>,
+this is a string specifying the generator platform name.
+.UNINDENT
+.UNINDENT
+.TP
+.B \fBobjects\fP
+A JSON array listing all versions of all Object Kinds generated
+as part of the reply.  Each array entry is a
+v1 Reply File Reference\&.
+.TP
+.B \fBreply\fP
+A JSON object mirroring the content of the \fBquery/\fP directory
+that CMake loaded to produce the reply.  The members are of the form
+.INDENT 7.0
+.TP
+.B \fB<kind>\-v<major>\fP
+A member of this form appears for each of the
+v1 Shared Stateless Query Files that CMake recognized as a
+request for object kind \fB<kind>\fP with major version \fB<major>\fP\&.
+The value is
+.INDENT 7.0
+.IP \(bu 2
+a v1 Reply File Reference to the corresponding reply file for
+that object kind and version, or
+.IP \(bu 2
+in a v1 Reply Error Index, a JSON object with a single \fBerror\fP
+member containing a string with an error message.
+.UNINDENT
+.TP
+.B \fB<unknown>\fP
+A member of this form appears for each of the
+v1 Shared Stateless Query Files that CMake did not recognize.
+The value is a JSON object with a single \fBerror\fP member
+containing a string with an error message indicating that the
+query file is unknown.
+.TP
+.B \fBclient\-<client>\fP
+A member of this form appears for each client\-owned directory
+holding v1 Client Stateless Query Files\&.
+The value is a JSON object mirroring the content of the
+\fBquery/client\-<client>/\fP directory.  The members are of the form:
+.INDENT 7.0
+.TP
+.B \fB<kind>\-v<major>\fP
+A member of this form appears for each of the
+v1 Client Stateless Query Files that CMake recognized as a
+request for object kind \fB<kind>\fP with major version \fB<major>\fP\&.
+The value is
+.INDENT 7.0
+.IP \(bu 2
+a v1 Reply File Reference to the corresponding reply file for
+that object kind and version, or
+.IP \(bu 2
+in a v1 Reply Error Index, a JSON object with a single \fBerror\fP
+member containing a string with an error message.
+.UNINDENT
+.TP
+.B \fB<unknown>\fP
+A member of this form appears for each of the
+v1 Client Stateless Query Files that CMake did not recognize.
+The value is a JSON object with a single \fBerror\fP member
+containing a string with an error message indicating that the
+query file is unknown.
+.TP
+.B \fBquery.json\fP
+This member appears for clients using
+v1 Client Stateful Query Files\&.
+If the \fBquery.json\fP file failed to read or parse as a JSON object,
+this member is a JSON object with a single \fBerror\fP member
+containing a string with an error message.  Otherwise, this member
+is a JSON object mirroring the content of the \fBquery.json\fP file.
+The members are:
+.INDENT 7.0
+.TP
+.B \fBclient\fP
+A copy of the \fBquery.json\fP file \fBclient\fP member, if it exists.
+.TP
+.B \fBrequests\fP
+A copy of the \fBquery.json\fP file \fBrequests\fP member, if it exists.
+.TP
+.B \fBresponses\fP
+If the \fBquery.json\fP file \fBrequests\fP member is missing or invalid,
+this member is a JSON object with a single \fBerror\fP member
+containing a string with an error message.  Otherwise, this member
+contains a JSON array with a response for each entry of the
+\fBrequests\fP array, in the same order.  Each response is
+.INDENT 7.0
+.IP \(bu 2
+a v1 Reply File Reference to the corresponding reply file for
+the requested object kind and selected version, or
+.IP \(bu 2
+a JSON object with a single \fBerror\fP member containing a string
+with an error message.
+.UNINDENT
+.UNINDENT
+.UNINDENT
+.UNINDENT
+.UNINDENT
+.sp
+After reading the reply index file, clients may read the other
+v1 Reply Files it references.
+.SS v1 Reply File Reference
+.sp
+The reply index file represents each reference to another reply file
+using a JSON object with members:
+.INDENT 0.0
+.TP
+.B \fBkind\fP
+A string specifying one of the Object Kinds\&.
+.TP
+.B \fBversion\fP
+A JSON object with members \fBmajor\fP and \fBminor\fP specifying
+integer version components of the object kind.
+.TP
+.B \fBjsonFile\fP
+A JSON string specifying a path relative to the reply index file
+to another JSON file containing the object.
+.UNINDENT
+.SS v1 Reply Error Index
+.sp
+Added in version 4.1.
+
+.sp
+CMake writes an \fBerror\-*.json\fP file to the \fBv1/reply/\fP directory
+when it fails to generate a build system.  This reply error index
+follows the same naming pattern, syntax, and semantics of a
+v1 Reply Index File, with the following exceptions:
+.INDENT 0.0
+.IP \(bu 2
+The \fBindex\-\fP prefix is replaced by an \fBerror\-\fP prefix.
+.IP \(bu 2
+When a new error index is generated, old index files are \fInot\fP
+deleted.  If a v1 Reply Index File exists, it indexes replies
+from the most recent successful run.  If multiple \fBindex\-*.json\fP
+and/or \fBerror\-*.json\fP files are present, the one with the largest
+name in lexicographic order, excluding the \fBindex\-\fP or \fBerror\-\fP
+prefix, is the current index.
+.IP \(bu 2
+Only a subset of Object Kinds are provided:
+.INDENT 2.0
+.TP
+.B configureLog
+Added in version 4.1.
+
+.UNINDENT
+.sp
+Index entries for other object kinds contain an \fBerror\fP message
+instead of a v1 Reply File Reference\&.
+.UNINDENT
+.SS v1 Reply Files
+.sp
+Reply files containing specific Object Kinds are written by CMake.
+The names of these files are unspecified and must not be interpreted
+by clients.  Clients must first read the v1 Reply Index File and
+follow references to the names of the desired response objects.
+.sp
+Reply files (including the index file) will never be replaced by
+files of the same name but different content.  This allows a client
+to read the files concurrently with a running CMake that may generate
+a new reply.  However, after generating a new reply CMake will attempt
+to remove reply files from previous runs that it did not just write.
+If a client attempts to read a reply file referenced by the index but
+finds the file missing, that means a concurrent CMake has generated
+a new reply.  The client may simply start again by reading the new
+reply index file.
+.SH OBJECT KINDS
+.sp
+The CMake file\-based API reports semantic information about the build
+system using the following kinds of JSON objects.  Each kind of object
+is versioned independently using semantic versioning with major and
+minor components.  Every kind of object has the form:
+.INDENT 0.0
+.INDENT 3.5
+.sp
+.EX
+{
+  \(dqkind\(dq: \(dq<kind>\(dq,
+  \(dqversion\(dq: { \(dqmajor\(dq: 1, \(dqminor\(dq: 0 },
+  \(dq...\(dq: {}
+}
+.EE
+.UNINDENT
+.UNINDENT
+.sp
+The \fBkind\fP member is a string specifying the object kind name.
+The \fBversion\fP member is a JSON object with \fBmajor\fP and \fBminor\fP
+members specifying integer components of the object kind\(aqs version.
+Additional top\-level members are specific to each object kind.
+.SS Object Kind \(dqcodemodel\(dq
+.sp
+The \fBcodemodel\fP object kind describes the build system structure as
+modeled by CMake.
+.sp
+There is only one \fBcodemodel\fP object major version, version 2.
+Version 1 does not exist to avoid confusion with that from
+\fBcmake\-server(7)\fP \%<#\:manual:cmake-server(7)> mode.
+.sp
+Added in version 4.1: The \fBcodemodel\fP object kind reply is described in machine\-readable form
+by \fBthis JSON schema\fP\&.
+
+.SS \(dqcodemodel\(dq version 2
+.sp
+\fBcodemodel\fP object version 2 is a JSON object:
+.INDENT 0.0
+.INDENT 3.5
+.sp
+.EX
+{
+  \(dqkind\(dq: \(dqcodemodel\(dq,
+  \(dqversion\(dq: { \(dqmajor\(dq: 2, \(dqminor\(dq: 8 },
+  \(dqpaths\(dq: {
+    \(dqsource\(dq: \(dq/path/to/top\-level\-source\-dir\(dq,
+    \(dqbuild\(dq: \(dq/path/to/top\-level\-build\-dir\(dq
+  },
+  \(dqconfigurations\(dq: [
+    {
+      \(dqname\(dq: \(dqDebug\(dq,
+      \(dqdirectories\(dq: [
+        {
+          \(dqsource\(dq: \(dq.\(dq,
+          \(dqbuild\(dq: \(dq.\(dq,
+          \(dqchildIndexes\(dq: [ 1 ],
+          \(dqprojectIndex\(dq: 0,
+          \(dqtargetIndexes\(dq: [ 0 ],
+          \(dqabstractTargetIndexes\(dq: [ 1 ],
+          \(dqhasInstallRule\(dq: true,
+          \(dqminimumCMakeVersion\(dq: {
+            \(dqstring\(dq: \(dq3.14\(dq
+          },
+          \(dqjsonFile\(dq: \(dq<file>\(dq
+        },
+        {
+          \(dqsource\(dq: \(dqsub\(dq,
+          \(dqbuild\(dq: \(dqsub\(dq,
+          \(dqparentIndex\(dq: 0,
+          \(dqprojectIndex\(dq: 0,
+          \(dqtargetIndexes\(dq: [ 1 ],
+          \(dqabstractTargetIndexes\(dq: [ 0 ],
+          \(dqminimumCMakeVersion\(dq: {
+            \(dqstring\(dq: \(dq3.14\(dq
+          },
+          \(dqjsonFile\(dq: \(dq<file>\(dq
+        }
+      ],
+      \(dqprojects\(dq: [
+        {
+          \(dqname\(dq: \(dqMyProject\(dq,
+          \(dqdirectoryIndexes\(dq: [ 0, 1 ],
+          \(dqtargetIndexes\(dq: [ 0, 1 ],
+          \(dqabstractTargetIndexes\(dq: [ 0, 1 ],
+        }
+      ],
+      \(dqtargets\(dq: [
+        {
+          \(dqname\(dq: \(dqMyExecutable\(dq,
+          \(dqdirectoryIndex\(dq: 0,
+          \(dqprojectIndex\(dq: 0,
+          \(dqjsonFile\(dq: \(dq<file>\(dq
+        },
+        {
+          \(dqname\(dq: \(dqMyLibrary\(dq,
+          \(dqdirectoryIndex\(dq: 1,
+          \(dqprojectIndex\(dq: 0,
+          \(dqjsonFile\(dq: \(dq<file>\(dq
+        }
+      ]
+      \(dqabstractTargets\(dq: [
+        {
+          \(dqname\(dq: \(dqMyImportedExecutable\(dq,
+          \(dqdirectoryIndex\(dq: 1,
+          \(dqprojectIndex\(dq: 0,
+          \(dqjsonFile\(dq: \(dq<file>\(dq
+        },
+        {
+          \(dqname\(dq: \(dqMyPureInterfaceLibrary\(dq,
+          \(dqdirectoryIndex\(dq: 0,
+          \(dqprojectIndex\(dq: 0,
+          \(dqjsonFile\(dq: \(dq<file>\(dq
+        }
+      ]
+    }
+  ]
+}
+.EE
+.UNINDENT
+.UNINDENT
+.sp
+The members specific to \fBcodemodel\fP objects are:
+.INDENT 0.0
+.TP
+.B \fBpaths\fP
+A JSON object containing members:
+.INDENT 7.0
+.TP
+.B \fBsource\fP
+A string specifying the absolute path to the top\-level source directory,
+represented with forward slashes.
+.TP
+.B \fBbuild\fP
+A string specifying the absolute path to the top\-level build directory,
+represented with forward slashes.
+.UNINDENT
+.TP
+.B \fBconfigurations\fP
+A JSON array of entries corresponding to available build configurations.
+On single\-configuration generators there is one entry for the value
+of the \fBCMAKE_BUILD_TYPE\fP \%<#\:variable:CMAKE_BUILD_TYPE> variable.  For multi\-configuration
+generators there is an entry for each configuration listed in the
+\fBCMAKE_CONFIGURATION_TYPES\fP \%<#\:variable:CMAKE_CONFIGURATION_TYPES> variable.
+Each entry is a JSON object containing members:
+.INDENT 7.0
+.TP
+.B \fBname\fP
+A string specifying the name of the configuration, e.g. \fBDebug\fP\&.
+.TP
+.B \fBdirectories\fP
+A JSON array of entries each corresponding to a build system directory
+whose source directory contains a \fBCMakeLists.txt\fP file.  The first
+entry corresponds to the top\-level directory.  Each entry is a
+JSON object containing members:
+.INDENT 7.0
+.TP
+.B \fBsource\fP
+A string specifying the path to the source directory, represented
+with forward slashes.  If the directory is inside the top\-level
+source directory then the path is specified relative to that
+directory (with \fB\&.\fP for the top\-level source directory itself).
+Otherwise the path is absolute.
+.TP
+.B \fBbuild\fP
+A string specifying the path to the build directory, represented
+with forward slashes.  If the directory is inside the top\-level
+build directory then the path is specified relative to that
+directory (with \fB\&.\fP for the top\-level build directory itself).
+Otherwise the path is absolute.
+.TP
+.B \fBparentIndex\fP
+Optional member that is present when the directory is not top\-level.
+The value is an unsigned integer 0\-based index of another entry in
+the main \fBdirectories\fP array that corresponds to the parent
+directory that added this directory as a subdirectory.
+.TP
+.B \fBchildIndexes\fP
+Optional member that is present when the directory has subdirectories.
+The value is a JSON array of entries corresponding to child directories
+created by the \fBadd_subdirectory()\fP \%<#\:command:add_subdirectory> or \fBsubdirs()\fP \%<#\:command:subdirs>
+command.  Each entry is an unsigned integer 0\-based index of another
+entry in the main \fBdirectories\fP array.
+.TP
+.B \fBprojectIndex\fP
+An unsigned integer 0\-based index into the main \fBprojects\fP array
+indicating the build system project to which the this directory belongs.
+.TP
+.B \fBtargetIndexes\fP
+Optional member that is present when the directory itself has
+build system targets, excluding those belonging to subdirectories.
+The value is a JSON array of entries corresponding to the build system
+targets.  Each entry is an unsigned integer 0\-based index into the main
+\fBtargets\fP array.
+.TP
+.B \fBabstractTargetIndexes\fP
+Added in codemodel version 2.9.
+
+.sp
+Optional member that is present when the directory itself has abstract
+targets, excluding those belonging to subdirectories.
+The value is a JSON array of entries corresponding to the abstract
+targets.  Each entry is an unsigned integer 0\-based index into the main
+\fBabstractTargets\fP array.
+.TP
+.B \fBminimumCMakeVersion\fP
+Optional member present when a minimum required version of CMake is
+known for the directory.  This is the \fB<min>\fP version given to the
+most local call to the \fBcmake_minimum_required(VERSION)\fP \%<#\:command:cmake_minimum_required>
+command in the directory itself or one of its ancestors.
+The value is a JSON object with one member:
+.INDENT 7.0
+.TP
+.B \fBstring\fP
+A string specifying the minimum required version in the format:
+.INDENT 7.0
+.INDENT 3.5
+.sp
+.EX
+<major>.<minor>[.<patch>[.<tweak>]][<suffix>]
+.EE
+.UNINDENT
+.UNINDENT
+.sp
+Each component is an unsigned integer and the suffix may be an
+arbitrary string.
+.UNINDENT
+.TP
+.B \fBhasInstallRule\fP
+Optional member that is present with boolean value \fBtrue\fP when
+the directory or one of its subdirectories contains any
+\fBinstall()\fP \%<#\:command:install> rules, i.e. whether a \fBmake install\fP
+or equivalent rule is available.
+.TP
+.B \fBjsonFile\fP
+Added in codemodel version 2.3.
+
+.sp
+A JSON string specifying a path relative to the codemodel file
+to another JSON file containing a
+\(dqcodemodel\(dq version 2 \(dqdirectory\(dq object\&.
+.UNINDENT
+.TP
+.B \fBprojects\fP
+A JSON array of entries corresponding to the top\-level project
+and sub\-projects defined in the build system.  Each (sub\-)project
+corresponds to a source directory whose \fBCMakeLists.txt\fP file
+calls the \fBproject()\fP \%<#\:command:project> command with a project name different
+from its parent directory.  The first entry corresponds to the
+top\-level project.
+.sp
+Each entry is a JSON object containing members:
+.INDENT 7.0
+.TP
+.B \fBname\fP
+A string specifying the name given to the \fBproject()\fP \%<#\:command:project> command.
+.TP
+.B \fBparentIndex\fP
+Optional member that is present when the project is not top\-level.
+The value is an unsigned integer 0\-based index of another entry in
+the main \fBprojects\fP array that corresponds to the parent project
+that added this project as a sub\-project.
+.TP
+.B \fBchildIndexes\fP
+Optional member that is present when the project has sub\-projects.
+The value is a JSON array of entries corresponding to the sub\-projects.
+Each entry is an unsigned integer 0\-based index of another
+entry in the main \fBprojects\fP array.
+.TP
+.B \fBdirectoryIndexes\fP
+A JSON array of entries corresponding to build system directories
+that are part of the project.  The first entry corresponds to the
+top\-level directory of the project.  Each entry is an unsigned
+integer 0\-based index into the main \fBdirectories\fP array.
+.TP
+.B \fBtargetIndexes\fP
+Optional member that is present when the project itself has
+build system targets, excluding those belonging to sub\-projects.
+The value is a JSON array of entries corresponding to the build system
+targets.  Each entry is an unsigned integer 0\-based index into the main
+\fBtargets\fP array.
+.TP
+.B \fBabstractTargetIndexes\fP
+Added in codemodel version 2.9.
+
+.sp
+Optional member that is present when the project itself has
+abstract targets, excluding those belonging to sub\-projects.
+The value is a JSON array of entries corresponding to the abstract
+targets.  Each entry is an unsigned integer 0\-based index into the main
+\fBabstractTargets\fP array.
+.UNINDENT
+.TP
+.B \fBtargets\fP
+A JSON array of entries corresponding to the build system targets.
+Such targets are created by calls to \fBadd_executable()\fP \%<#\:command:add_executable>,
+\fBadd_library()\fP \%<#\:command:add_library>, and \fBadd_custom_target()\fP \%<#\:command:add_custom_target>, excluding
+imported targets and interface libraries that do not generate any
+build rules.  Each entry is a JSON object containing members:
+.INDENT 7.0
+.TP
+.B \fBname\fP
+A string specifying the target name.
+.TP
+.B \fBid\fP
+A string uniquely identifying the target.  This matches the \fBid\fP
+field in the file referenced by \fBjsonFile\fP\&.
+.TP
+.B \fBdirectoryIndex\fP
+An unsigned integer 0\-based index into the main \fBdirectories\fP array
+indicating the build system directory in which the target is defined.
+.TP
+.B \fBprojectIndex\fP
+An unsigned integer 0\-based index into the main \fBprojects\fP array
+indicating the build system project in which the target is defined.
+.TP
+.B \fBjsonFile\fP
+A JSON string specifying a path relative to the codemodel file
+to another JSON file containing a
+\(dqcodemodel\(dq version 2 \(dqtarget\(dq object\&.
+.UNINDENT
+.TP
+.B \fBabstractTargets\fP
+Added in codemodel version 2.9.
+
+.sp
+A JSON array of entries corresponding to targets that are not present
+in the build system.  These are imported targets or interface libraries
+created by calls to \fBadd_executable()\fP \%<#\:command:add_executable> or \fBadd_library()\fP \%<#\:command:add_library>\&.
+In the case of interface libraries, only those that are not part of the
+build system are included in this array.  Interface libraries that do
+participate in the build system will be included in the \fBtargets\fP
+array instead.
+.sp
+Each entry is a JSON object containing members:
+.INDENT 7.0
+.TP
+.B \fBname\fP
+A string specifying the target name.
+.TP
+.B \fBid\fP
+A string uniquely identifying the target.  This matches the \fBid\fP
+field in the file referenced by \fBjsonFile\fP\&.
+.TP
+.B \fBdirectoryIndex\fP
+An unsigned integer 0\-based index into the main \fBdirectories\fP array
+indicating the build system directory in which the target is defined.
+.TP
+.B \fBprojectIndex\fP
+An unsigned integer 0\-based index into the main \fBprojects\fP array
+indicating the build system project in which the target is defined.
+.TP
+.B \fBjsonFile\fP
+A JSON string specifying a path relative to the codemodel file
+to another JSON file containing a
+\(dqcodemodel\(dq version 2 \(dqtarget\(dq object\&.
+.UNINDENT
+.UNINDENT
+.UNINDENT
+.SS \(dqcodemodel\(dq version 2 \(dqdirectory\(dq object
+.sp
+Added in version 4.1: The \fBdirectory\fP object reply is described in machine\-readable form by
+\fBthis JSON schema\fP\&.
+
+.sp
+A codemodel \(dqdirectory\(dq object is referenced by a \(dqcodemodel\(dq version 2
+object\(aqs \fBdirectories\fP array.  Each \(dqdirectory\(dq object is a JSON object
+with members:
+.INDENT 0.0
+.TP
+.B \fBcodemodelVersion\fP
+Added in codemodel version 2.9.
+
+.sp
+This specifies the codemodel version this file is part of.  It will match
+the \fBversion\fP field of the codemodel object kind that references this file.
+It is a JSON object with the following members:
+.INDENT 7.0
+.TP
+.B \fBmajor\fP
+The codemodel major version.
+.TP
+.B \fBminor\fP
+The codemodel minor version.
+.UNINDENT
+.TP
+.B \fBpaths\fP
+A JSON object containing members:
+.INDENT 7.0
+.TP
+.B \fBsource\fP
+A string specifying the path to the source directory, represented
+with forward slashes.  If the directory is inside the top\-level
+source directory then the path is specified relative to that
+directory (with \fB\&.\fP for the top\-level source directory itself).
+Otherwise the path is absolute.
+.TP
+.B \fBbuild\fP
+A string specifying the path to the build directory, represented
+with forward slashes.  If the directory is inside the top\-level
+build directory then the path is specified relative to that
+directory (with \fB\&.\fP for the top\-level build directory itself).
+Otherwise the path is absolute.
+.UNINDENT
+.TP
+.B \fBinstallers\fP
+A JSON array of entries corresponding to \fBinstall()\fP \%<#\:command:install> rules.
+Each entry is a JSON object containing members:
+.INDENT 7.0
+.TP
+.B \fBcomponent\fP
+A string specifying the component selected by the corresponding
+\fBinstall()\fP \%<#\:command:install> command invocation.
+.TP
+.B \fBdestination\fP
+Optional member that is present for specific \fBtype\fP values below.
+The value is a string specifying the install destination path.
+The path may be absolute or relative to the install prefix.
+.TP
+.B \fBpaths\fP
+Optional member that is present for specific \fBtype\fP values below.
+The value is a JSON array of entries corresponding to the paths
+(files or directories) to be installed.  Each entry is one of:
+.INDENT 7.0
+.IP \(bu 2
+A string specifying the path from which a file or directory
+is to be installed.  The portion of the path not preceded by
+a \fB/\fP also specifies the path (name) to which the file
+or directory is to be installed under the destination.
+.IP \(bu 2
+A JSON object with members:
+.INDENT 2.0
+.TP
+.B \fBfrom\fP
+A string specifying the path from which a file or directory
+is to be installed.
+.TP
+.B \fBto\fP
+A string specifying the path to which the file or directory
+is to be installed under the destination.
+.UNINDENT
+.UNINDENT
+.sp
+In both cases the paths are represented with forward slashes.  If
+the \(dqfrom\(dq path is inside the top\-level directory documented by the
+corresponding \fBtype\fP value, then the path is specified relative
+to that directory.  Otherwise the path is absolute.
+.TP
+.B \fBtype\fP
+A string specifying the type of installation rule.  The value is one
+of the following, with some variants providing additional members:
+.INDENT 7.0
+.TP
+.B \fBfile\fP
+An \fBinstall(FILES)\fP \%<#\:files> or \fBinstall(PROGRAMS)\fP \%<#\:programs> call.
+The \fBdestination\fP and \fBpaths\fP members are populated, with paths
+under the top\-level \fIsource\fP directory expressed relative to it.
+The \fBisOptional\fP member may exist.
+This type has no additional members.
+.TP
+.B \fBdirectory\fP
+An \fBinstall(DIRECTORY)\fP \%<#\:directory> call.
+The \fBdestination\fP and \fBpaths\fP members are populated, with paths
+under the top\-level \fIsource\fP directory expressed relative to it.
+The \fBisOptional\fP member may exist.
+This type has no additional members.
+.TP
+.B \fBtarget\fP
+An \fBinstall(TARGETS)\fP \%<#\:targets> call.
+The \fBdestination\fP and \fBpaths\fP members are populated, with paths
+under the top\-level \fIbuild\fP directory expressed relative to it.
+The \fBisOptional\fP member may exist.
+This type has additional members \fBtargetId\fP, \fBtargetIndex\fP,
+\fBtargetIsImportLibrary\fP, and \fBtargetInstallNamelink\fP\&.
+.TP
+.B \fBexport\fP
+An \fBinstall(EXPORT)\fP \%<#\:export> call.
+The \fBdestination\fP and \fBpaths\fP members are populated, with paths
+under the top\-level \fIbuild\fP directory expressed relative to it.
+The \fBpaths\fP entries refer to files generated automatically by
+CMake for installation, and their actual values are considered
+private implementation details.
+This type has additional members \fBexportName\fP and \fBexportTargets\fP\&.
+.TP
+.B \fBscript\fP
+An \fBinstall(SCRIPT)\fP \%<#\:script> call.
+This type has additional member \fBscriptFile\fP\&.
+.TP
+.B \fBcode\fP
+An \fBinstall(CODE)\fP \%<#\:code> call.
+This type has no additional members.
+.TP
+.B \fBimportedRuntimeArtifacts\fP
+An \fBinstall(IMPORTED_RUNTIME_ARTIFACTS)\fP \%<#\:imported-runtime-artifacts> call.
+The \fBdestination\fP member is populated. The \fBisOptional\fP member may
+exist. This type has no additional members.
+.TP
+.B \fBruntimeDependencySet\fP
+An \fBinstall(RUNTIME_DEPENDENCY_SET)\fP \%<#\:runtime-dependency-set> call or an
+\fBinstall(TARGETS)\fP \%<#\:targets> call with \fBRUNTIME_DEPENDENCIES\fP\&. The
+\fBdestination\fP member is populated. This type has additional members
+\fBruntimeDependencySetName\fP and \fBruntimeDependencySetType\fP\&.
+.TP
+.B \fBfileSet\fP
+Added in codemodel version 2.4.
+
+.sp
+An \fBinstall(TARGETS)\fP \%<#\:targets> call with \fBFILE_SET\fP\&.
+The \fBdestination\fP and \fBpaths\fP members are populated.
+The \fBisOptional\fP member may exist.
+This type has additional members \fBfileSetName\fP, \fBfileSetType\fP,
+\fBfileSetDirectories\fP, and \fBfileSetTarget\fP\&.
+.TP
+.B \fBcxxModuleBmi\fP
+Added in codemodel version 2.5.
+
+.sp
+An \fBinstall(TARGETS)\fP \%<#\:targets> call with \fBCXX_MODULES_BMI\fP\&.
+The \fBdestination\fP member is populated and the \fBisOptional\fP member
+may exist.  This type has an additional \fBcxxModuleBmiTarget\fP member.
+.UNINDENT
+.TP
+.B \fBisExcludeFromAll\fP
+Optional member that is present with boolean value \fBtrue\fP when
+\fBinstall()\fP \%<#\:command:install> is called with the \fBEXCLUDE_FROM_ALL\fP option.
+.TP
+.B \fBisForAllComponents\fP
+Optional member that is present with boolean value \fBtrue\fP when
+\fBinstall(SCRIPT|CODE)\fP \%<#\:command:install> is called with the
+\fBALL_COMPONENTS\fP option.
+.TP
+.B \fBisOptional\fP
+Optional member that is present with boolean value \fBtrue\fP when
+\fBinstall()\fP \%<#\:command:install> is called with the \fBOPTIONAL\fP option.
+This is allowed when \fBtype\fP is \fBfile\fP, \fBdirectory\fP, or \fBtarget\fP\&.
+.TP
+.B \fBtargetId\fP
+Optional member that is present when \fBtype\fP is \fBtarget\fP\&.
+The value is a string uniquely identifying the target to be installed.
+This matches the \fBid\fP member of the target in the main
+\(dqcodemodel\(dq object\(aqs \fBtargets\fP array.
+.TP
+.B \fBtargetIndex\fP
+Optional member that is present when \fBtype\fP is \fBtarget\fP\&.
+The value is an unsigned integer 0\-based index into the main \(dqcodemodel\(dq
+object\(aqs \fBtargets\fP array for the target to be installed.
+.TP
+.B \fBtargetIsImportLibrary\fP
+Optional member that is present when \fBtype\fP is \fBtarget\fP and
+the installer is for a Windows DLL import library file or for an
+AIX linker import file.  If present, it has boolean value \fBtrue\fP\&.
+.TP
+.B \fBtargetInstallNamelink\fP
+Optional member that is present when \fBtype\fP is \fBtarget\fP and
+the installer corresponds to a target that may use symbolic links
+to implement the \fBVERSION\fP \%<#\:prop_tgt:VERSION> and \fBSOVERSION\fP \%<#\:prop_tgt:SOVERSION>
+target properties.
+The value is a string indicating how the installer is supposed to
+handle the symlinks: \fBskip\fP means the installer should skip the
+symlinks and install only the real file, and \fBonly\fP means the
+installer should install only the symlinks and not the real file.
+In all cases the \fBpaths\fP member lists what it actually installs.
+.TP
+.B \fBexportName\fP
+Optional member that is present when \fBtype\fP is \fBexport\fP\&.
+The value is a string specifying the name of the export.
+.TP
+.B \fBexportTargets\fP
+Optional member that is present when \fBtype\fP is \fBexport\fP\&.
+The value is a JSON array of entries corresponding to the targets
+included in the export.  Each entry is a JSON object with members:
+.INDENT 7.0
+.TP
+.B \fBid\fP
+A string uniquely identifying the target.  This matches
+the \fBid\fP member of the target in the main \(dqcodemodel\(dq
+object\(aqs \fBtargets\fP array.
+.TP
+.B \fBindex\fP
+An unsigned integer 0\-based index into the main \(dqcodemodel\(dq
+object\(aqs \fBtargets\fP array for the target.
+.UNINDENT
+.TP
+.B \fBruntimeDependencySetName\fP
+Optional member that is present when \fBtype\fP is \fBruntimeDependencySet\fP
+and the installer was created by an
+\fBinstall(RUNTIME_DEPENDENCY_SET)\fP \%<#\:runtime-dependency-set> call. The value is a string
+specifying the name of the runtime dependency set that was installed.
+.TP
+.B \fBruntimeDependencySetType\fP
+Optional member that is present when \fBtype\fP is \fBruntimeDependencySet\fP\&.
+The value is a string with one of the following values:
+.INDENT 7.0
+.TP
+.B \fBlibrary\fP
+Indicates that this installer installs dependencies that are not macOS
+frameworks.
+.TP
+.B \fBframework\fP
+Indicates that this installer installs dependencies that are macOS
+frameworks.
+.UNINDENT
+.TP
+.B \fBfileSetName\fP
+Added in codemodel version 2.4.
+
+.sp
+Optional member that is present when \fBtype\fP is \fBfileSet\fP\&. The value is
+a string with the name of the file set.
+.TP
+.B \fBfileSetType\fP
+Added in codemodel version 2.4.
+
+.sp
+Optional member that is present when \fBtype\fP is \fBfileSet\fP\&. The value is
+a string with the type of the file set.
+.sp
+Changed in codemodel version 2.11: This field additionally accounts for \fBSOURCES\fP file sets.
+
+.TP
+.B \fBfileSetDirectories\fP
+Added in codemodel version 2.4.
+
+.sp
+Optional member that is present when \fBtype\fP is \fBfileSet\fP\&. The value
+is a list of strings with the file set\(aqs base directories (determined by
+genex\-evaluation of \fBHEADER_DIRS\fP \%<#\:prop_tgt:HEADER_DIRS> or
+\fBHEADER_DIRS_<NAME>\fP \%<#\:prop_tgt:HEADER_DIRS_<NAME>>).
+.TP
+.B \fBfileSetTarget\fP
+Added in codemodel version 2.4.
+
+.sp
+Optional member that is present when \fBtype\fP is \fBfileSet\fP\&. The value
+is a JSON object with members:
+.INDENT 7.0
+.TP
+.B \fBid\fP
+A string uniquely identifying the target.  This matches
+the \fBid\fP member of the target in the main \(dqcodemodel\(dq
+object\(aqs \fBtargets\fP array.
+.TP
+.B \fBindex\fP
+An unsigned integer 0\-based index into the main \(dqcodemodel\(dq
+object\(aqs \fBtargets\fP array for the target.
+.UNINDENT
+.TP
+.B \fBcxxModuleBmiTarget\fP
+Added in codemodel version 2.5.
+
+.sp
+Optional member that is present when \fBtype\fP is \fBcxxModuleBmi\fP\&.
+The value is a JSON object with members:
+.INDENT 7.0
+.TP
+.B \fBid\fP
+A string uniquely identifying the target.  This matches
+the \fBid\fP member of the target in the main \(dqcodemodel\(dq
+object\(aqs \fBtargets\fP array.
+.TP
+.B \fBindex\fP
+An unsigned integer 0\-based index into the main \(dqcodemodel\(dq
+object\(aqs \fBtargets\fP array for the target.
+.UNINDENT
+.TP
+.B \fBscriptFile\fP
+Optional member that is present when \fBtype\fP is \fBscript\fP\&.
+The value is a string specifying the path to the script file on disk,
+represented with forward slashes.  If the file is inside the top\-level
+source directory then the path is specified relative to that directory.
+Otherwise the path is absolute.
+.TP
+.B \fBbacktrace\fP
+Optional member that is present when a CMake language backtrace to
+the \fBinstall()\fP \%<#\:command:install> or other command invocation that added this
+installer is available.  The value is an unsigned integer 0\-based
+index into the \fBbacktraceGraph\fP member\(aqs \fBnodes\fP array.
+.UNINDENT
+.TP
+.B \fBbacktraceGraph\fP
+A \(dqcodemodel\(dq version 2 \(dqbacktrace graph\(dq whose nodes are referenced
+from \fBbacktrace\fP members elsewhere in this \(dqdirectory\(dq object.
+.UNINDENT
+.SS \(dqcodemodel\(dq version 2 \(dqtarget\(dq object
+.sp
+Added in version 4.1: The \fBtarget\fP object reply is described in machine\-readable form by
+\fBthis JSON schema\fP\&.
+
+.sp
+A codemodel \(dqtarget\(dq object is referenced by a \(dqcodemodel\(dq version 2
+object\(aqs \fBtargets\fP array.  Each \(dqtarget\(dq object is a JSON object
+with members:
+.INDENT 0.0
+.TP
+.B \fBcodemodelVersion\fP
+Added in codemodel version 2.9.
+
+.sp
+This specifies the codemodel version this file is part of.  It will match
+the \fBversion\fP field of the codemodel object kind that references this file.
+It is a JSON object with the following members:
+.INDENT 7.0
+.TP
+.B \fBmajor\fP
+The codemodel major version.
+.TP
+.B \fBminor\fP
+The codemodel minor version.
+.UNINDENT
+.TP
+.B \fBname\fP
+A string specifying the logical name of the target.
+.TP
+.B \fBid\fP
+A string uniquely identifying the target.  The format is unspecified
+and should not be interpreted by clients.
+.TP
+.B \fBtype\fP
+A string specifying the type of the target.  The value is one of
+\fBEXECUTABLE\fP, \fBSTATIC_LIBRARY\fP, \fBSHARED_LIBRARY\fP,
+\fBMODULE_LIBRARY\fP, \fBOBJECT_LIBRARY\fP, \fBINTERFACE_LIBRARY\fP,
+or \fBUTILITY\fP\&.
+.sp
+Changed in codemodel version 2.9: \fBUNKNOWN_LIBRARY\fP is now also a possible value.  It corresponds to a
+library created using \fBadd_library(IMPORTED)\fP \%<#\:imported> with the \fBUNKNOWN\fP
+library type.
+
+.TP
+.B \fBimported\fP
+Added in codemodel version 2.9.
+
+.sp
+Optional member that is present with boolean value \fBtrue\fP if the
+target is an imported target.
+.TP
+.B \fBlocal\fP
+Added in codemodel version 2.9.
+
+.sp
+Optional member that is present with boolean value \fBtrue\fP if the
+target is only defined with local scope rather than being a global target.
+Currently, only imported targets will potentially have this field.
+.TP
+.B \fBabstract\fP
+Added in codemodel version 2.9.
+
+.sp
+Optional member that is present with boolean value \fBtrue\fP if the
+target is an abstract target.  Abstract targets are not part of the build
+system, they only exist to describe dependencies or to provide usage
+requirements to targets that link to them.  Examples include imported targets
+and interface libraries that have no generated sources.  Abstract targets
+cannot be built, so they should not be presented to the user as a buildable
+target.
+.sp
+Abstract targets were not included in codemodel version 2.8 and earlier.
+.TP
+.B \fBsymbolic\fP
+Added in codemodel version 2.9.
+
+.sp
+Optional member that is present with boolean value \fBtrue\fP if the target
+is \fBSYMBOLIC\fP \%<#\:prop_tgt:SYMBOLIC>\&.  Symbolic targets are created by calls to
+\fBadd_library(INTERFACE SYMBOLIC)\fP \%<#\:interface-symbolic>,
+and are also abstract targets that are not part of the build system.
+.sp
+Symbolic targets were not included in codemodel version 2.8 and earlier.
+.TP
+.B \fBbacktrace\fP
+Optional member that is present when a CMake language backtrace to
+the command in the source code that created the target is available.
+The value is an unsigned integer 0\-based index into the
+\fBbacktraceGraph\fP member\(aqs \fBnodes\fP array.
+.TP
+.B \fBfolder\fP
+Optional member that is present when the \fBFOLDER\fP \%<#\:prop_tgt:FOLDER> target
+property is set.  The value is a JSON object with one member:
+.INDENT 7.0
+.TP
+.B \fBname\fP
+A string specifying the name of the target folder.
+.UNINDENT
+.TP
+.B \fBpaths\fP
+A JSON object containing members:
+.INDENT 7.0
+.TP
+.B \fBsource\fP
+A string specifying the path to the target\(aqs source directory,
+represented with forward slashes.  If the directory is inside the
+top\-level source directory then the path is specified relative to
+that directory (with \fB\&.\fP for the top\-level source directory itself).
+Otherwise the path is absolute.
+.TP
+.B \fBbuild\fP
+A string specifying the path to the target\(aqs build directory,
+represented with forward slashes.  If the directory is inside the
+top\-level build directory then the path is specified relative to
+that directory (with \fB\&.\fP for the top\-level build directory itself).
+Otherwise the path is absolute.
+.UNINDENT
+.TP
+.B \fBnameOnDisk\fP
+Optional member that is present for executable and library targets
+that are linked or archived into a single primary artifact.
+The value is a string specifying the file name of that artifact on disk.
+.TP
+.B \fBartifacts\fP
+Optional member that is present for executable and library targets
+that produce artifacts on disk meant for consumption by dependents.
+The value is a JSON array of entries corresponding to the artifacts.
+Each entry is a JSON object containing one member:
+.INDENT 7.0
+.TP
+.B \fBpath\fP
+A string specifying the path to the file on disk, represented with
+forward slashes.  If the file is inside the top\-level build directory
+then the path is specified relative to that directory.
+Otherwise the path is absolute.
+.UNINDENT
+.TP
+.B \fBisGeneratorProvided\fP
+Optional member that is present with boolean value \fBtrue\fP if the
+target is provided by CMake\(aqs build system generator rather than by
+a command in the source code.
+.TP
+.B \fBinstall\fP
+Optional member that is present when the target has an \fBinstall()\fP \%<#\:command:install>
+rule.  The value is a JSON object with members:
+.INDENT 7.0
+.TP
+.B \fBprefix\fP
+A JSON object specifying the installation prefix.  It has one member:
+.INDENT 7.0
+.TP
+.B \fBpath\fP
+A string specifying the value of \fBCMAKE_INSTALL_PREFIX\fP \%<#\:variable:CMAKE_INSTALL_PREFIX>\&.
+.UNINDENT
+.TP
+.B \fBdestinations\fP
+A JSON array of entries specifying an install destination path.
+Each entry is a JSON object with members:
+.INDENT 7.0
+.TP
+.B \fBpath\fP
+A string specifying the install destination path.  The path may
+be absolute or relative to the install prefix.
+.TP
+.B \fBbacktrace\fP
+Optional member that is present when a CMake language backtrace to
+the \fBinstall()\fP \%<#\:command:install> command invocation that specified this
+destination is available.  The value is an unsigned integer 0\-based
+index into the \fBbacktraceGraph\fP member\(aqs \fBnodes\fP array.
+.UNINDENT
+.UNINDENT
+.TP
+.B \fBlaunchers\fP
+Added in codemodel version 2.7.
+
+.sp
+Optional member that is present on executable targets that have
+at least one launcher specified by the project.  The value is a
+JSON array of entries corresponding to the specified launchers.
+Each entry is a JSON object with members:
+.INDENT 7.0
+.TP
+.B \fBcommand\fP
+A string specifying the path to the launcher on disk, represented
+with forward slashes. If the file is inside the top\-level source
+directory then the path is specified relative to that directory.
+.TP
+.B \fBarguments\fP
+Optional member that is present when the launcher command has
+arguments preceding the executable to be launched.  The value
+is a JSON array of strings representing the arguments.
+.TP
+.B \fBtype\fP
+A string specifying the type of launcher.  The value is one of
+the following:
+.INDENT 7.0
+.TP
+.B \fBemulator\fP
+An emulator for the target platform when cross\-compiling.
+See the \fBCROSSCOMPILING_EMULATOR\fP \%<#\:prop_tgt:CROSSCOMPILING_EMULATOR> target property.
+.TP
+.B \fBtest\fP
+A start program for the execution of tests.
+See the \fBTEST_LAUNCHER\fP \%<#\:prop_tgt:TEST_LAUNCHER> target property.
+.UNINDENT
+.UNINDENT
+.TP
+.B \fBlink\fP
+Optional member that is present for non\-imported executables and shared
+library targets that link into a runtime binary.  The value is a JSON object
+with members describing the link step:
+.INDENT 7.0
+.TP
+.B \fBlanguage\fP
+A string specifying the language (e.g. \fBC\fP, \fBCXX\fP, \fBFortran\fP)
+of the toolchain is used to invoke the linker.
+.TP
+.B \fBcommandFragments\fP
+Optional member that is present when fragments of the link command
+line invocation are available.  The value is a JSON array of entries
+specifying ordered fragments.  Each entry is a JSON object with members:
+.INDENT 7.0
+.TP
+.B \fBfragment\fP
+A string specifying a fragment of the link command line invocation.
+The value is encoded in the build system\(aqs native shell format.
+.TP
+.B \fBrole\fP
+A string specifying the role of the fragment\(aqs content:
+.INDENT 7.0
+.IP \(bu 2
+\fBflags\fP: link flags.
+.IP \(bu 2
+\fBlibraries\fP: link library file paths or flags.
+.IP \(bu 2
+\fBlibraryPath\fP: library search path flags.
+.IP \(bu 2
+\fBframeworkPath\fP: macOS framework search path flags.
+.UNINDENT
+.TP
+.B \fBbacktrace\fP
+Optional member that is present when a CMake language backtrace to
+the \fBtarget_link_libraries()\fP \%<#\:command:target_link_libraries>, \fBtarget_link_options()\fP \%<#\:command:target_link_options>,
+or other command invocation that added this link fragment is available.
+The value is an unsigned integer 0\-based index into the \fBbacktraceGraph\fP
+member\(aqs \fBnodes\fP array.
+.UNINDENT
+.TP
+.B \fBlto\fP
+Optional member that is present with boolean value \fBtrue\fP
+when link\-time optimization (a.k.a. interprocedural optimization
+or link\-time code generation) is enabled.
+.TP
+.B \fBsysroot\fP
+Optional member that is present when the \fBCMAKE_SYSROOT_LINK\fP \%<#\:variable:CMAKE_SYSROOT_LINK>
+or \fBCMAKE_SYSROOT\fP \%<#\:variable:CMAKE_SYSROOT> variable is defined.  The value is a
+JSON object with one member:
+.INDENT 7.0
+.TP
+.B \fBpath\fP
+A string specifying the absolute path to the sysroot, represented
+with forward slashes.
+.UNINDENT
+.UNINDENT
+.TP
+.B \fBarchive\fP
+Optional member that is present for non\-imported static library targets.
+The value is a JSON object with members describing the archive step:
+.INDENT 7.0
+.TP
+.B \fBcommandFragments\fP
+Optional member that is present when fragments of the archiver command
+line invocation are available.  The value is a JSON array of entries
+specifying the fragments.  Each entry is a JSON object with members:
+.INDENT 7.0
+.TP
+.B \fBfragment\fP
+A string specifying a fragment of the archiver command line invocation.
+The value is encoded in the build system\(aqs native shell format.
+.TP
+.B \fBrole\fP
+A string specifying the role of the fragment\(aqs content:
+.INDENT 7.0
+.IP \(bu 2
+\fBflags\fP: archiver flags.
+.UNINDENT
+.UNINDENT
+.TP
+.B \fBlto\fP
+Optional member that is present with boolean value \fBtrue\fP
+when link\-time optimization (a.k.a. interprocedural optimization
+or link\-time code generation) is enabled.
+.UNINDENT
+.TP
+.B \fBdebugger\fP
+Added in codemodel version 2.8.
+
+.sp
+Optional member that is present when the target has one of the
+following fields set.
+The value is a JSON object of entries corresponding to
+debugger specific values set.
+.INDENT 7.0
+.TP
+.B \fBworkingDirectory\fP
+Optional member that is present when the
+\fBDEBUGGER_WORKING_DIRECTORY\fP \%<#\:prop_tgt:DEBUGGER_WORKING_DIRECTORY> target property is set.
+The member will also be present in Visual Studio Generators \%<#\:visual-studio-generators>
+when \fBVS_DEBUGGER_WORKING_DIRECTORY\fP \%<#\:prop_tgt:VS_DEBUGGER_WORKING_DIRECTORY> is set.
+.UNINDENT
+.TP
+.B \fBdependencies\fP
+Optional member that is present when the target depends on other targets.
+It is only present if the target is part of the build system.
+Imported targets are not part of the build system.  Interface libraries
+are only part of the build system if they have sources or file sets.
+.sp
+The value is a JSON array of entries corresponding to the build dependencies.
+The array includes not just direct dependencies, but also transitive
+dependencies.  All listed targets will build before this one.
+.sp
+The list of dependencies reflects the \fIbuild graph\fP dependencies, not
+necessarily the link dependencies.  If there are cycles in the link
+dependencies of static libraries, not all link dependencies will be
+reflected in this list of build graph dependencies.
+.sp
+Each entry is a JSON object with members:
+.INDENT 7.0
+.TP
+.B \fBid\fP
+A string uniquely identifying the target on which this target depends.
+This matches the main \fBid\fP member of the other target.
+.TP
+.B \fBbacktrace\fP
+Optional member that is present when a CMake language backtrace to
+the \fBadd_dependencies()\fP \%<#\:command:add_dependencies>, \fBtarget_link_libraries()\fP \%<#\:command:target_link_libraries>,
+or other command invocation that created this dependency is
+available.  The value is an unsigned integer 0\-based index into
+the \fBbacktraceGraph\fP member\(aqs \fBnodes\fP array.
+.UNINDENT
+.TP
+.B \fBlinkLibraries\fP
+Added in codemodel version 2.9.
+
+.sp
+Optional member that may be present when the target links directly to one or
+more other targets or libraries.  It contains items that are used when
+linking this target.  These come from the target\(aqs
+\fBLINK_LIBRARIES\fP \%<#\:prop_tgt:LINK_LIBRARIES> property (evaluated non\-transitively), or the
+\fBINTERFACE_LINK_LIBRARIES_DIRECT\fP \%<#\:prop_tgt:INTERFACE_LINK_LIBRARIES_DIRECT> property of another target it
+links to directly or transitively.
+.sp
+Items that are only applied as usage requirements (such as being wrapped in a
+\fB$<COMPILE_ONLY:...>\fP \%<#\:genex:COMPILE_ONLY> expression) will not be present in this member.
+.sp
+The value is a JSON array of entries.  Each entry is a JSON object with
+members:
+.INDENT 7.0
+.TP
+.B \fBid\fP
+Optional member that is present when the library to be linked is a target.
+It uniquely identifies the target on which this one has a direct link
+relationship.  This matches the main \fBid\fP member of that other target.
+.sp
+The target this \fBid\fP identifies is not necessarily part of the build
+system.  It may be an imported target or an interface library with no
+sources or file sets.
+.sp
+Exactly one of \fBid\fP or \fBfragment\fP will always be present.
+.TP
+.B \fBfragment\fP
+Optional member that is present when the library to be linked is not a
+target.  It is a string containing the raw linker command line arguments
+that capture the relationship.  These will typically be linking to
+libraries or frameworks by name rather than as a target.
+.sp
+Exactly one of \fBid\fP or \fBfragment\fP will always be present.
+.TP
+.B \fBbacktrace\fP
+Optional member that is present when a CMake language backtrace to
+the command invocation that created this relationship is available.
+The value is an unsigned integer 0\-based index into the
+\fBbacktraceGraph\fP member\(aqs \fBnodes\fP array.
+.TP
+.B \fBfromDependency\fP
+Optional member that is only present when the relationship is the result of
+an \fBINTERFACE_LINK_LIBRARIES_DIRECT\fP \%<#\:prop_tgt:INTERFACE_LINK_LIBRARIES_DIRECT> target property on one of
+this target\(aqs directly or transitively linked libraries.  It is a JSON
+object with one member:
+.INDENT 7.0
+.TP
+.B \fBid\fP
+A string uniquely identifying the target whose
+\fBINTERFACE_LINK_LIBRARIES_DIRECT\fP \%<#\:prop_tgt:INTERFACE_LINK_LIBRARIES_DIRECT> property created the
+relationship.  The value matches the main \fBid\fP member of that target.
+.UNINDENT
+.UNINDENT
+.TP
+.B \fBinterfaceLinkLibraries\fP
+Added in codemodel version 2.9.
+
+.sp
+Optional member that may be present when the target has one or more interface
+link libraries.  It contains items that are used when linking consumers of
+this target.  These come from the target\(aqs
+\fBINTERFACE_LINK_LIBRARIES\fP \%<#\:prop_tgt:INTERFACE_LINK_LIBRARIES> property.
+.sp
+Items that are only applied as usage requirements (such as being wrapped in a
+\fB$<COMPILE_ONLY:...>\fP \%<#\:genex:COMPILE_ONLY> expression) will not be present in this member.
+.sp
+The value is a JSON array of entries.  Each entry is a JSON object with
+members:
+.INDENT 7.0
+.TP
+.B \fBid\fP
+Optional member that is present when the interface link library is for a
+target.  It uniquely identifies that target, with the value matching the
+main \fBid\fP member of that target.
+.sp
+The target this \fBid\fP identifies is not necessarily part of the build
+system.  It may be an imported target or an interface library with no
+sources or file sets.
+.sp
+Exactly one of \fBid\fP or \fBfragment\fP will always be present.
+.TP
+.B \fBfragment\fP
+Optional member that is present when the interface link library is not for
+a target.  It is a string containing the raw linker command line arguments
+to be applied to consumers of this target\(aqs interface link libraries.
+These will typically be linker arguments for linking to libraries or
+frameworks by name rather than as a target.
+.sp
+Exactly one of \fBid\fP or \fBfragment\fP will always be present.
+.TP
+.B \fBbacktrace\fP
+Optional member that is present when a CMake language backtrace to the
+command invocation that created this interface relationship is available.
+The value is an unsigned integer 0\-based index into the
+\fBbacktraceGraph\fP member\(aqs \fBnodes\fP array.
+.UNINDENT
+.TP
+.B \fBcompileDependencies\fP
+Added in codemodel version 2.9.
+
+.sp
+Optional member that may be present when the target links directly to one or
+more other targets that may provide usage requirements to this one.  They
+affect how this target\(aqs sources are compiled.  These relationships are
+defined by the target\(aqs \fBLINK_LIBRARIES\fP \%<#\:prop_tgt:LINK_LIBRARIES> property (evaluated
+non\-transitively) and the \fBINTERFACE_LINK_LIBRARIES_DIRECT\fP \%<#\:prop_tgt:INTERFACE_LINK_LIBRARIES_DIRECT>
+property of other targets it links to directly or transitively.
+.sp
+Relationships that only apply linking requirements (such as being wrapped
+in a \fB$<LINK_ONLY:...>\fP \%<#\:genex:LINK_ONLY> expression) will not be present in this
+member.
+.sp
+The value is a JSON array of entries.  Each entry is a JSON object with
+members:
+.INDENT 7.0
+.TP
+.B \fBid\fP
+A string uniquely identifying the target on which this target directly
+depends.  This matches the main \fBid\fP member of the other target.
+.sp
+The target this \fBid\fP identifies is not necessarily part of the build
+system.  It may be an imported target or an interface library with no
+sources or file sets.
+.TP
+.B \fBbacktrace\fP
+Optional member that is present when a CMake language backtrace to
+the command invocation that created this relationship is available.
+The value is an unsigned integer 0\-based index into the
+\fBbacktraceGraph\fP member\(aqs \fBnodes\fP array.
+.TP
+.B \fBfromDependency\fP
+Optional member that is only present when the relationship is the result of
+an \fBINTERFACE_LINK_LIBRARIES_DIRECT\fP \%<#\:prop_tgt:INTERFACE_LINK_LIBRARIES_DIRECT> target property on one of
+this target\(aqs directly or transitively linked libraries.  It is a JSON
+object with one member:
+.INDENT 7.0
+.TP
+.B \fBid\fP
+A string uniquely identifying the target whose
+\fBINTERFACE_LINK_LIBRARIES_DIRECT\fP \%<#\:prop_tgt:INTERFACE_LINK_LIBRARIES_DIRECT> property created the
+relationship.  The value matches the main \fBid\fP member of that target.
+.UNINDENT
+.UNINDENT
+.TP
+.B \fBinterfaceCompileDependencies\fP
+Added in codemodel version 2.9.
+
+.sp
+Optional member that may be present when the target has one or more interface
+linking relationships to other targets.  It contains items that affect how
+consumers\(aq sources are compiled.  These relationships are defined by the
+target\(aqs \fBINTERFACE_LINK_LIBRARIES\fP \%<#\:prop_tgt:INTERFACE_LINK_LIBRARIES> property.
+.sp
+Relationships that only apply linking requirements (such as being wrapped
+in a \fB$<LINK_ONLY:...>\fP \%<#\:genex:LINK_ONLY> expression) will not be present in this
+member.
+.sp
+The value is a JSON array of entries.  Each entry is a JSON object with
+members:
+.INDENT 7.0
+.TP
+.B \fBid\fP
+A string uniquely identifying the target on which this target specifies
+an interface relationship.  This matches the main \fBid\fP member of the
+other target.
+.sp
+The target this \fBid\fP identifies is not necessarily part of the build
+system.  It may be an imported target or an interface library with no
+sources or file sets.
+.TP
+.B \fBbacktrace\fP
+Optional member that is present when a CMake language backtrace to
+the command invocation that created this relationship is available.
+The value is an unsigned integer 0\-based index into the
+\fBbacktraceGraph\fP member\(aqs \fBnodes\fP array.
+.UNINDENT
+.TP
+.B \fBobjectDependencies\fP
+Added in codemodel version 2.9.
+
+.sp
+Optional member that is present when the target has one or more entries in
+its \fBSOURCES\fP \%<#\:prop_tgt:SOURCES> property where the entry is specified using
+\fB$<TARGET_OBJECTS:...>\fP \%<#\:genex:TARGET_OBJECTS>, and where no other generator expression is
+used within the \fB$<TARGET_OBJECTS:...>\fP \%<#\:genex:TARGET_OBJECTS> expression.
+.sp
+The value is a JSON array of entries.  Each entry is a JSON object with
+members:
+.INDENT 7.0
+.TP
+.B \fBid\fP
+A string uniquely identifying the target whose objects are referred to in
+the \fB$<TARGET_OBJECTS:...>\fP \%<#\:genex:TARGET_OBJECTS> expression.  This matches the main
+\fBid\fP member of that other target.
+.TP
+.B \fBbacktrace\fP
+Optional member that is present when a CMake language backtrace to
+the command invocation that created this dependency is available.
+The value is an unsigned integer 0\-based index into the
+\fBbacktraceGraph\fP member\(aqs \fBnodes\fP array.
+.UNINDENT
+.TP
+.B \fBorderDependencies\fP
+Added in codemodel version 2.9.
+
+.sp
+Optional member that is present when the target has one or more direct order
+dependencies on other targets.  Such dependencies may arise from calls to
+\fBadd_dependencies()\fP \%<#\:command:add_dependencies> or from internal CMake processing.
+Unlike the \fBdependencies\fP array, the \fBZERO_CHECK\fP target will not be
+included in \fBorderDependencies\fP (this is only relevant for
+\fBXcode\fP \%<#\:generator:Xcode> and Visual Studio \%<#\:visual-studio-generators>
+generators).
+.sp
+The value is a JSON array of entries.  Each entry is a JSON object with
+members:
+.INDENT 7.0
+.TP
+.B \fBid\fP
+A string uniquely identifying the target on which this target depends.
+This matches the main \fBid\fP member of the other target.
+.TP
+.B \fBbacktrace\fP
+Optional member that is present when a CMake language backtrace to
+the command invocation that created this dependency is available.
+The value is an unsigned integer 0\-based index into the
+\fBbacktraceGraph\fP member\(aqs \fBnodes\fP array.
+.UNINDENT
+.TP
+.B \fBfileSets\fP
+Added in codemodel version 2.5.
+
+.sp
+An optional member that is present when a target defines one or more
+File Sets \%<#\:file-sets>\&.  The value is a JSON array of entries corresponding to the
+target\(aqs file sets.  Each entry is a JSON object with members:
+.INDENT 7.0
+.TP
+.B \fBname\fP
+A string specifying the name of the file set.
+.TP
+.B \fBtype\fP
+A string specifying the type of the file set.  See the
+\fBcmake\-buildsystem(7)\fP \%<#\:manual:cmake-buildsystem(7)> manual for the list of supported file set
+types.
+.TP
+.B \fBvisibility\fP
+A string specifying the visibility of the file set; one of \fBPUBLIC\fP,
+\fBPRIVATE\fP, or \fBINTERFACE\fP\&.
+.TP
+.B \fBbaseDirectories\fP
+A JSON array of strings, each specifying a base directory containing
+sources in the file set.  If the directory is inside the top\-level source
+directory then the path is specified relative to that directory.
+Otherwise the path is absolute.
+.UNINDENT
+.TP
+.B \fBsources\fP
+A JSON array of entries corresponding to the target\(aqs source files.
+Each entry is a JSON object with members:
+.INDENT 7.0
+.TP
+.B \fBpath\fP
+A string specifying the path to the source file on disk, represented
+with forward slashes.  If the file is inside the top\-level source
+directory then the path is specified relative to that directory.
+Otherwise the path is absolute.
+.TP
+.B \fBcompileGroupIndex\fP
+Optional member that is present when the source is compiled.
+The value is an unsigned integer 0\-based index into the
+\fBcompileGroups\fP array.
+.TP
+.B \fBsourceGroupIndex\fP
+Optional member that is present when the source is part of a source
+group either via the \fBsource_group()\fP \%<#\:command:source_group> command or by default.
+The value is an unsigned integer 0\-based index into the
+\fBsourceGroups\fP array.
+.TP
+.B \fBisGenerated\fP
+Optional member that is present with boolean value \fBtrue\fP if
+the source is \fBGENERATED\fP \%<#\:prop_sf:GENERATED>\&.
+.TP
+.B \fBfileSetIndex\fP
+Added in codemodel version 2.5.
+
+.sp
+Deprecated since version 4.4: Use the \fBfileSetIndexes\fP field instead, which is an array, and
+accounts for sources assigned to multiple file sets.
+
+.sp
+Optional member that is present when the source is part of a file set.
+The value is an unsigned integer 0\-based index into the \fBfileSets\fP
+array representing the file set to which the source was most recently added.
+.TP
+.B \fBfileSetIndexes\fP
+Added in codemodel version 2.11.
+
+.sp
+Optional member that is present when the source is part of at least one
+file set; see also policy \fBCMP0211\fP \%<#\:policy:CMP0211>\&. The value is
+an array of unsigned integer 0\-based indexes into the \fBfileSets\fP array.
+.TP
+.B \fBbacktrace\fP
+Deprecated since version 4.4: Use the \fBbacktraces\fP field instead, which is an array, and
+accounts for sources added to multiple file sets over multiple command
+invocations.
+
+.sp
+Optional member that is present when a CMake language backtrace to
+the \fBtarget_sources()\fP \%<#\:command:target_sources>, \fBadd_executable()\fP \%<#\:command:add_executable>,
+\fBadd_library()\fP \%<#\:command:add_library>, \fBadd_custom_target()\fP \%<#\:command:add_custom_target>, or other
+command invocation that added this source to the target is
+available.  The value is an unsigned integer 0\-based index into
+the \fBbacktraceGraph\fP member\(aqs \fBnodes\fP array.
+.TP
+.B \fBbacktraces\fP
+Added in codemodel version 2.11.
+
+.sp
+Optional member that is present when CMake language backtraces to
+the \fBtarget_sources()\fP \%<#\:command:target_sources>, \fBadd_executable()\fP \%<#\:command:add_executable>,
+\fBadd_library()\fP \%<#\:command:add_library>, \fBadd_custom_target()\fP \%<#\:command:add_custom_target>, or other
+command invocation that added this source to the target is
+available.  It\(aqs possible for a single source file to be included in
+multiple \fBtarget_sources()\fP \%<#\:command:target_sources> invocations each naming it in a
+different file set (see also policy \fBCMP0211\fP \%<#\:policy:CMP0211>), so there could be
+multiple backtraces.  The value is a JSON array with each entry being an
+unsigned integer 0\-based index into the \fBbacktraceGraph\fP member\(aqs
+\fBnodes\fP array.
+.UNINDENT
+.TP
+.B \fBinterfaceSources\fP
+Added in codemodel version 2.10.
+
+.sp
+An optional member that is present when a target defines one or more
+interface sources.  The value is a JSON array of entries corresponding
+to the target\(aqs interface source files.  Each entry is a JSON object
+with members:
+.INDENT 7.0
+.TP
+.B \fBpath\fP
+A string specifying the path to the source file on disk, represented
+with forward slashes.  If the file is inside the top\-level source
+directory then the path is specified relative to that directory.
+Otherwise the path is absolute.
+.TP
+.B \fBsourceGroupIndex\fP
+Optional member that is present when the source is part of a source
+group either via the \fBsource_group()\fP \%<#\:command:source_group> command or by default.
+The value is an unsigned integer 0\-based index into the
+\fBsourceGroups\fP array.
+.TP
+.B \fBisGenerated\fP
+Optional member that is present with boolean value \fBtrue\fP if
+the source is \fBGENERATED\fP \%<#\:prop_sf:GENERATED>\&.
+.TP
+.B \fBfileSetIndex\fP
+Deprecated since version 4.4: Use the \fBfileSetIndexes\fP field instead, which is an array, and
+accounts for sources assigned to multiple file sets.
+
+.sp
+Optional member that is present when the source is part of a file set.
+The value is an unsigned integer 0\-based index into the \fBfileSets\fP
+array representing the file set to which the source was most recently added.
+.TP
+.B \fBfileSetIndexes\fP
+Added in codemodel version 2.11.
+
+.sp
+Optional member that is present when the source is part of at least one
+file set; see also policy \fBCMP0211\fP \%<#\:policy:CMP0211>\&. The value is
+an array of unsigned integer 0\-based indexes into the \fBfileSets\fP array.
+.UNINDENT
+.TP
+.B \fBinterfaceIncludes\fP
+Added in codemodel version 2.12.
+
+.sp
+An optional member that is present when the \fBINTERFACE_INCLUDE_DIRECTORIES\fP \%<#\:prop_tgt:INTERFACE_INCLUDE_DIRECTORIES>
+property is set on a target. Note that non\-private \fBHEADERS\fP file sets
+automatically populate this property.
+.sp
+The value is a JSON array with entries describing the directories.
+Transitive usage requirements from dependencies are not included.
+Each entry is a JSON object with members:
+.INDENT 7.0
+.TP
+.B \fBpath\fP
+A string specifying the path to the include directory,
+represented with forward slashes.
+.TP
+.B \fBisSystem\fP
+Optional member that is present with boolean value \fBtrue\fP if
+the include directory is marked as a system include directory.
+.TP
+.B \fBlanguages\fP
+Optional member that is present when the entry applies to only a subset
+of enabled languages.  The value is an array of language strings for
+which the path and its \fBisSystem\fP classification apply. This member is
+omitted if the entry applies to all enabled languages.
+.TP
+.B \fBbacktrace\fP
+Optional member that is present when a CMake language backtrace to
+the command invocation that added this include directory is available.
+The value is an unsigned integer 0\-based index into the
+\fBbacktraceGraph\fP member\(aqs \fBnodes\fP array.
+.UNINDENT
+.TP
+.B \fBsourceGroups\fP
+Optional member that is present when sources are grouped together by
+the \fBsource_group()\fP \%<#\:command:source_group> command or by default.  The value is a
+JSON array of entries corresponding to the groups.  Each entry is
+a JSON object with members:
+.INDENT 7.0
+.TP
+.B \fBname\fP
+A string specifying the name of the source group.
+.TP
+.B \fBsourceIndexes\fP
+A JSON array listing the sources belonging to the group.
+Each entry is an unsigned integer 0\-based index into the
+main \fBsources\fP array for the target.
+.TP
+.B \fBinterfaceSourceIndexes\fP
+Added in codemodel version 2.10.
+
+.sp
+Optional member that is present when at least one interface source file
+is part of the source group.  The value is a JSON array listing the
+interface sources belonging to the group.  Each entry is an unsigned
+integer 0\-based index into the main \fBinterfaceSources\fP array for the
+target.
+.UNINDENT
+.TP
+.B \fBcompileGroups\fP
+Optional member that is present when the target has sources that compile.
+The value is a JSON array of entries corresponding to groups of sources
+that all compile with the same settings.  Each entry is a JSON object
+with members:
+.INDENT 7.0
+.TP
+.B \fBsourceIndexes\fP
+A JSON array listing the sources belonging to the group.
+Each entry is an unsigned integer 0\-based index into the
+main \fBsources\fP array for the target.
+.TP
+.B \fBlanguage\fP
+A string specifying the language (e.g. \fBC\fP, \fBCXX\fP, \fBFortran\fP)
+of the toolchain is used to compile the source file.
+.TP
+.B \fBlanguageStandard\fP
+Added in codemodel version 2.2.
+
+.sp
+Optional member that is present when the language standard is set
+explicitly (e.g. via \fBCXX_STANDARD\fP \%<#\:prop_tgt:CXX_STANDARD>) or implicitly by
+compile features.  Each entry is a JSON object with two members:
+.INDENT 7.0
+.TP
+.B \fBbacktraces\fP
+Optional member that is present when a CMake language backtrace to
+the \fB<LANG>_STANDARD\fP setting is available.  If the language
+standard was set implicitly by compile features those are used as
+the backtrace(s).  It\(aqs possible for multiple compile features to
+require the same language standard so there could be multiple
+backtraces. The value is a JSON array with each entry being an
+unsigned integer 0\-based index into the \fBbacktraceGraph\fP
+member\(aqs \fBnodes\fP array.
+.TP
+.B \fBstandard\fP
+String representing the language standard.
+.UNINDENT
+.TP
+.B \fBcompileCommandFragments\fP
+Optional member that is present when fragments of the compiler command
+line invocation are available.  The value is a JSON array of entries
+specifying ordered fragments.  Each entry is a JSON object with
+one member:
+.INDENT 7.0
+.TP
+.B \fBfragment\fP
+A string specifying a fragment of the compile command line invocation.
+The value is encoded in the build system\(aqs native shell format.
+.TP
+.B \fBbacktrace\fP
+Optional member that is present when a CMake language backtrace to
+the command invocation that added this fragment is available.
+The value is an unsigned integer 0\-based index into the
+\fBbacktraceGraph\fP member\(aqs \fBnodes\fP array.
+.UNINDENT
+.TP
+.B \fBincludes\fP
+Optional member that is present when there are include directories.
+The value is a JSON array with an entry for each directory.  Each
+entry is a JSON object with members:
+.INDENT 7.0
+.TP
+.B \fBpath\fP
+A string specifying the path to the include directory,
+represented with forward slashes.
+.TP
+.B \fBisSystem\fP
+Optional member that is present with boolean value \fBtrue\fP if
+the include directory is marked as a system include directory.
+.TP
+.B \fBbacktrace\fP
+Optional member that is present when a CMake language backtrace to
+the \fBtarget_include_directories()\fP \%<#\:command:target_include_directories> or other command invocation
+that added this include directory is available.  The value is
+an unsigned integer 0\-based index into the \fBbacktraceGraph\fP
+member\(aqs \fBnodes\fP array.
+.UNINDENT
+.TP
+.B \fBframeworks\fP
+Added in codemodel version 2.6.
+
+.sp
+Optional member that is present when, on Apple platforms, there are
+frameworks. The value is a JSON array with an entry for each directory.
+Each entry is a JSON object with members:
+.INDENT 7.0
+.TP
+.B \fBpath\fP
+A string specifying the path to the framework directory,
+represented with forward slashes.
+.TP
+.B \fBisSystem\fP
+Optional member that is present with boolean value \fBtrue\fP if
+the framework is marked as a system one.
+.TP
+.B \fBbacktrace\fP
+Optional member that is present when a CMake language backtrace to
+the \fBtarget_link_libraries()\fP \%<#\:command:target_link_libraries> or other command invocation
+that added this framework is available.  The value is
+an unsigned integer 0\-based index into the \fBbacktraceGraph\fP
+member\(aqs \fBnodes\fP array.
+.UNINDENT
+.TP
+.B \fBprecompileHeaders\fP
+Added in codemodel version 2.1.
+
+.sp
+Optional member that is present when \fBtarget_precompile_headers()\fP \%<#\:command:target_precompile_headers>
+or other command invocations set \fBPRECOMPILE_HEADERS\fP \%<#\:prop_tgt:PRECOMPILE_HEADERS> on the
+target.  The value is a JSON array with an entry for each header.  Each
+entry is a JSON object with members:
+.INDENT 7.0
+.TP
+.B \fBheader\fP
+Full path to the precompile header file.
+.TP
+.B \fBbacktrace\fP
+Optional member that is present when a CMake language backtrace to
+the \fBtarget_precompile_headers()\fP \%<#\:command:target_precompile_headers> or other command invocation
+that added this precompiled header is available.  The value is an
+unsigned integer 0\-based index into the \fBbacktraceGraph\fP member\(aqs
+\fBnodes\fP array.
+.UNINDENT
+.TP
+.B \fBdefines\fP
+Optional member that is present when there are preprocessor definitions.
+The value is a JSON array with an entry for each definition.  Each
+entry is a JSON object with members:
+.INDENT 7.0
+.TP
+.B \fBdefine\fP
+A string specifying the preprocessor definition in the format
+\fB<name>[=<value>]\fP, e.g. \fBDEF\fP or \fBDEF=1\fP\&.
+.TP
+.B \fBbacktrace\fP
+Optional member that is present when a CMake language backtrace to
+the \fBtarget_compile_definitions()\fP \%<#\:command:target_compile_definitions> or other command invocation
+that added this preprocessor definition is available.  The value is
+an unsigned integer 0\-based index into the \fBbacktraceGraph\fP
+member\(aqs \fBnodes\fP array.
+.UNINDENT
+.TP
+.B \fBsysroot\fP
+Optional member that is present when the
+\fBCMAKE_SYSROOT_COMPILE\fP \%<#\:variable:CMAKE_SYSROOT_COMPILE> or \fBCMAKE_SYSROOT\fP \%<#\:variable:CMAKE_SYSROOT>
+variable is defined.  The value is a JSON object with one member:
+.INDENT 7.0
+.TP
+.B \fBpath\fP
+A string specifying the absolute path to the sysroot, represented
+with forward slashes.
+.UNINDENT
+.UNINDENT
+.TP
+.B \fBbacktraceGraph\fP
+A \(dqcodemodel\(dq version 2 \(dqbacktrace graph\(dq whose nodes are referenced
+from \fBbacktrace\fP members elsewhere in this \(dqtarget\(dq object.
+.UNINDENT
+.SS \(dqcodemodel\(dq version 2 \(dqbacktrace graph\(dq
+.sp
+The \fBbacktraceGraph\fP member of a \(dqcodemodel\(dq version 2 \(dqdirectory\(dq object,
+or \(dqcodemodel\(dq version 2 \(dqtarget\(dq object is a JSON object describing a
+graph of backtraces.  Its nodes are referenced from \fBbacktrace\fP members
+elsewhere in the containing object.  The backtrace graph object members are:
+.INDENT 0.0
+.TP
+.B \fBnodes\fP
+A JSON array listing nodes in the backtrace graph.  Each entry
+is a JSON object with members:
+.INDENT 7.0
+.TP
+.B \fBfile\fP
+An unsigned integer 0\-based index into the backtrace \fBfiles\fP array.
+.TP
+.B \fBline\fP
+An optional member present when the node represents a line within
+the file.  The value is an unsigned integer 1\-based line number.
+.TP
+.B \fBcommand\fP
+An optional member present when the node represents a command
+invocation within the file.  The value is an unsigned integer
+0\-based index into the backtrace \fBcommands\fP array.
+.TP
+.B \fBparent\fP
+An optional member present when the node is not the bottom of
+the call stack.  The value is an unsigned integer 0\-based index
+of another entry in the backtrace \fBnodes\fP array.
+.UNINDENT
+.TP
+.B \fBcommands\fP
+A JSON array listing command names referenced by backtrace nodes.
+Each entry is a string specifying a command name.
+.TP
+.B \fBfiles\fP
+A JSON array listing CMake language files referenced by backtrace nodes.
+Each entry is a string specifying the path to a file, represented
+with forward slashes.  If the file is inside the top\-level source
+directory then the path is specified relative to that directory.
+Otherwise the path is absolute.
+.UNINDENT
+.SS Object Kind \(dqconfigureLog\(dq
+.sp
+Added in version 3.26.
+
+.sp
+The \fBconfigureLog\fP object kind describes the location and contents of
+a \fBcmake\-configure\-log(7)\fP \%<#\:manual:cmake-configure-log(7)> file.
+.sp
+There is only one \fBconfigureLog\fP object major version, version 1.
+.sp
+Added in version 4.1: The \fBconfigureLog\fP object kind reply is described in machine\-readable form
+by \fBthis JSON schema\fP\&.
+
+.SS \(dqconfigureLog\(dq version 1
+.sp
+\fBconfigureLog\fP object version 1 is a JSON object:
+.INDENT 0.0
+.INDENT 3.5
+.sp
+.EX
+{
+  \(dqkind\(dq: \(dqconfigureLog\(dq,
+  \(dqversion\(dq: { \(dqmajor\(dq: 1, \(dqminor\(dq: 0 },
+  \(dqpath\(dq: \(dq/path/to/top\-level\-build\-dir/CMakeFiles/CMakeConfigureLog.yaml\(dq,
+  \(dqeventKindNames\(dq: [ \(dqtry_compile\-v1\(dq, \(dqtry_run\-v1\(dq ]
+}
+.EE
+.UNINDENT
+.UNINDENT
+.sp
+The members specific to \fBconfigureLog\fP objects are:
+.INDENT 0.0
+.TP
+.B \fBpath\fP
+A string specifying the path to the configure log file.
+Clients must read the log file from this path, which may be
+different than the path documented by \fBcmake\-configure\-log(7)\fP \%<#\:manual:cmake-configure-log(7)>\&.
+The log file may not exist if no events are logged.
+.TP
+.B \fBeventKindNames\fP
+A JSON array whose entries are each a JSON string naming one
+of the \fBcmake\-configure\-log(7)\fP \%<#\:manual:cmake-configure-log(7)> versioned event kinds.
+At most one version of each configure log event kind will be listed.
+Although the configure log may contain other (versioned) event kinds,
+clients must ignore those that are not listed in this field.
+.UNINDENT
+.SS Object Kind \(dqcache\(dq
+.sp
+The \fBcache\fP object kind lists cache entries.  These are the
+Variables \%<#\:cmake-language-variables> stored in the persistent cache
+(\fBCMakeCache.txt\fP) for the build tree.
+.sp
+There is only one \fBcache\fP object major version, version 2.
+Version 1 does not exist to avoid confusion with that from
+\fBcmake\-server(7)\fP \%<#\:manual:cmake-server(7)> mode.
+.sp
+Added in version 4.1: The \fBcache\fP object kind reply is described in machine\-readable form by
+\fBthis JSON schema\fP\&.
+
+.SS \(dqcache\(dq version 2
+.sp
+\fBcache\fP object version 2 is a JSON object:
+.INDENT 0.0
+.INDENT 3.5
+.sp
+.EX
+{
+  \(dqkind\(dq: \(dqcache\(dq,
+  \(dqversion\(dq: { \(dqmajor\(dq: 2, \(dqminor\(dq: 0 },
+  \(dqentries\(dq: [
+    {
+      \(dqname\(dq: \(dqBUILD_SHARED_LIBS\(dq,
+      \(dqvalue\(dq: \(dqON\(dq,
+      \(dqtype\(dq: \(dqBOOL\(dq,
+      \(dqproperties\(dq: [
+        {
+          \(dqname\(dq: \(dqHELPSTRING\(dq,
+          \(dqvalue\(dq: \(dqBuild shared libraries\(dq
+        }
+      ]
+    },
+    {
+      \(dqname\(dq: \(dqCMAKE_GENERATOR\(dq,
+      \(dqvalue\(dq: \(dqUnix Makefiles\(dq,
+      \(dqtype\(dq: \(dqINTERNAL\(dq,
+      \(dqproperties\(dq: [
+        {
+          \(dqname\(dq: \(dqHELPSTRING\(dq,
+          \(dqvalue\(dq: \(dqName of generator.\(dq
+        }
+      ]
+    }
+  ]
+}
+.EE
+.UNINDENT
+.UNINDENT
+.sp
+The members specific to \fBcache\fP objects are:
+.INDENT 0.0
+.TP
+.B \fBentries\fP
+A JSON array whose entries are each a JSON object specifying a
+cache entry.  The members of each entry are:
+.INDENT 7.0
+.TP
+.B \fBname\fP
+A string specifying the name of the entry.
+.TP
+.B \fBvalue\fP
+A string specifying the value of the entry.
+.TP
+.B \fBtype\fP
+A string specifying the type of the entry used by
+\fBcmake\-gui(1)\fP \%<#\:manual:cmake-gui(1)> to choose a widget for editing.
+.TP
+.B \fBproperties\fP
+A JSON array of entries specifying associated
+cache entry properties \%<#\:cache-entry-properties>\&.
+Each entry is a JSON object containing members:
+.INDENT 7.0
+.TP
+.B \fBname\fP
+A string specifying the name of the cache entry property.
+.TP
+.B \fBvalue\fP
+A string specifying the value of the cache entry property.
+.UNINDENT
+.UNINDENT
+.UNINDENT
+.SS Object Kind \(dqcmakeFiles\(dq
+.sp
+The \fBcmakeFiles\fP object kind lists files used by CMake while
+configuring and generating the build system.  These include the
+\fBCMakeLists.txt\fP files as well as included \fB\&.cmake\fP files.
+.sp
+There is only one \fBcmakeFiles\fP object major version, version 1.
+.sp
+Added in version 4.1: The \fBcmakeFiles\fP object kind reply is described in machine\-readable form
+by \fBthis JSON schema\fP\&.
+
+.SS \(dqcmakeFiles\(dq version 1
+.sp
+\fBcmakeFiles\fP object version 1 is a JSON object:
+.INDENT 0.0
+.INDENT 3.5
+.sp
+.EX
+{
+  \(dqkind\(dq: \(dqcmakeFiles\(dq,
+  \(dqversion\(dq: { \(dqmajor\(dq: 1, \(dqminor\(dq: 1 },
+  \(dqpaths\(dq: {
+    \(dqbuild\(dq: \(dq/path/to/top\-level\-build\-dir\(dq,
+    \(dqsource\(dq: \(dq/path/to/top\-level\-source\-dir\(dq
+  },
+  \(dqinputs\(dq: [
+    {
+      \(dqpath\(dq: \(dqCMakeLists.txt\(dq
+    },
+    {
+      \(dqisGenerated\(dq: true,
+      \(dqpath\(dq: \(dq/path/to/top\-level\-build\-dir/.../CMakeSystem.cmake\(dq
+    },
+    {
+      \(dqisExternal\(dq: true,
+      \(dqpath\(dq: \(dq/path/to/external/third\-party/module.cmake\(dq
+    },
+    {
+      \(dqisCMake\(dq: true,
+      \(dqisExternal\(dq: true,
+      \(dqpath\(dq: \(dq/path/to/cmake/Modules/CMakeGenericSystem.cmake\(dq
+    }
+  ],
+  \(dqglobsDependent\(dq: [
+    {
+      \(dqexpression\(dq: \(dqsrc/*.cxx\(dq,
+      \(dqrecurse\(dq: true,
+      \(dqfiles\(dq: [
+        \(dqsrc/foo.cxx\(dq,
+        \(dqsrc/bar.cxx\(dq
+      ]
+    }
+  ]
+}
+.EE
+.UNINDENT
+.UNINDENT
+.sp
+The members specific to \fBcmakeFiles\fP objects are:
+.INDENT 0.0
+.TP
+.B \fBpaths\fP
+A JSON object containing members:
+.INDENT 7.0
+.TP
+.B \fBsource\fP
+A string specifying the absolute path to the top\-level source directory,
+represented with forward slashes.
+.TP
+.B \fBbuild\fP
+A string specifying the absolute path to the top\-level build directory,
+represented with forward slashes.
+.UNINDENT
+.TP
+.B \fBinputs\fP
+A JSON array whose entries are each a JSON object specifying an input
+file used by CMake when configuring and generating the build system.
+The members of each entry are:
+.INDENT 7.0
+.TP
+.B \fBpath\fP
+A string specifying the path to an input file to CMake, represented
+with forward slashes.  If the file is inside the top\-level source
+directory then the path is specified relative to that directory.
+Otherwise the path is absolute.
+.TP
+.B \fBisGenerated\fP
+Optional member that is present with boolean value \fBtrue\fP
+if the path specifies a file that is under the top\-level
+build directory and the build is out\-of\-source.
+This member is not available on in\-source builds.
+.TP
+.B \fBisExternal\fP
+Optional member that is present with boolean value \fBtrue\fP
+if the path specifies a file that is not under the top\-level
+source or build directories.
+.TP
+.B \fBisCMake\fP
+Optional member that is present with boolean value \fBtrue\fP
+if the path specifies a file in the CMake installation.
+.UNINDENT
+.TP
+.B \fBglobsDependent\fP
+Added in cmakeFiles version 1.1.
+
+.sp
+Optional member that is present when the project calls \fBfile(GLOB)\fP \%<#\:glob>
+or \fBfile(GLOB_RECURSE)\fP \%<#\:glob-recurse> with the \fBCONFIGURE_DEPENDS\fP option.
+The value is a JSON array of JSON objects, each specifying a globbing
+expression and the list of paths it matched.  If the globbing expression
+no longer matches the same list of paths, CMake considers the build system
+to be out of date.
+.sp
+The members of each entry are:
+.INDENT 7.0
+.TP
+.B \fBexpression\fP
+A string specifying the globbing expression.
+.TP
+.B \fBrecurse\fP
+Optional member that is present with boolean value \fBtrue\fP
+if the entry corresponds to a \fBfile(GLOB_RECURSE)\fP \%<#\:glob-recurse> call.
+Otherwise the entry corresponds to a \fBfile(GLOB)\fP \%<#\:glob> call.
+.TP
+.B \fBlistDirectories\fP
+Optional member that is present with boolean value \fBtrue\fP if
+\fBfile(GLOB)\fP \%<#\:glob> was called without \fBLIST_DIRECTORIES false\fP or
+\fBfile(GLOB_RECURSE)\fP \%<#\:glob-recurse> was called with \fBLIST_DIRECTORIES true\fP\&.
+.TP
+.B \fBfollowSymlinks\fP
+Optional member that is present with boolean value \fBtrue\fP if
+\fBfile(GLOB)\fP \%<#\:glob> was called with the \fBFOLLOW_SYMLINKS\fP option.
+.TP
+.B \fBrelative\fP
+Optional member that is present if \fBfile(GLOB)\fP \%<#\:glob> was called
+with the \fBRELATIVE <path>\fP option.  The value is a string containing
+the \fB<path>\fP given.
+.TP
+.B \fBpaths\fP
+A JSON array of strings specifying the paths matched by the call
+to \fBfile(GLOB)\fP \%<#\:glob> or \fBfile(GLOB_RECURSE)\fP \%<#\:glob-recurse>\&.
+.UNINDENT
+.UNINDENT
+.SS Object Kind \(dqtoolchains\(dq
+.sp
+The \fBtoolchains\fP object kind lists properties of the toolchains used during
+the build.  These include the language, compiler path, ID, and version.
+.sp
+There is only one \fBtoolchains\fP object major version, version 1.
+.sp
+Added in version 4.1: The \fBtoolchains\fP object kind reply is described in machine\-readable form
+by \fBthis JSON schema\fP\&.
+
+.SS \(dqtoolchains\(dq version 1
+.sp
+\fBtoolchains\fP object version 1 is a JSON object:
+.INDENT 0.0
+.INDENT 3.5
+.sp
+.EX
+{
+  \(dqkind\(dq: \(dqtoolchains\(dq,
+  \(dqversion\(dq: { \(dqmajor\(dq: 1, \(dqminor\(dq: 1 },
+  \(dqtoolchains\(dq: [
+    {
+      \(dqlanguage\(dq: \(dqC\(dq,
+      \(dqcompiler\(dq: {
+        \(dqpath\(dq: \(dq/usr/bin/cc\(dq,
+        \(dqcommandFragment\(dq: \(dq\-\-config x86_64\-linux\-gnu.cfg\(dq,
+        \(dqid\(dq: \(dqGNU\(dq,
+        \(dqversion\(dq: \(dq9.3.0\(dq,
+        \(dqimplicit\(dq: {
+          \(dqincludeDirectories\(dq: [
+            \(dq/usr/lib/gcc/x86_64\-linux\-gnu/9/include\(dq,
+            \(dq/usr/local/include\(dq,
+            \(dq/usr/include/x86_64\-linux\-gnu\(dq,
+            \(dq/usr/include\(dq
+          ],
+          \(dqlinkDirectories\(dq: [
+            \(dq/usr/lib/gcc/x86_64\-linux\-gnu/9\(dq,
+            \(dq/usr/lib/x86_64\-linux\-gnu\(dq,
+            \(dq/usr/lib\(dq,
+            \(dq/lib/x86_64\-linux\-gnu\(dq,
+            \(dq/lib\(dq
+          ],
+          \(dqlinkFrameworkDirectories\(dq: [],
+          \(dqlinkLibraries\(dq: [ \(dqgcc\(dq, \(dqgcc_s\(dq, \(dqc\(dq, \(dqgcc\(dq, \(dqgcc_s\(dq ]
+        }
+      },
+      \(dqsourceFileExtensions\(dq: [ \(dqc\(dq, \(dqm\(dq ]
+    },
+    {
+      \(dqlanguage\(dq: \(dqCXX\(dq,
+      \(dqcompiler\(dq: {
+        \(dqpath\(dq: \(dq/usr/bin/c++\(dq,
+        \(dqid\(dq: \(dqGNU\(dq,
+        \(dqversion\(dq: \(dq9.3.0\(dq,
+        \(dqimplicit\(dq: {
+          \(dqincludeDirectories\(dq: [
+            \(dq/usr/include/c++/9\(dq,
+            \(dq/usr/include/x86_64\-linux\-gnu/c++/9\(dq,
+            \(dq/usr/include/c++/9/backward\(dq,
+            \(dq/usr/lib/gcc/x86_64\-linux\-gnu/9/include\(dq,
+            \(dq/usr/local/include\(dq,
+            \(dq/usr/include/x86_64\-linux\-gnu\(dq,
+            \(dq/usr/include\(dq
+          ],
+          \(dqlinkDirectories\(dq: [
+            \(dq/usr/lib/gcc/x86_64\-linux\-gnu/9\(dq,
+            \(dq/usr/lib/x86_64\-linux\-gnu\(dq,
+            \(dq/usr/lib\(dq,
+            \(dq/lib/x86_64\-linux\-gnu\(dq,
+            \(dq/lib\(dq
+          ],
+          \(dqlinkFrameworkDirectories\(dq: [],
+          \(dqlinkLibraries\(dq: [
+            \(dqstdc++\(dq, \(dqm\(dq, \(dqgcc_s\(dq, \(dqgcc\(dq, \(dqc\(dq, \(dqgcc_s\(dq, \(dqgcc\(dq
+          ]
+        }
+      },
+      \(dqsourceFileExtensions\(dq: [
+        \(dqC\(dq, \(dqM\(dq, \(dqc++\(dq, \(dqcc\(dq, \(dqcpp\(dq, \(dqcxx\(dq, \(dqmm\(dq, \(dqCPP\(dq
+      ]
+    }
+  ]
+}
+.EE
+.UNINDENT
+.UNINDENT
+.sp
+The members specific to \fBtoolchains\fP objects are:
+.INDENT 0.0
+.TP
+.B \fBtoolchains\fP
+A JSON array whose entries are each a JSON object specifying a toolchain
+associated with a particular language. The members of each entry are:
+.INDENT 7.0
+.TP
+.B \fBlanguage\fP
+A JSON string specifying the toolchain language, like C or CXX. Language
+names are the same as language names that can be passed to the
+\fBproject()\fP \%<#\:command:project> command. Because CMake only supports a single toolchain
+per language, this field can be used as a key.
+.TP
+.B \fBcompiler\fP
+A JSON object containing members:
+.INDENT 7.0
+.TP
+.B \fBpath\fP
+Optional member that is present when the
+\fBCMAKE_<LANG>_COMPILER\fP \%<#\:variable:CMAKE_<LANG>_COMPILER> variable is defined for the current
+language. Its value is a JSON string holding the path to the compiler.
+.TP
+.B \fBcommandFragment\fP
+Added in toolchains version 1.1.
+
+.sp
+Optional member that is present when the
+\fBCMAKE_<LANG>_COMPILER\fP \%<#\:variable:CMAKE_<LANG>_COMPILER> variable is a list containing multiple
+elements or the \fBCC\fP \%<#\:envvar:CC> or similar environment variable contains
+command line arguments after the compiler executable.
+Its value is a JSON string holding the second and further elements
+(mandatory arguments to the compiler) as a command line fragment.
+.TP
+.B \fBid\fP
+Optional member that is present when the
+\fBCMAKE_<LANG>_COMPILER_ID\fP \%<#\:variable:CMAKE_<LANG>_COMPILER_ID> variable is defined for the current
+language. Its value is a JSON string holding the ID (GNU, MSVC, etc.) of
+the compiler.
+.TP
+.B \fBversion\fP
+Optional member that is present when the
+\fBCMAKE_<LANG>_COMPILER_VERSION\fP \%<#\:variable:CMAKE_<LANG>_COMPILER_VERSION> variable is defined for the
+current language. Its value is a JSON string holding the version of the
+compiler.
+.TP
+.B \fBtarget\fP
+Optional member that is present when the
+\fBCMAKE_<LANG>_COMPILER_TARGET\fP \%<#\:variable:CMAKE_<LANG>_COMPILER_TARGET> variable is defined for the
+current language. Its value is a JSON string holding the cross\-compiling
+target of the compiler.
+.TP
+.B \fBimplicit\fP
+A JSON object containing members:
+.INDENT 7.0
+.TP
+.B \fBincludeDirectories\fP
+Optional member that is present when the
+\fBCMAKE_<LANG>_IMPLICIT_INCLUDE_DIRECTORIES\fP \%<#\:variable:CMAKE_<LANG>_IMPLICIT_INCLUDE_DIRECTORIES> variable is
+defined for the current language. Its value is a JSON array of JSON
+strings where each string holds a path to an implicit include
+directory for the compiler.
+.TP
+.B \fBlinkDirectories\fP
+Optional member that is present when the
+\fBCMAKE_<LANG>_IMPLICIT_LINK_DIRECTORIES\fP \%<#\:variable:CMAKE_<LANG>_IMPLICIT_LINK_DIRECTORIES> variable is
+defined for the current language. Its value is a JSON array of JSON
+strings where each string holds a path to an implicit link directory
+for the compiler.
+.TP
+.B \fBlinkFrameworkDirectories\fP
+Optional member that is present when the
+\fBCMAKE_<LANG>_IMPLICIT_LINK_FRAMEWORK_DIRECTORIES\fP \%<#\:variable:CMAKE_<LANG>_IMPLICIT_LINK_FRAMEWORK_DIRECTORIES> variable
+is defined for the current language. Its value is a JSON array of JSON
+strings where each string holds a path to an implicit link framework
+directory for the compiler.
+.TP
+.B \fBlinkLibraries\fP
+Optional member that is present when the
+\fBCMAKE_<LANG>_IMPLICIT_LINK_LIBRARIES\fP \%<#\:variable:CMAKE_<LANG>_IMPLICIT_LINK_LIBRARIES> variable is defined
+for the current language. Its value is a JSON array of JSON strings
+where each string holds a path to an implicit link library for the
+compiler.
+.UNINDENT
+.UNINDENT
+.TP
+.B \fBsourceFileExtensions\fP
+Optional member that is present when the
+\fBCMAKE_<LANG>_SOURCE_FILE_EXTENSIONS\fP \%<#\:variable:CMAKE_<LANG>_SOURCE_FILE_EXTENSIONS> variable is defined for
+the current language. Its value is a JSON array of JSON strings where
+each string holds a file extension (without the leading dot) for the
+language.
+.UNINDENT
+.UNINDENT
+.SH Copyright
+2000-2026 Kitware, Inc. and Contributors
+.\" End of generated man page.

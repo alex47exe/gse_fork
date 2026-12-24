@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>Rust_EDITION &mdash; CMake 4.5.2 Documentation</title>
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=a3862c66" />
+    <link rel="stylesheet" type="text/css" href="../_static/cmake.css?v=d27bb136" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    
+    <script src="../_static/documentation_options.js?v=cd7592eb"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    
+    <link rel="icon" href="../_static/cmake-favicon.ico"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="SKIP_BUILD_RPATH" href="SKIP_BUILD_RPATH.html" />
+    <link rel="prev" title="RUNTIME_OUTPUT_NAME_&lt;CONFIG&gt;" href="RUNTIME_OUTPUT_NAME_CONFIG.html" />
+ 
+
+  </head><body>
+    <input id="sidebar-check" type="checkbox" />
+    <label id="sidebar-overlay" for="sidebar-check"></label>
+
+
+
+    <div class="related relbar1" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="SKIP_BUILD_RPATH.html" title="SKIP_BUILD_RPATH"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="RUNTIME_OUTPUT_NAME_CONFIG.html" title="RUNTIME_OUTPUT_NAME_&lt;CONFIG&gt;"
+             accesskey="P">previous</a> |</li>
+  <li>
+    <label class="sidebar-toggle" for="sidebar-check"></label>
+  </li>
+  <li class="rootlink">
+    <img src="../_static/cmake-logo-16.png" width="16" height="16" alt=""/>
+    <a href="https://cmake.org/">CMake 4.5.2</a>
+    <span class="reldelim1"> &#187;</span>
+  </li>
+  <li>
+    <a href="../index.html">Documentation</a> &#187;
+  </li>
+
+          <li class="nav-item nav-item-1"><a href="../manual/cmake-properties.7.html" accesskey="U">cmake-properties(7)</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Rust_EDITION</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="rust-edition">
+<span id="prop_tgt:Rust_EDITION"></span><h1>Rust_EDITION<a class="headerlink" href="#rust-edition" title="Link to this heading">¶</a></h1>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.4.</span></p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Experimental. Gated by <code class="docutils literal notranslate"><span class="pre">CMAKE_EXPERIMENTAL_RUST</span></code>.</p>
+</div>
+<p>The Rust edition required to build this target. It is initialized from the
+<span class="target" id="index-0-variable:CMAKE_Rust_EDITION"></span><a class="reference internal" href="../variable/CMAKE_Rust_EDITION.html#variable:CMAKE_Rust_EDITION" title="CMAKE_Rust_EDITION"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">CMAKE_Rust_EDITION</span></code></a> variable if defined. Setting this property
+results in adding a flag such as <code class="docutils literal notranslate"><span class="pre">--edition=2018</span></code> to the compile line.</p>
+<p>Supported values are:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">2015</span></code></dt><dd><p>Rust 2015, the default edition, started with Rust 1.0.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">2018</span></code></dt><dd><p>Rust 2018, available since Rust 1.31.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">2021</span></code></dt><dd><p>Rust 2021, available since Rust 1.56.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">2024</span></code></dt><dd><p>Rust 2024, available since Rust 1.85.</p>
+</dd>
+</dl>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+  <div>
+    <h4>Previous topic</h4>
+    <p class="topless"><a href="RUNTIME_OUTPUT_NAME_CONFIG.html"
+                          title="previous chapter">RUNTIME_OUTPUT_NAME_&lt;CONFIG&gt;</a></p>
+  </div>
+  <div>
+    <h4>Next topic</h4>
+    <p class="topless"><a href="SKIP_BUILD_RPATH.html"
+                          title="next chapter">SKIP_BUILD_RPATH</a></p>
+  </div>
+  <div role="note" aria-label="source link">
+    <h3>This Page</h3>
+    <ul class="this-page-menu">
+      <li><a href="../_sources/prop_tgt/Rust_EDITION.rst.txt"
+            rel="nofollow">Show Source</a></li>
+    </ul>
+   </div>
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="SKIP_BUILD_RPATH.html" title="SKIP_BUILD_RPATH"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="RUNTIME_OUTPUT_NAME_CONFIG.html" title="RUNTIME_OUTPUT_NAME_&lt;CONFIG&gt;"
+             >previous</a> |</li>
+  <li>
+    <label class="sidebar-toggle" for="sidebar-check"></label>
+  </li>
+  <li class="rootlink">
+    <img src="../_static/cmake-logo-16.png" width="16" height="16" alt=""/>
+    <a href="https://cmake.org/">CMake 4.5.2</a>
+    <span class="reldelim1"> &#187;</span>
+  </li>
+  <li>
+    <a href="../index.html">Documentation</a> &#187;
+  </li>
+
+          <li class="nav-item nav-item-1"><a href="../manual/cmake-properties.7.html" >cmake-properties(7)</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Rust_EDITION</a></li> 
+      </ul>
+    </div>
+
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2000-2026 Kitware, Inc. and Contributors.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+    </div>
+<script type="text/javascript">
+(function() {
+  "use strict";
+  const hide = () => document.getElementById("sidebar-check").checked = false;
+  addEventListener("keydown", e => (e.key === "Escape") && hide());
+  addEventListener("click", e => (e.target.tagName === "A") && hide());
+  addEventListener("hashchange", hide)
+})();
+</script>
+  </body>
+</html>

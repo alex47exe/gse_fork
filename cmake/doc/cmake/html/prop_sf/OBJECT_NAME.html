@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>OBJECT_NAME &mdash; CMake 4.5.2 Documentation</title>
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=a3862c66" />
+    <link rel="stylesheet" type="text/css" href="../_static/cmake.css?v=d27bb136" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    
+    <script src="../_static/documentation_options.js?v=cd7592eb"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    
+    <link rel="icon" href="../_static/cmake-favicon.ico"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="OBJECT_OUTPUTS" href="OBJECT_OUTPUTS.html" />
+    <link rel="prev" title="OBJECT_DEPENDS" href="OBJECT_DEPENDS.html" />
+ 
+
+  </head><body>
+    <input id="sidebar-check" type="checkbox" />
+    <label id="sidebar-overlay" for="sidebar-check"></label>
+
+
+
+    <div class="related relbar1" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="OBJECT_OUTPUTS.html" title="OBJECT_OUTPUTS"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="OBJECT_DEPENDS.html" title="OBJECT_DEPENDS"
+             accesskey="P">previous</a> |</li>
+  <li>
+    <label class="sidebar-toggle" for="sidebar-check"></label>
+  </li>
+  <li class="rootlink">
+    <img src="../_static/cmake-logo-16.png" width="16" height="16" alt=""/>
+    <a href="https://cmake.org/">CMake 4.5.2</a>
+    <span class="reldelim1"> &#187;</span>
+  </li>
+  <li>
+    <a href="../index.html">Documentation</a> &#187;
+  </li>
+
+          <li class="nav-item nav-item-1"><a href="../manual/cmake-properties.7.html" accesskey="U">cmake-properties(7)</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">OBJECT_NAME</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="object-name">
+<span id="prop_sf:OBJECT_NAME"></span><h1>OBJECT_NAME<a class="headerlink" href="#object-name" title="Link to this heading">¶</a></h1>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.2.</span></p>
+</div>
+<p>Set the object name (without the object extension) of the source file. An
+empty string value disables custom object naming. The value must be a relative
+path, and may not include special directory components (e.g., <code class="docutils literal notranslate"><span class="pre">..</span></code>).</p>
+<p>Note that the object name might not be used as-is in
+<span class="target" id="index-0-variable:CMAKE_INTERMEDIATE_DIR_STRATEGY"></span><a class="reference internal" href="../variable/CMAKE_INTERMEDIATE_DIR_STRATEGY.html#variable:CMAKE_INTERMEDIATE_DIR_STRATEGY" title="CMAKE_INTERMEDIATE_DIR_STRATEGY"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">CMAKE_INTERMEDIATE_DIR_STRATEGY</span></code></a> and
+<span class="target" id="index-0-prop_tgt:INSTALL_OBJECT_NAME_STRATEGY"></span><a class="reference internal" href="../prop_tgt/INSTALL_OBJECT_NAME_STRATEGY.html#prop_tgt:INSTALL_OBJECT_NAME_STRATEGY" title="INSTALL_OBJECT_NAME_STRATEGY"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">INSTALL_OBJECT_NAME_STRATEGY</span></code></a> strategies.  It may be changed as
+the strategy requires to fulfill its goals.</p>
+<p>When installing objects, the <span class="target" id="index-0-prop_sf:INSTALL_OBJECT_NAME"></span><a class="reference internal" href="INSTALL_OBJECT_NAME.html#prop_sf:INSTALL_OBJECT_NAME" title="INSTALL_OBJECT_NAME"><code class="xref cmake cmake-prop_sf docutils literal notranslate"><span class="pre">INSTALL_OBJECT_NAME</span></code></a> property takes
+precedence.</p>
+<p>This property supports
+<span class="target" id="index-0-manual:cmake-generator-expressions(7)"></span><a class="reference internal" href="../manual/cmake-generator-expressions.7.html#manual:cmake-generator-expressions(7)" title="cmake-generator-expressions(7)"><code class="xref cmake cmake-manual docutils literal notranslate"><span class="pre">generator</span> <span class="pre">expressions</span></code></a>, but does not
+allow for context-sensitive (i.e., configuration-dependent) expressions.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>No collision resistance within a target is performed by CMake. When using
+this property, collisions must be avoided in the project code. CMake has a
+number of source files it generates that also create object files that may
+collide with a given custom name. These include:</p>
+<ul class="simple">
+<li><p>Generated PCH source files (<code class="docutils literal notranslate"><span class="pre">cmake_pch</span></code>)</p></li>
+<li><p>Generated Unity compilation files (<code class="docutils literal notranslate"><span class="pre">unity_...</span></code>)</p></li>
+<li><p>Qt autogen sources (<code class="docutils literal notranslate"><span class="pre">moc_compilations.cpp</span></code>)</p></li>
+</ul>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The <span class="target" id="index-0-generator:FASTBuild"></span><a class="reference internal" href="../generator/FASTBuild.html#generator:FASTBuild" title="FASTBuild"><code class="xref cmake cmake-generator docutils literal notranslate"><span class="pre">FASTBuild</span></code></a> and <span class="target" id="index-0-generator:Xcode"></span><a class="reference internal" href="../generator/Xcode.html#generator:Xcode" title="Xcode"><code class="xref cmake cmake-generator docutils literal notranslate"><span class="pre">Xcode</span></code></a> generators do not support
+this property and will ignore it.</p>
+</div>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+  <div>
+    <h4>Previous topic</h4>
+    <p class="topless"><a href="OBJECT_DEPENDS.html"
+                          title="previous chapter">OBJECT_DEPENDS</a></p>
+  </div>
+  <div>
+    <h4>Next topic</h4>
+    <p class="topless"><a href="OBJECT_OUTPUTS.html"
+                          title="next chapter">OBJECT_OUTPUTS</a></p>
+  </div>
+  <div role="note" aria-label="source link">
+    <h3>This Page</h3>
+    <ul class="this-page-menu">
+      <li><a href="../_sources/prop_sf/OBJECT_NAME.rst.txt"
+            rel="nofollow">Show Source</a></li>
+    </ul>
+   </div>
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="OBJECT_OUTPUTS.html" title="OBJECT_OUTPUTS"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="OBJECT_DEPENDS.html" title="OBJECT_DEPENDS"
+             >previous</a> |</li>
+  <li>
+    <label class="sidebar-toggle" for="sidebar-check"></label>
+  </li>
+  <li class="rootlink">
+    <img src="../_static/cmake-logo-16.png" width="16" height="16" alt=""/>
+    <a href="https://cmake.org/">CMake 4.5.2</a>
+    <span class="reldelim1"> &#187;</span>
+  </li>
+  <li>
+    <a href="../index.html">Documentation</a> &#187;
+  </li>
+
+          <li class="nav-item nav-item-1"><a href="../manual/cmake-properties.7.html" >cmake-properties(7)</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">OBJECT_NAME</a></li> 
+      </ul>
+    </div>
+
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2000-2026 Kitware, Inc. and Contributors.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+    </div>
+<script type="text/javascript">
+(function() {
+  "use strict";
+  const hide = () => document.getElementById("sidebar-check").checked = false;
+  addEventListener("keydown", e => (e.key === "Escape") && hide());
+  addEventListener("click", e => (e.target.tagName === "A") && hide());
+  addEventListener("hashchange", hide)
+})();
+</script>
+  </body>
+</html>

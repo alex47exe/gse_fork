@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>FIXTURES_SETUP &mdash; CMake 4.5.2 Documentation</title>
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=a3862c66" />
+    <link rel="stylesheet" type="text/css" href="../_static/cmake.css?v=d27bb136" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    
+    <script src="../_static/documentation_options.js?v=cd7592eb"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    
+    <link rel="icon" href="../_static/cmake-favicon.ico"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="GENERATED_RESOURCE_SPEC_FILE" href="GENERATED_RESOURCE_SPEC_FILE.html" />
+    <link rel="prev" title="FIXTURES_REQUIRED" href="FIXTURES_REQUIRED.html" />
+ 
+
+  </head><body>
+    <input id="sidebar-check" type="checkbox" />
+    <label id="sidebar-overlay" for="sidebar-check"></label>
+
+
+
+    <div class="related relbar1" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="GENERATED_RESOURCE_SPEC_FILE.html" title="GENERATED_RESOURCE_SPEC_FILE"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="FIXTURES_REQUIRED.html" title="FIXTURES_REQUIRED"
+             accesskey="P">previous</a> |</li>
+  <li>
+    <label class="sidebar-toggle" for="sidebar-check"></label>
+  </li>
+  <li class="rootlink">
+    <img src="../_static/cmake-logo-16.png" width="16" height="16" alt=""/>
+    <a href="https://cmake.org/">CMake 4.5.2</a>
+    <span class="reldelim1"> &#187;</span>
+  </li>
+  <li>
+    <a href="../index.html">Documentation</a> &#187;
+  </li>
+
+          <li class="nav-item nav-item-1"><a href="../manual/cmake-properties.7.html" accesskey="U">cmake-properties(7)</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">FIXTURES_SETUP</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="fixtures-setup">
+<span id="prop_test:FIXTURES_SETUP"></span><h1>FIXTURES_SETUP<a class="headerlink" href="#fixtures-setup" title="Link to this heading">¶</a></h1>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.7.</span></p>
+</div>
+<p>Specifies a list of fixtures for which the test is to be treated as a setup
+test. These fixture names are distinct from test case names and are not
+required to have any similarity to the names of tests associated with them.</p>
+<p>Fixture setup tests are ordinary tests with all of the usual test
+functionality. Setting the <code class="docutils literal notranslate"><span class="pre">FIXTURES_SETUP</span></code> property for a test has two
+primary effects:</p>
+<ul class="simple">
+<li><p>CTest will ensure the test executes before any other test which lists the
+fixture name(s) in its <span class="target" id="index-0-prop_test:FIXTURES_REQUIRED"></span><a class="reference internal" href="FIXTURES_REQUIRED.html#prop_test:FIXTURES_REQUIRED" title="FIXTURES_REQUIRED"><code class="xref cmake cmake-prop_test docutils literal notranslate"><span class="pre">FIXTURES_REQUIRED</span></code></a> property.</p></li>
+<li><p>If CTest is asked to run only a subset of tests (e.g. using regular
+expressions or the <code class="docutils literal notranslate"><span class="pre">--rerun-failed</span></code> option) and the setup test is not in
+the set of tests to run, it will automatically be added if any tests in the
+set require any fixture listed in <code class="docutils literal notranslate"><span class="pre">FIXTURES_SETUP</span></code>.</p></li>
+</ul>
+<p>A setup test can have multiple fixtures listed in its <code class="docutils literal notranslate"><span class="pre">FIXTURES_SETUP</span></code>
+property. It will execute once for all of them, not once for each fixture. A
+fixture can also have more than one setup test defined. If there are multiple
+setup tests for a fixture, projects can control their order with the usual
+<span class="target" id="index-0-prop_test:DEPENDS"></span><a class="reference internal" href="DEPENDS.html#prop_test:DEPENDS" title="DEPENDS"><code class="xref cmake cmake-prop_test docutils literal notranslate"><span class="pre">DEPENDS</span></code></a> test property if necessary.</p>
+<p>A setup test is allowed to require other fixtures, but not any fixture listed
+in its <code class="docutils literal notranslate"><span class="pre">FIXTURES_SETUP</span></code> property. For example:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="c"># Ok: dependent fixture is different to setup</span>
+<span class="nf">set_tests_properties(</span><span class="nb">setupFoo</span><span class="w"> </span><span class="no">PROPERTIES</span>
+<span class="w">  </span><span class="no">FIXTURES_SETUP</span><span class="w">    </span><span class="nb">Foo</span>
+<span class="w">  </span><span class="no">FIXTURES_REQUIRED</span><span class="w"> </span><span class="nb">Bar</span>
+<span class="nf">)</span>
+
+<span class="c"># Error: cannot require same fixture as setup</span>
+<span class="nf">set_tests_properties(</span><span class="nb">setupFoo</span><span class="w"> </span><span class="no">PROPERTIES</span>
+<span class="w">  </span><span class="no">FIXTURES_SETUP</span><span class="w">    </span><span class="nb">Foo</span>
+<span class="w">  </span><span class="no">FIXTURES_REQUIRED</span><span class="w"> </span><span class="nb">Foo</span>
+<span class="nf">)</span>
+</pre></div>
+</div>
+<p>If any of a fixture's setup tests fail, none of the tests listing that fixture
+in its <span class="target" id="index-1-prop_test:FIXTURES_REQUIRED"></span><a class="reference internal" href="FIXTURES_REQUIRED.html#prop_test:FIXTURES_REQUIRED" title="FIXTURES_REQUIRED"><code class="xref cmake cmake-prop_test docutils literal notranslate"><span class="pre">FIXTURES_REQUIRED</span></code></a> property will be run. Cleanup tests will,
+however, still be executed.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 4.5: </span>The <span class="target" id="index-0-prop_test:FIXTURE_REPEAT_MODE"></span><a class="reference internal" href="FIXTURE_REPEAT_MODE.html#prop_test:FIXTURE_REPEAT_MODE" title="FIXTURE_REPEAT_MODE"><code class="xref cmake cmake-prop_test docutils literal notranslate"><span class="pre">FIXTURE_REPEAT_MODE</span></code></a> property selects how a fixture behaves
+when <span class="target" id="index-0-manual:ctest(1)"></span><a class="reference internal" href="../manual/ctest.1.html#manual:ctest(1)" title="ctest(1)"><code class="xref cmake cmake-manual docutils literal notranslate"><span class="pre">ctest(1)</span></code></a> repeats tests with <a class="reference internal" href="../manual/ctest.1.html#cmdoption-ctest-repeat"><code class="xref std std-option docutils literal notranslate"><span class="pre">--repeat</span></code></a>.  See
+also <span class="target" id="index-0-policy:CMP0224"></span><a class="reference internal" href="../policy/CMP0224.html#policy:CMP0224" title="CMP0224"><code class="xref cmake cmake-policy docutils literal notranslate"><span class="pre">CMP0224</span></code></a>.</p>
+</div>
+<p>See <span class="target" id="index-2-prop_test:FIXTURES_REQUIRED"></span><a class="reference internal" href="FIXTURES_REQUIRED.html#prop_test:FIXTURES_REQUIRED" title="FIXTURES_REQUIRED"><code class="xref cmake cmake-prop_test docutils literal notranslate"><span class="pre">FIXTURES_REQUIRED</span></code></a> for a more complete discussion of how to use
+test fixtures.</p>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+  <div>
+    <h4>Previous topic</h4>
+    <p class="topless"><a href="FIXTURES_REQUIRED.html"
+                          title="previous chapter">FIXTURES_REQUIRED</a></p>
+  </div>
+  <div>
+    <h4>Next topic</h4>
+    <p class="topless"><a href="GENERATED_RESOURCE_SPEC_FILE.html"
+                          title="next chapter">GENERATED_RESOURCE_SPEC_FILE</a></p>
+  </div>
+  <div role="note" aria-label="source link">
+    <h3>This Page</h3>
+    <ul class="this-page-menu">
+      <li><a href="../_sources/prop_test/FIXTURES_SETUP.rst.txt"
+            rel="nofollow">Show Source</a></li>
+    </ul>
+   </div>
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="GENERATED_RESOURCE_SPEC_FILE.html" title="GENERATED_RESOURCE_SPEC_FILE"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="FIXTURES_REQUIRED.html" title="FIXTURES_REQUIRED"
+             >previous</a> |</li>
+  <li>
+    <label class="sidebar-toggle" for="sidebar-check"></label>
+  </li>
+  <li class="rootlink">
+    <img src="../_static/cmake-logo-16.png" width="16" height="16" alt=""/>
+    <a href="https://cmake.org/">CMake 4.5.2</a>
+    <span class="reldelim1"> &#187;</span>
+  </li>
+  <li>
+    <a href="../index.html">Documentation</a> &#187;
+  </li>
+
+          <li class="nav-item nav-item-1"><a href="../manual/cmake-properties.7.html" >cmake-properties(7)</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">FIXTURES_SETUP</a></li> 
+      </ul>
+    </div>
+
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2000-2026 Kitware, Inc. and Contributors.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+    </div>
+<script type="text/javascript">
+(function() {
+  "use strict";
+  const hide = () => document.getElementById("sidebar-check").checked = false;
+  addEventListener("keydown", e => (e.key === "Escape") && hide());
+  addEventListener("click", e => (e.target.tagName === "A") && hide());
+  addEventListener("hashchange", hide)
+})();
+</script>
+  </body>
+</html>

@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>install &mdash; CMake 4.5.2 Documentation</title>
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=a3862c66" />
+    <link rel="stylesheet" type="text/css" href="../_static/cmake.css?v=d27bb136" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    
+    <script src="../_static/documentation_options.js?v=cd7592eb"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    
+    <link rel="icon" href="../_static/cmake-favicon.ico"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="link_directories" href="link_directories.html" />
+    <link rel="prev" title="include_regular_expression" href="include_regular_expression.html" />
+ 
+
+  </head><body>
+    <input id="sidebar-check" type="checkbox" />
+    <label id="sidebar-overlay" for="sidebar-check"></label>
+
+
+
+    <div class="related relbar1" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="right" >
+          <a href="link_directories.html" title="link_directories"
+             accesskey="N">next</a> |</li>
+        <li class="right" >
+          <a href="include_regular_expression.html" title="include_regular_expression"
+             accesskey="P">previous</a> |</li>
+  <li>
+    <label class="sidebar-toggle" for="sidebar-check"></label>
+  </li>
+  <li class="rootlink">
+    <img src="../_static/cmake-logo-16.png" width="16" height="16" alt=""/>
+    <a href="https://cmake.org/">CMake 4.5.2</a>
+    <span class="reldelim1"> &#187;</span>
+  </li>
+  <li>
+    <a href="../index.html">Documentation</a> &#187;
+  </li>
+
+          <li class="nav-item nav-item-1"><a href="../manual/cmake-commands.7.html" accesskey="U">cmake-commands(7)</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">install</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="install">
+<span id="command:install"></span><h1><a class="toc-backref" href="#id1" role="doc-backlink">install</a><a class="headerlink" href="#install" title="Link to this heading">¶</a></h1>
+<nav class="contents" id="contents">
+<p class="topic-title">Contents</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="#install" id="id1">install</a></p>
+<ul>
+<li><p><a class="reference internal" href="#synopsis" id="id2">Synopsis</a></p></li>
+<li><p><a class="reference internal" href="#introduction" id="id3">Introduction</a></p>
+<ul>
+<li><p><a class="reference internal" href="#common-options" id="id4">Common Options</a></p></li>
+</ul>
+</li>
+<li><p><a class="reference internal" href="#signatures" id="id5">Signatures</a></p></li>
+<li><p><a class="reference internal" href="#examples" id="id6">Examples</a></p>
+<ul>
+<li><p><a class="reference internal" href="#example-install-targets-with-per-artifact-components" id="id7">Example: Install Targets with Per-Artifact Components</a></p></li>
+<li><p><a class="reference internal" href="#example-install-targets-to-per-config-destinations" id="id8">Example: Install Targets to Per-Config Destinations</a></p></li>
+</ul>
+</li>
+<li><p><a class="reference internal" href="#generated-installation-script" id="id9">Generated Installation Script</a></p></li>
+</ul>
+</li>
+</ul>
+</nav>
+<p>Specify rules to run at install time.</p>
+<section id="synopsis">
+<h2><a class="toc-backref" href="#id2" role="doc-backlink">Synopsis</a><a class="headerlink" href="#synopsis" title="Link to this heading">¶</a></h2>
+<pre class="literal-block">install(<a class="reference internal" href="#targets">TARGETS</a> &lt;target&gt;... [...])
+install(<a class="reference internal" href="#imported-runtime-artifacts">IMPORTED_RUNTIME_ARTIFACTS</a> &lt;target&gt;... [...])
+install({<a class="reference internal" href="#files">FILES</a> | <a class="reference internal" href="#programs">PROGRAMS</a>} &lt;file&gt;... [...])
+install(<a class="reference internal" href="#directory">DIRECTORY</a> &lt;dir&gt;... [...])
+install(<a class="reference internal" href="#script">SCRIPT</a> &lt;file&gt; [...])
+install(<a class="reference internal" href="#code">CODE</a> &lt;code&gt; [...])
+install(<a class="reference internal" href="#export">EXPORT</a> &lt;export-name&gt; [...])
+install(<a class="reference internal" href="#package-info">PACKAGE_INFO</a> &lt;package-name&gt; [...])
+install(<a class="reference internal" href="#runtime-dependency-set">RUNTIME_DEPENDENCY_SET</a> &lt;set-name&gt; [...])
+install(<a class="reference internal" href="#sbom">SBOM</a> &lt;sbom-name&gt; [...])</pre>
+</section>
+<section id="introduction">
+<h2><a class="toc-backref" href="#id3" role="doc-backlink">Introduction</a><a class="headerlink" href="#introduction" title="Link to this heading">¶</a></h2>
+<p>This command generates installation rules for a project.  Install rules
+specified by calls to the <code class="docutils literal notranslate"><span class="pre">install()</span></code> command within a source directory
+are executed in order during installation.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.14: </span>Install rules in subdirectories
+added by calls to the <span class="target" id="index-0-command:add_subdirectory"></span><a class="reference internal" href="add_subdirectory.html#command:add_subdirectory" title="add_subdirectory"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">add_subdirectory()</span></code></a> command are interleaved
+with those in the parent directory to run in the order declared (see
+policy <span class="target" id="index-0-policy:CMP0082"></span><a class="reference internal" href="../policy/CMP0082.html#policy:CMP0082" title="CMP0082"><code class="xref cmake cmake-policy docutils literal notranslate"><span class="pre">CMP0082</span></code></a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.22: </span>The environment variable <span class="target" id="index-0-envvar:CMAKE_INSTALL_MODE"></span><a class="reference internal" href="../envvar/CMAKE_INSTALL_MODE.html#envvar:CMAKE_INSTALL_MODE" title="CMAKE_INSTALL_MODE"><code class="xref cmake cmake-envvar docutils literal notranslate"><span class="pre">CMAKE_INSTALL_MODE</span></code></a> can override the
+default copying behavior of <code class="docutils literal notranslate"><span class="pre">install()</span></code>.</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.31: </span>Projects can enable <span class="target" id="index-0-prop_gbl:INSTALL_PARALLEL"></span><a class="reference internal" href="../prop_gbl/INSTALL_PARALLEL.html#prop_gbl:INSTALL_PARALLEL" title="INSTALL_PARALLEL"><code class="xref cmake cmake-prop_gbl docutils literal notranslate"><span class="pre">INSTALL_PARALLEL</span></code></a> to enable a parallel
+installation. When using the parallel install, subdirectories added by calls
+to the <span class="target" id="index-1-command:add_subdirectory"></span><a class="reference internal" href="add_subdirectory.html#command:add_subdirectory" title="add_subdirectory"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">add_subdirectory()</span></code></a> command are installed independently
+and the order that install rules added in different subdirectories will run is
+not guaranteed.</p>
+</div>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.5: </span>Some generators provide <code class="docutils literal notranslate"><span class="pre">install_prep/</span></code> build targets that build only the
+prerequisites of an installation.  See <a class="reference internal" href="../manual/cmake-buildsystem.7.html#install-preparation-targets"><span class="std std-ref">Install Preparation Targets</span></a>.</p>
+</div>
+<section id="common-options">
+<h3><a class="toc-backref" href="#id4" role="doc-backlink">Common Options</a><a class="headerlink" href="#common-options" title="Link to this heading">¶</a></h3>
+<p>There are multiple signatures for this command.  Some of them define
+installation options for files and targets.  Options common to
+multiple signatures are covered here but they are valid only for
+signatures that specify them.  The common options are:</p>
+<dl>
+<dt><code class="docutils literal notranslate"><span class="pre">DESTINATION</span> <span class="pre">&lt;dir&gt;</span></code></dt><dd><p>Specify the directory on disk to which a file will be installed.
+<code class="docutils literal notranslate"><span class="pre">&lt;dir&gt;</span></code> should be a relative path.  An absolute path is allowed,
+but not recommended.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.4: </span>The <span class="target" id="index-0-diagnostic:CMD_INSTALL_ABSOLUTE_DESTINATION"></span><a class="reference internal" href="../diagnostic/CMD_INSTALL_ABSOLUTE_DESTINATION.html#diagnostic:CMD_INSTALL_ABSOLUTE_DESTINATION" title="CMD_INSTALL_ABSOLUTE_DESTINATION"><code class="xref cmake cmake-diagnostic docutils literal notranslate"><span class="pre">CMD_INSTALL_ABSOLUTE_DESTINATION</span></code></a> diagnostic can be
+enabled to warn or error out when an absolute destination is provided.</p>
+</div>
+<p>When a relative path is given, it is interpreted relative to the value
+of the <span class="target" id="index-0-variable:CMAKE_INSTALL_PREFIX"></span><a class="reference internal" href="../variable/CMAKE_INSTALL_PREFIX.html#variable:CMAKE_INSTALL_PREFIX" title="CMAKE_INSTALL_PREFIX"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">CMAKE_INSTALL_PREFIX</span></code></a> variable.
+The prefix can be relocated at install time using the <code class="docutils literal notranslate"><span class="pre">DESTDIR</span></code>
+mechanism explained in the <span class="target" id="index-1-variable:CMAKE_INSTALL_PREFIX"></span><a class="reference internal" href="../variable/CMAKE_INSTALL_PREFIX.html#variable:CMAKE_INSTALL_PREFIX" title="CMAKE_INSTALL_PREFIX"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">CMAKE_INSTALL_PREFIX</span></code></a> variable
+documentation.</p>
+<p>As absolute paths do not work with the <code class="docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">--install</span></code> command's
+<a class="reference internal" href="../manual/cmake.1.html#cmdoption-cmake--install-0"><code class="xref std std-option docutils literal notranslate"><span class="pre">--prefix</span></code></a> option, or with the
+<span class="target" id="index-0-manual:cpack(1)"></span><a class="reference internal" href="../manual/cpack.1.html#manual:cpack(1)" title="cpack(1)"><code class="xref cmake cmake-manual docutils literal notranslate"><span class="pre">cpack</span></code></a> installer generators, it is strongly recommended
+to use relative paths throughout for best support by package maintainers.
+In particular, there is no need to make paths absolute by prepending
+<span class="target" id="index-2-variable:CMAKE_INSTALL_PREFIX"></span><a class="reference internal" href="../variable/CMAKE_INSTALL_PREFIX.html#variable:CMAKE_INSTALL_PREFIX" title="CMAKE_INSTALL_PREFIX"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">CMAKE_INSTALL_PREFIX</span></code></a>; this prefix is used by default if
+the DESTINATION is a relative path.</p>
+<p>If an absolute path (with a leading slash or drive letter) is given
+it is used verbatim.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.31: </span><code class="docutils literal notranslate"><span class="pre">&lt;dir&gt;</span></code> will be normalized according to the same
+<a class="reference internal" href="cmake_path.html#normalization"><span class="std std-ref">normalization rules</span></a> as the
+<span class="target" id="index-0-command:cmake_path"></span><a class="reference internal" href="cmake_path.html#command:cmake_path" title="cmake_path"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">cmake_path()</span></code></a> command.</p>
+</div>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">PERMISSIONS</span> <span class="pre">&lt;permission&gt;...</span></code></dt><dd><p>Specify permissions for installed files.  Valid permissions are
+<code class="docutils literal notranslate"><span class="pre">OWNER_READ</span></code>, <code class="docutils literal notranslate"><span class="pre">OWNER_WRITE</span></code>, <code class="docutils literal notranslate"><span class="pre">OWNER_EXECUTE</span></code>, <code class="docutils literal notranslate"><span class="pre">GROUP_READ</span></code>,
+<code class="docutils literal notranslate"><span class="pre">GROUP_WRITE</span></code>, <code class="docutils literal notranslate"><span class="pre">GROUP_EXECUTE</span></code>, <code class="docutils literal notranslate"><span class="pre">WORLD_READ</span></code>, <code class="docutils literal notranslate"><span class="pre">WORLD_WRITE</span></code>,
+<code class="docutils literal notranslate"><span class="pre">WORLD_EXECUTE</span></code>, <code class="docutils literal notranslate"><span class="pre">SETUID</span></code>, and <code class="docutils literal notranslate"><span class="pre">SETGID</span></code>.  Permissions that do
+not make sense on certain platforms are ignored on those platforms.</p>
+<p>If this option is used multiple times in a single call, its list
+of permissions accumulates.  If an <span class="target" id="index-0-command:install"></span><a class="reference internal" href="#targets" title="install(targets)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(TARGETS)</span></code></a> call
+uses <a class="reference internal" href="#artifact-kind">&lt;artifact-kind&gt;</a> arguments, a separate list of permissions
+is accumulated for each kind of artifact.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">CONFIGURATIONS</span> <span class="pre">&lt;config&gt;...</span></code></dt><dd><p>Specify a list of build configurations for which the install rule
+applies (Debug, Release, etc.).</p>
+<p>If this option is used multiple times in a single call, its list
+of configurations accumulates.  If an <span class="target" id="index-1-command:install"></span><a class="reference internal" href="#targets" title="install(targets)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(TARGETS)</span></code></a>
+call uses <a class="reference internal" href="#artifact-kind">&lt;artifact-kind&gt;</a> arguments, a separate list of
+configurations is accumulated for each kind of artifact.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">COMPONENT</span> <span class="pre">&lt;component&gt;</span></code></dt><dd><p>Specify an installation component name with which the install rule
+is associated, such as <code class="docutils literal notranslate"><span class="pre">Runtime</span></code> or <code class="docutils literal notranslate"><span class="pre">Development</span></code>.  During
+component-specific installation only install rules associated with
+the given component name will be executed.  During a full installation
+all components are installed unless marked with <code class="docutils literal notranslate"><span class="pre">EXCLUDE_FROM_ALL</span></code>.
+If <code class="docutils literal notranslate"><span class="pre">COMPONENT</span></code> is not provided a default component &quot;Unspecified&quot; is
+created.  The default component name may be controlled with the
+<span class="target" id="index-0-variable:CMAKE_INSTALL_DEFAULT_COMPONENT_NAME"></span><a class="reference internal" href="../variable/CMAKE_INSTALL_DEFAULT_COMPONENT_NAME.html#variable:CMAKE_INSTALL_DEFAULT_COMPONENT_NAME" title="CMAKE_INSTALL_DEFAULT_COMPONENT_NAME"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">CMAKE_INSTALL_DEFAULT_COMPONENT_NAME</span></code></a> variable.</p>
+<p>Installation components can be then used by the <code class="docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">--install</span></code> command's
+<a class="reference internal" href="../manual/cmake.1.html#cmdoption-cmake-install-component"><code class="xref std std-option docutils literal notranslate"><span class="pre">--component</span></code></a> option and the
+<span class="target" id="index-0-module:CPackComponent"></span><a class="reference internal" href="../module/CPackComponent.html#module:CPackComponent" title="CPackComponent"><code class="xref cmake cmake-module docutils literal notranslate"><span class="pre">CPackComponent</span></code></a> module.  Global target <code class="docutils literal notranslate"><span class="pre">list_install_components</span></code>
+lists all available components.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.5: </span>Some generators provide an <code class="docutils literal notranslate"><span class="pre">install_prep/&lt;component&gt;</span></code> build target that
+builds the prerequisites of installing a component.  See
+<a class="reference internal" href="../manual/cmake-buildsystem.7.html#install-preparation-targets"><span class="std std-ref">Install Preparation Targets</span></a>.</p>
+</div>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">EXCLUDE_FROM_ALL</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.6.</span></p>
+</div>
+<p>Specify that the file is excluded from a full installation and only
+installed as part of a component-specific installation</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">OPTIONAL</span></code></dt><dd><p>Specify that it is not an error if the file to be installed does
+not exist.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">BUILD_DEPENDS</span> <span class="pre">&lt;dependency&gt;...</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.5.</span></p>
+</div>
+<p>Specify targets or files that need to be built before the install rule
+runs.  They are added as dependencies of the corresponding
+<a class="reference internal" href="../manual/cmake-buildsystem.7.html#install-preparation-targets"><span class="std std-ref">Install Preparation Targets</span></a>.  This is intended for dependencies
+that CMake cannot infer.</p>
+<p>Each entry naming an existing target or alias is a target dependency.
+Any other entry names a file, which must exist or be generated by the build.
+A relative file path is interpreted with respect to the current source
+directory if the file exists there, and otherwise with respect to the current
+binary directory.  If this option is used multiple times in a single call,
+its list of dependencies accumulates.</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.1: </span>Command signatures that install files may print messages during
+installation.  Use the <span class="target" id="index-0-variable:CMAKE_INSTALL_MESSAGE"></span><a class="reference internal" href="../variable/CMAKE_INSTALL_MESSAGE.html#variable:CMAKE_INSTALL_MESSAGE" title="CMAKE_INSTALL_MESSAGE"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">CMAKE_INSTALL_MESSAGE</span></code></a> variable
+to control which messages are printed.</p>
+</div>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.11: </span>Many of the <code class="docutils literal notranslate"><span class="pre">install()</span></code> variants implicitly create the directories
+containing the installed files. If
+<span class="target" id="index-0-variable:CMAKE_INSTALL_DEFAULT_DIRECTORY_PERMISSIONS"></span><a class="reference internal" href="../variable/CMAKE_INSTALL_DEFAULT_DIRECTORY_PERMISSIONS.html#variable:CMAKE_INSTALL_DEFAULT_DIRECTORY_PERMISSIONS" title="CMAKE_INSTALL_DEFAULT_DIRECTORY_PERMISSIONS"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">CMAKE_INSTALL_DEFAULT_DIRECTORY_PERMISSIONS</span></code></a> is set, these
+directories will be created with the permissions specified. Otherwise,
+they will be created according to the uname rules on Unix-like platforms.
+Windows platforms are unaffected.</p>
+</div>
+</section>
+</section>
+<section id="signatures">
+<h2><a class="toc-backref" href="#id5" role="doc-backlink">Signatures</a><a class="headerlink" href="#signatures" title="Link to this heading">¶</a></h2>
+<dl class="cmake signature">
+<dt class="sig sig-object cmake" id="targets">
+<span class="code cmake highlight sig-name descname"><span class="nf"><span class="pre">install(</span></span><span class="no"><span class="pre">TARGETS</span></span><span class="w"> </span><span class="nv"><span class="pre">&lt;target&gt;...</span></span><span class="w"> </span><span class="p"><span class="pre">[...]</span></span><span class="nf"><span class="pre">)</span></span></span><a class="headerlink" href="#targets" title="Link to this definition">¶</a></dt>
+<dd><p>Install target <a class="reference internal" href="../manual/cmake-buildsystem.7.html#output-artifacts"><span class="std std-ref">Output Artifacts</span></a> and associated files:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">install(</span><span class="no">TARGETS</span><span class="w"> </span><span class="nv">&lt;target&gt;...</span><span class="w"> </span><span class="p">[</span><span class="no">EXPORT</span><span class="w"> </span><span class="nv">&lt;export-name&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">RUNTIME_DEPENDENCIES</span><span class="w"> </span><span class="nv">&lt;arg&gt;...</span><span class="p">|</span><span class="no">RUNTIME_DEPENDENCY_SET</span><span class="w"> </span><span class="nv">&lt;set-name&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">RUNTIME_DEPENDENCY_TARGETS</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="nv">&lt;artifact-option&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="nv">&lt;artifact-kind&gt;</span><span class="w"> </span><span class="nv">&lt;artifact-option&gt;...</span><span class="p">]...</span>
+<span class="w">        </span><span class="p">[</span><span class="no">INCLUDES</span><span class="w"> </span><span class="no">DESTINATION</span><span class="w"> </span><span class="p">[</span><span class="nv">&lt;dir&gt;</span><span class="w"> </span><span class="p">...]]</span>
+<span class="w">        </span><span class="nf">)</span>
+</pre></div>
+</div>
+<p>where <code class="docutils literal notranslate"><span class="pre">&lt;artifact-option&gt;...</span></code> group may contain:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="p">[</span><span class="no">DESTINATION</span><span class="w"> </span><span class="nv">&lt;dir&gt;</span><span class="p">]</span>
+<span class="p">[</span><span class="no">PERMISSIONS</span><span class="w"> </span><span class="nv">&lt;permission&gt;...</span><span class="p">]</span>
+<span class="p">[</span><span class="no">CONFIGURATIONS</span><span class="w"> </span><span class="nv">&lt;config&gt;...</span><span class="p">]</span>
+<span class="p">[</span><span class="no">COMPONENT</span><span class="w"> </span><span class="nv">&lt;component&gt;</span><span class="p">]</span>
+<span class="p">[</span><span class="no">NAMELINK_COMPONENT</span><span class="w"> </span><span class="nv">&lt;component&gt;</span><span class="p">]</span>
+<span class="p">[</span><span class="no">OPTIONAL</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="no">EXCLUDE_FROM_ALL</span><span class="p">]</span>
+<span class="p">[</span><span class="no">NAMELINK_ONLY</span><span class="p">|</span><span class="no">NAMELINK_SKIP</span><span class="p">]</span>
+</pre></div>
+</div>
+<p>The first <code class="docutils literal notranslate"><span class="pre">&lt;artifact-option&gt;...</span></code> group applies to target
+<a class="reference internal" href="../manual/cmake-buildsystem.7.html#output-artifacts"><span class="std std-ref">Output Artifacts</span></a> that do not have a dedicated group specified
+later in the same call.</p>
+<p id="artifact-kind">Each <code class="docutils literal notranslate"><span class="pre">&lt;artifact-kind&gt;</span> <span class="pre">&lt;artifact-option&gt;...</span></code> group applies to
+<a class="reference internal" href="../manual/cmake-buildsystem.7.html#output-artifacts"><span class="std std-ref">Output Artifacts</span></a> of the specified artifact kind:</p>
+<dl>
+<dt><code class="docutils literal notranslate"><span class="pre">ARCHIVE</span></code></dt><dd><p>Target artifacts of this kind include:</p>
+<ul class="simple">
+<li><p><em>Static libraries</em>
+(except on macOS when marked as <code class="docutils literal notranslate"><span class="pre">FRAMEWORK</span></code>, see below);</p></li>
+<li><p><em>DLL import libraries</em>
+(on all Windows-based systems including Cygwin; they have extension
+<code class="docutils literal notranslate"><span class="pre">.lib</span></code>, in contrast to the <code class="docutils literal notranslate"><span class="pre">.dll</span></code> libraries that go to <code class="docutils literal notranslate"><span class="pre">RUNTIME</span></code>);</p></li>
+<li><p>On AIX, the <em>linker import file</em> created for executables with
+<span class="target" id="index-0-prop_tgt:ENABLE_EXPORTS"></span><a class="reference internal" href="../prop_tgt/ENABLE_EXPORTS.html#prop_tgt:ENABLE_EXPORTS" title="ENABLE_EXPORTS"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">ENABLE_EXPORTS</span></code></a> enabled.</p></li>
+<li><p>On macOS, the <em>linker import file</em> created for shared libraries with
+<span class="target" id="index-1-prop_tgt:ENABLE_EXPORTS"></span><a class="reference internal" href="../prop_tgt/ENABLE_EXPORTS.html#prop_tgt:ENABLE_EXPORTS" title="ENABLE_EXPORTS"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">ENABLE_EXPORTS</span></code></a> enabled (except when marked as <code class="docutils literal notranslate"><span class="pre">FRAMEWORK</span></code>,
+see below).</p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">LIBRARY</span></code></dt><dd><p>Target artifacts of this kind include:</p>
+<ul class="simple">
+<li><p><em>Shared libraries</em>, except</p>
+<ul>
+<li><p>DLLs (these go to <code class="docutils literal notranslate"><span class="pre">RUNTIME</span></code>, see below),</p></li>
+<li><p>on macOS when marked as <code class="docutils literal notranslate"><span class="pre">FRAMEWORK</span></code> (see below).</p></li>
+</ul>
+</li>
+<li><p><em>Module libraries</em></p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">RUNTIME</span></code></dt><dd><p>Target artifacts of this kind include:</p>
+<ul class="simple">
+<li><p><em>Executables</em>
+(except on macOS when marked as <code class="docutils literal notranslate"><span class="pre">MACOSX_BUNDLE</span></code>, see <code class="docutils literal notranslate"><span class="pre">BUNDLE</span></code> below);</p></li>
+<li><p>DLLs (on all Windows-based systems including Cygwin; note that the
+accompanying import libraries are of kind <code class="docutils literal notranslate"><span class="pre">ARCHIVE</span></code>).</p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">OBJECTS</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.9.</span></p>
+</div>
+<p>Object files associated with <em>object libraries</em>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">FRAMEWORK</span></code></dt><dd><p>Both static and shared libraries marked with the <code class="docutils literal notranslate"><span class="pre">FRAMEWORK</span></code>
+property are treated as <code class="docutils literal notranslate"><span class="pre">FRAMEWORK</span></code> targets on macOS.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">BUNDLE</span></code></dt><dd><p>Executables marked with the <span class="target" id="index-0-prop_tgt:MACOSX_BUNDLE"></span><a class="reference internal" href="../prop_tgt/MACOSX_BUNDLE.html#prop_tgt:MACOSX_BUNDLE" title="MACOSX_BUNDLE"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">MACOSX_BUNDLE</span></code></a> property are treated as
+<code class="docutils literal notranslate"><span class="pre">BUNDLE</span></code> targets on macOS.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">PUBLIC_HEADER</span></code></dt><dd><p>Any <span class="target" id="index-0-prop_tgt:PUBLIC_HEADER"></span><a class="reference internal" href="../prop_tgt/PUBLIC_HEADER.html#prop_tgt:PUBLIC_HEADER" title="PUBLIC_HEADER"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">PUBLIC_HEADER</span></code></a> files associated with a library are installed in
+the destination specified by the <code class="docutils literal notranslate"><span class="pre">PUBLIC_HEADER</span></code> argument on non-Apple
+platforms. Rules defined by this argument are ignored for <span class="target" id="index-0-prop_tgt:FRAMEWORK"></span><a class="reference internal" href="../prop_tgt/FRAMEWORK.html#prop_tgt:FRAMEWORK" title="FRAMEWORK"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">FRAMEWORK</span></code></a>
+libraries on Apple platforms because the associated files are installed
+into the appropriate locations inside the framework folder. See
+<span class="target" id="index-1-prop_tgt:PUBLIC_HEADER"></span><a class="reference internal" href="../prop_tgt/PUBLIC_HEADER.html#prop_tgt:PUBLIC_HEADER" title="PUBLIC_HEADER"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">PUBLIC_HEADER</span></code></a> for details.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">PRIVATE_HEADER</span></code></dt><dd><p>Similar to <code class="docutils literal notranslate"><span class="pre">PUBLIC_HEADER</span></code>, but for <code class="docutils literal notranslate"><span class="pre">PRIVATE_HEADER</span></code> files. See
+<span class="target" id="index-0-prop_tgt:PRIVATE_HEADER"></span><a class="reference internal" href="../prop_tgt/PRIVATE_HEADER.html#prop_tgt:PRIVATE_HEADER" title="PRIVATE_HEADER"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">PRIVATE_HEADER</span></code></a> for details.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">RESOURCE</span></code></dt><dd><p>Similar to <code class="docutils literal notranslate"><span class="pre">PUBLIC_HEADER</span></code> and <code class="docutils literal notranslate"><span class="pre">PRIVATE_HEADER</span></code>, but for
+<code class="docutils literal notranslate"><span class="pre">RESOURCE</span></code> files. See <span class="target" id="index-0-prop_tgt:RESOURCE"></span><a class="reference internal" href="../prop_tgt/RESOURCE.html#prop_tgt:RESOURCE" title="RESOURCE"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">RESOURCE</span></code></a> for details.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">FILE_SET</span> <span class="pre">&lt;set-name&gt;</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.23.</span></p>
+</div>
+<p><a class="reference internal" href="../manual/cmake-buildsystem.7.html#file-sets"><span class="std std-ref">File Sets</span></a> are defined by the <span class="target" id="index-0-command:target_sources"></span><a class="reference internal" href="target_sources.html#command:target_sources" title="target_sources(file_set)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">target_sources(FILE_SET)</span></code></a>
+command. If the file set <code class="docutils literal notranslate"><span class="pre">&lt;set-name&gt;</span></code> exists and is <code class="docutils literal notranslate"><span class="pre">PUBLIC</span></code> or
+<code class="docutils literal notranslate"><span class="pre">INTERFACE</span></code>, any files in the set of type <code class="docutils literal notranslate"><span class="pre">HEADERS</span></code> are installed under
+the destination (see below). Other types do not have any default
+destination, so <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code> option must be specified for each
+<code class="docutils literal notranslate"><span class="pre">FILE_SET</span></code>.
+The directory structure relative to the file set's base directories is
+preserved. For example, a file added to the file set as
+<code class="docutils literal notranslate"><span class="pre">/blah/include/myproj/here.h</span></code> with a base directory <code class="docutils literal notranslate"><span class="pre">/blah/include</span></code>
+would be installed to <code class="docutils literal notranslate"><span class="pre">myproj/here.h</span></code> below the destination.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">CXX_MODULES_BMI</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.28.</span></p>
+</div>
+<p>Any module files from C++ modules from <code class="docutils literal notranslate"><span class="pre">PUBLIC</span></code> sources in a file set of
+type <code class="docutils literal notranslate"><span class="pre">CXX_MODULES</span></code> will be installed to the given <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code>. All
+modules are placed directly in the destination as no directory structure is
+derived from the names of the modules. An empty <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code> may be used
+to suppress installing these files (for use in generic code).</p>
+</dd>
+</dl>
+<p>For regular executables, static libraries, shared libraries and module
+libraries, the <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code> argument is not required.  For these target
+types, when <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code> is omitted, a default destination will be taken
+from the appropriate variable from <span class="target" id="index-0-module:GNUInstallDirs"></span><a class="reference internal" href="../module/GNUInstallDirs.html#module:GNUInstallDirs" title="GNUInstallDirs"><code class="xref cmake cmake-module docutils literal notranslate"><span class="pre">GNUInstallDirs</span></code></a>, or set to a
+built-in default value if that variable is not defined.  The same is true for
+file sets of type <code class="docutils literal notranslate"><span class="pre">HEADERS</span></code>, and the public and private headers associated
+with the installed targets through the <span class="target" id="index-2-prop_tgt:PUBLIC_HEADER"></span><a class="reference internal" href="../prop_tgt/PUBLIC_HEADER.html#prop_tgt:PUBLIC_HEADER" title="PUBLIC_HEADER"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">PUBLIC_HEADER</span></code></a> and
+<span class="target" id="index-1-prop_tgt:PRIVATE_HEADER"></span><a class="reference internal" href="../prop_tgt/PRIVATE_HEADER.html#prop_tgt:PRIVATE_HEADER" title="PRIVATE_HEADER"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">PRIVATE_HEADER</span></code></a> target properties. A destination must always be
+provided for Apple bundles and frameworks.  A destination can be omitted for
+interface and object libraries, but they are handled differently (see the
+discussion of this topic toward the end of this section).</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.5: </span>A destination is no longer required for module libraries.  Previously,
+omitting <code class="docutils literal notranslate"><span class="pre">LIBRARY</span> <span class="pre">DESTINATION</span></code> for a module library was an error.</p>
+</div>
+<p>For shared libraries on DLL platforms, if neither <code class="docutils literal notranslate"><span class="pre">RUNTIME</span></code> nor <code class="docutils literal notranslate"><span class="pre">ARCHIVE</span></code>
+destinations are specified, both the <code class="docutils literal notranslate"><span class="pre">RUNTIME</span></code> and <code class="docutils literal notranslate"><span class="pre">ARCHIVE</span></code> components are
+installed to their default destinations. If either a <code class="docutils literal notranslate"><span class="pre">RUNTIME</span></code> or <code class="docutils literal notranslate"><span class="pre">ARCHIVE</span></code>
+destination is specified, the component is installed to that destination, and
+the other component is not installed. If both <code class="docutils literal notranslate"><span class="pre">RUNTIME</span></code> and <code class="docutils literal notranslate"><span class="pre">ARCHIVE</span></code>
+destinations are specified, then both components are installed to their
+respective destinations.</p>
+<p>For module libraries on DLL platforms, the default destination is the
+<code class="docutils literal notranslate"><span class="pre">RUNTIME</span></code> default rather than the <code class="docutils literal notranslate"><span class="pre">LIBRARY</span></code> default.  Only the default
+destination differs: a module library is always a <code class="docutils literal notranslate"><span class="pre">LIBRARY</span></code> artifact, so
+its <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code>, <code class="docutils literal notranslate"><span class="pre">COMPONENT</span></code>, <code class="docutils literal notranslate"><span class="pre">PERMISSIONS</span></code> and <code class="docutils literal notranslate"><span class="pre">CONFIGURATIONS</span></code>
+are taken from the <code class="docutils literal notranslate"><span class="pre">LIBRARY</span></code> arguments on every platform, and the
+<code class="docutils literal notranslate"><span class="pre">RUNTIME</span></code> arguments never apply to it.</p>
+<p>The following table shows the target types with their associated variables and
+built-in defaults that apply when no destination is given:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Target Type</p></th>
+<th class="head"><p>GNUInstallDirs Variable</p></th>
+<th class="head"><p>Built-In Default</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">RUNTIME</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_BINDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bin</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">LIBRARY</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_LIBDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">lib</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ARCHIVE</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_LIBDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">lib</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PRIVATE_HEADER</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_INCLUDEDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">include</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PUBLIC_HEADER</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_INCLUDEDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">include</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">FILE_SET</span></code> (type <code class="docutils literal notranslate"><span class="pre">HEADERS</span></code>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_INCLUDEDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">include</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>Projects wishing to follow the common practice of installing headers into a
+project-specific subdirectory may prefer using file sets with appropriate
+paths and base directories. Otherwise, they must provide a <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code>
+instead of being able to rely on the above (see next example below).</p>
+<p>To make packages compliant with distribution filesystem layout policies, if
+projects must specify a <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code>, it is strongly recommended that they use
+a path that begins with the appropriate relative <span class="target" id="index-1-module:GNUInstallDirs"></span><a class="reference internal" href="../module/GNUInstallDirs.html#module:GNUInstallDirs" title="GNUInstallDirs"><code class="xref cmake cmake-module docutils literal notranslate"><span class="pre">GNUInstallDirs</span></code></a> variable.
+This allows package maintainers to control the install destination by setting
+the appropriate cache variables.  The following example shows a static library
+being installed to the default destination provided by
+<span class="target" id="index-2-module:GNUInstallDirs"></span><a class="reference internal" href="../module/GNUInstallDirs.html#module:GNUInstallDirs" title="GNUInstallDirs"><code class="xref cmake cmake-module docutils literal notranslate"><span class="pre">GNUInstallDirs</span></code></a>, but with its headers installed to a project-specific
+subdirectory without using file sets:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">add_library(</span><span class="nb">mylib</span><span class="w"> </span><span class="no">STATIC</span><span class="w"> </span><span class="p">...</span><span class="nf">)</span>
+<span class="nf">set_target_properties(</span><span class="nb">mylib</span><span class="w"> </span><span class="no">PROPERTIES</span><span class="w"> </span><span class="no">PUBLIC_HEADER</span><span class="w"> </span><span class="nb">mylib.h</span><span class="nf">)</span>
+<span class="nf">include(</span><span class="nb">GNUInstallDirs</span><span class="nf">)</span>
+<span class="nf">install(</span><span class="no">TARGETS</span><span class="w"> </span><span class="nb">mylib</span>
+<span class="w">        </span><span class="no">PUBLIC_HEADER</span>
+<span class="w">          </span><span class="no">DESTINATION</span><span class="w"> </span><span class="o">${</span><span class="nt">CMAKE_INSTALL_INCLUDEDIR</span><span class="o">}</span><span class="na">/myproj</span>
+<span class="nf">)</span>
+</pre></div>
+</div>
+<p>In addition to the <a class="reference internal" href="#common-options">common options</a> listed above, each target can accept
+the following additional arguments:</p>
+<dl>
+<dt><code class="docutils literal notranslate"><span class="pre">NAMELINK_COMPONENT</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.12.</span></p>
+</div>
+<p>On some platforms a versioned shared library has a symbolic link such
+as:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>lib&lt;name&gt;.so -&gt; lib&lt;name&gt;.so.1
+</pre></div>
+</div>
+<p>where <code class="docutils literal notranslate"><span class="pre">lib&lt;name&gt;.so.1</span></code> is the soname of the library and <code class="docutils literal notranslate"><span class="pre">lib&lt;name&gt;.so</span></code>
+is a &quot;namelink&quot; allowing linkers to find the library when given
+<code class="docutils literal notranslate"><span class="pre">-l&lt;name&gt;</span></code>. The <code class="docutils literal notranslate"><span class="pre">NAMELINK_COMPONENT</span></code> option is similar to the
+<code class="docutils literal notranslate"><span class="pre">COMPONENT</span></code> option, but it changes the installation component of a shared
+library namelink if one is generated. If not specified, this defaults to the
+value of <code class="docutils literal notranslate"><span class="pre">COMPONENT</span></code>. It is an error to use this parameter outside of a
+<code class="docutils literal notranslate"><span class="pre">LIBRARY</span></code> block.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.27: </span>This parameter is also usable for an <code class="docutils literal notranslate"><span class="pre">ARCHIVE</span></code> block to manage
+the linker import file created, on macOS, for shared libraries with
+<span class="target" id="index-2-prop_tgt:ENABLE_EXPORTS"></span><a class="reference internal" href="../prop_tgt/ENABLE_EXPORTS.html#prop_tgt:ENABLE_EXPORTS" title="ENABLE_EXPORTS"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">ENABLE_EXPORTS</span></code></a> enabled.</p>
+</div>
+<p>See the <a class="reference internal" href="#example-install-targets-with-per-artifact-components">Example: Install Targets with Per-Artifact Components</a>
+for an example using <code class="docutils literal notranslate"><span class="pre">NAMELINK_COMPONENT</span></code>.</p>
+<p>This option is typically used for package managers that have separate
+runtime and development packages. For example, on Debian systems, the
+library is expected to be in the runtime package, and the headers and
+namelink are expected to be in the development package.</p>
+<p>See the <span class="target" id="index-0-prop_tgt:VERSION"></span><a class="reference internal" href="../prop_tgt/VERSION.html#prop_tgt:VERSION" title="VERSION"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">VERSION</span></code></a> and <span class="target" id="index-0-prop_tgt:SOVERSION"></span><a class="reference internal" href="../prop_tgt/SOVERSION.html#prop_tgt:SOVERSION" title="SOVERSION"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">SOVERSION</span></code></a> target properties for
+details on creating versioned shared libraries.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">NAMELINK_ONLY</span></code></dt><dd><p>This option causes the installation of only the namelink when a library
+target is installed. On platforms where versioned shared libraries do not
+have namelinks or when a library is not versioned, the <code class="docutils literal notranslate"><span class="pre">NAMELINK_ONLY</span></code>
+option installs nothing. It is an error to use this parameter outside of a
+<code class="docutils literal notranslate"><span class="pre">LIBRARY</span></code> block.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.27: </span>This parameter is also usable for an <code class="docutils literal notranslate"><span class="pre">ARCHIVE</span></code> block to manage
+the linker import file created, on macOS, for shared libraries with
+<span class="target" id="index-3-prop_tgt:ENABLE_EXPORTS"></span><a class="reference internal" href="../prop_tgt/ENABLE_EXPORTS.html#prop_tgt:ENABLE_EXPORTS" title="ENABLE_EXPORTS"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">ENABLE_EXPORTS</span></code></a> enabled.</p>
+</div>
+<p>When <code class="docutils literal notranslate"><span class="pre">NAMELINK_ONLY</span></code> is given, either <code class="docutils literal notranslate"><span class="pre">NAMELINK_COMPONENT</span></code> or
+<code class="docutils literal notranslate"><span class="pre">COMPONENT</span></code> may be used to specify the installation component of the
+namelink, but <code class="docutils literal notranslate"><span class="pre">COMPONENT</span></code> should generally be preferred.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">NAMELINK_SKIP</span></code></dt><dd><p>Similar to <code class="docutils literal notranslate"><span class="pre">NAMELINK_ONLY</span></code>, but it has the opposite effect: it causes the
+installation of library files other than the namelink when a library target
+is installed. When neither <code class="docutils literal notranslate"><span class="pre">NAMELINK_ONLY</span></code> or <code class="docutils literal notranslate"><span class="pre">NAMELINK_SKIP</span></code> are given,
+both portions are installed. On platforms where versioned shared libraries
+do not have symlinks or when a library is not versioned, <code class="docutils literal notranslate"><span class="pre">NAMELINK_SKIP</span></code>
+installs the library. It is an error to use this parameter outside of a
+<code class="docutils literal notranslate"><span class="pre">LIBRARY</span></code> block.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 3.27: </span>This parameter is also usable for an <code class="docutils literal notranslate"><span class="pre">ARCHIVE</span></code> block to manage
+the linker import file created, on macOS, for shared libraries with
+<span class="target" id="index-4-prop_tgt:ENABLE_EXPORTS"></span><a class="reference internal" href="../prop_tgt/ENABLE_EXPORTS.html#prop_tgt:ENABLE_EXPORTS" title="ENABLE_EXPORTS"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">ENABLE_EXPORTS</span></code></a> enabled.</p>
+</div>
+<p>If <code class="docutils literal notranslate"><span class="pre">NAMELINK_SKIP</span></code> is specified, <code class="docutils literal notranslate"><span class="pre">NAMELINK_COMPONENT</span></code> has no effect. It
+is not recommended to use <code class="docutils literal notranslate"><span class="pre">NAMELINK_SKIP</span></code> in conjunction with
+<code class="docutils literal notranslate"><span class="pre">NAMELINK_COMPONENT</span></code>.</p>
+</dd>
+</dl>
+<p>The <span class="target" id="index-2-command:install"></span><a class="reference internal" href="#targets" title="install(targets)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(TARGETS)</span></code></a> command can also accept the following
+options at the top level:</p>
+<dl>
+<dt><code class="docutils literal notranslate"><span class="pre">EXPORT</span></code></dt><dd><p>This option associates the installed target files with an export called
+<code class="docutils literal notranslate"><span class="pre">&lt;export-name&gt;</span></code>.  It must appear before any target options.
+To actually install the export file itself, call
+<span class="target" id="index-3-command:install"></span><a class="reference internal" href="#export" title="install(export)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(EXPORT)</span></code></a>, documented below.
+See documentation of the <span class="target" id="index-0-prop_tgt:EXPORT_NAME"></span><a class="reference internal" href="../prop_tgt/EXPORT_NAME.html#prop_tgt:EXPORT_NAME" title="EXPORT_NAME"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">EXPORT_NAME</span></code></a> target property to change
+the name of the exported target.</p>
+<p>If <code class="docutils literal notranslate"><span class="pre">EXPORT</span></code> is used and the targets include <code class="docutils literal notranslate"><span class="pre">PUBLIC</span></code> or <code class="docutils literal notranslate"><span class="pre">INTERFACE</span></code>
+file sets, all of them must be specified with <code class="docutils literal notranslate"><span class="pre">FILE_SET</span></code> arguments. All
+<code class="docutils literal notranslate"><span class="pre">PUBLIC</span></code> or <code class="docutils literal notranslate"><span class="pre">INTERFACE</span></code> file sets associated with a target are included
+in the export.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">INCLUDES</span> <span class="pre">DESTINATION</span></code></dt><dd><p>This option specifies a list of directories which will be added to the
+<span class="target" id="index-0-prop_tgt:INTERFACE_INCLUDE_DIRECTORIES"></span><a class="reference internal" href="../prop_tgt/INTERFACE_INCLUDE_DIRECTORIES.html#prop_tgt:INTERFACE_INCLUDE_DIRECTORIES" title="INTERFACE_INCLUDE_DIRECTORIES"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">INTERFACE_INCLUDE_DIRECTORIES</span></code></a> target property of the
+<code class="docutils literal notranslate"><span class="pre">&lt;targets&gt;</span></code> when exported by the <span class="target" id="index-4-command:install"></span><a class="reference internal" href="#export" title="install(export)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(EXPORT)</span></code></a> command.
+If a relative path is specified, it is treated as relative to the
+<span class="target" id="index-0-genex:INSTALL_PREFIX"></span><a class="reference internal" href="../manual/cmake-generator-expressions.7.html#genex:INSTALL_PREFIX" title="INSTALL_PREFIX"><code class="xref cmake cmake-genex docutils literal notranslate"><span class="pre">$&lt;INSTALL_PREFIX&gt;</span></code></a>.</p>
+<p>Unlike other <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code> arguments for the various <code class="docutils literal notranslate"><span class="pre">install()</span></code>
+subcommands, paths given after <code class="docutils literal notranslate"><span class="pre">INCLUDES</span> <span class="pre">DESTINATION</span></code> are used as
+given.  They are not normalized, nor assumed to be normalized, although
+it is recommended that they are given in normalized form (see
+<a class="reference internal" href="cmake_path.html#normalization"><span class="std std-ref">Normalization</span></a>).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">RUNTIME_DEPENDENCY_SET</span> <span class="pre">&lt;set-name&gt;</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.21.</span></p>
+</div>
+<p>This option causes all runtime dependencies of installed executable, shared
+library, and module targets to be added to the specified runtime dependency
+set. This set can then be installed with an
+<span class="target" id="index-5-command:install"></span><a class="reference internal" href="#runtime-dependency-set" title="install(runtime_dependency_set)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(RUNTIME_DEPENDENCY_SET)</span></code></a> command.</p>
+<p>This keyword and the <code class="docutils literal notranslate"><span class="pre">RUNTIME_DEPENDENCIES</span></code> keyword are mutually
+exclusive.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">RUNTIME_DEPENDENCIES</span> <span class="pre">&lt;arg&gt;...</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.21.</span></p>
+</div>
+<p>This option causes all runtime dependencies of installed executable, shared
+library, and module targets to be installed along with the targets
+themselves. The <code class="docutils literal notranslate"><span class="pre">RUNTIME</span></code>, <code class="docutils literal notranslate"><span class="pre">LIBRARY</span></code>, <code class="docutils literal notranslate"><span class="pre">FRAMEWORK</span></code>, and generic
+arguments are used to determine the properties (<code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code>,
+<code class="docutils literal notranslate"><span class="pre">COMPONENT</span></code>, etc.) of the installation of these dependencies.</p>
+<p><code class="docutils literal notranslate"><span class="pre">RUNTIME_DEPENDENCIES</span></code> is semantically equivalent to the following pair
+of calls:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">install(</span><span class="no">TARGETS</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="no">RUNTIME_DEPENDENCY_SET</span><span class="w"> </span><span class="nv">&lt;set-name&gt;</span><span class="nf">)</span>
+<span class="nf">install(</span><span class="no">RUNTIME_DEPENDENCY_SET</span><span class="w"> </span><span class="nv">&lt;set-name&gt;</span><span class="w"> </span><span class="nv">&lt;arg&gt;...</span><span class="nf">)</span>
+</pre></div>
+</div>
+<p>where <code class="docutils literal notranslate"><span class="pre">&lt;set-name&gt;</span></code> will be a randomly generated set name.
+<code class="docutils literal notranslate"><span class="pre">&lt;arg&gt;...</span></code> may include any of the following keywords supported by
+the <span class="target" id="index-6-command:install"></span><a class="reference internal" href="#runtime-dependency-set" title="install(runtime_dependency_set)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(RUNTIME_DEPENDENCY_SET)</span></code></a> command:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">DIRECTORIES</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">PRE_INCLUDE_REGEXES</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">PRE_EXCLUDE_REGEXES</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POST_INCLUDE_REGEXES</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POST_EXCLUDE_REGEXES</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POST_INCLUDE_FILES</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POST_EXCLUDE_FILES</span></code></p></li>
+</ul>
+<p>The <code class="docutils literal notranslate"><span class="pre">RUNTIME_DEPENDENCIES</span></code> and <code class="docutils literal notranslate"><span class="pre">RUNTIME_DEPENDENCY_SET</span></code> keywords are
+mutually exclusive.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">RUNTIME_DEPENDENCY_TARGETS</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.5.</span></p>
+</div>
+<p>This option installs runtime artifacts of non-imported <code class="docutils literal notranslate"><span class="pre">SHARED</span></code>
+library targets from the same build that appear on the computed
+link lines of the listed <code class="docutils literal notranslate"><span class="pre">&lt;target&gt;...</span></code> and, recursively, of those
+shared libraries.  The <code class="docutils literal notranslate"><span class="pre">RUNTIME</span></code>, <code class="docutils literal notranslate"><span class="pre">LIBRARY</span></code>, and <code class="docutils literal notranslate"><span class="pre">FRAMEWORK</span></code>
+destinations and other artifact options from this call apply to
+those artifacts (<code class="docutils literal notranslate"><span class="pre">RUNTIME</span></code> on DLL platforms, <code class="docutils literal notranslate"><span class="pre">LIBRARY</span></code>
+otherwise, and <code class="docutils literal notranslate"><span class="pre">FRAMEWORK</span></code> for macOS frameworks).</p>
+<p>Unlike <code class="docutils literal notranslate"><span class="pre">RUNTIME_DEPENDENCIES</span></code>, this option does not call
+<span class="target" id="index-0-command:file"></span><a class="reference internal" href="file.html#get-runtime-dependencies" title="file(get_runtime_dependencies)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">file(GET_RUNTIME_DEPENDENCIES)</span></code></a> and does not install files
+that are not CMake targets of the current build.</p>
+<p>This option may not be used with <code class="docutils literal notranslate"><span class="pre">EXPORT</span></code>.  The call may specify
+only runtime artifact groups (<code class="docutils literal notranslate"><span class="pre">RUNTIME</span></code>, <code class="docutils literal notranslate"><span class="pre">LIBRARY</span></code>,
+<code class="docutils literal notranslate"><span class="pre">FRAMEWORK</span></code>, and <code class="docutils literal notranslate"><span class="pre">BUNDLE</span></code>).</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Static, interface, and object libraries on a listed target's
+link line are traversed only to discover shared libraries; they
+are not themselves installed by this option.  Executables and
+module libraries are not installed transitively.  Imported
+targets are skipped.  Each <span class="target" id="index-7-command:install"></span><a class="reference internal" href="#targets" title="install(targets)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(TARGETS)</span></code></a> call with
+this option installs the collected shared libraries into the
+destinations of that call, even if another call already installs
+the same target.</p>
+</div>
+</dd>
+</dl>
+<p><a class="reference internal" href="../manual/cmake-buildsystem.7.html#interface-libraries"><span class="std std-ref">Interface Libraries</span></a> may be listed among the targets to install.
+They install no artifacts but will be included in an associated <code class="docutils literal notranslate"><span class="pre">EXPORT</span></code>.
+If <a class="reference internal" href="../manual/cmake-buildsystem.7.html#object-libraries"><span class="std std-ref">Object Libraries</span></a> are listed but given no destination for their
+object files, they will be exported as <a class="reference internal" href="../manual/cmake-buildsystem.7.html#interface-libraries"><span class="std std-ref">Interface Libraries</span></a>.
+This is sufficient to satisfy transitive usage requirements of other
+targets that link to the object libraries in their implementation.</p>
+<p>Installing a target with the <span class="target" id="index-0-prop_tgt:EXCLUDE_FROM_ALL"></span><a class="reference internal" href="../prop_tgt/EXCLUDE_FROM_ALL.html#prop_tgt:EXCLUDE_FROM_ALL" title="EXCLUDE_FROM_ALL"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">EXCLUDE_FROM_ALL</span></code></a> target property
+set to <code class="docutils literal notranslate"><span class="pre">TRUE</span></code> has undefined behavior.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.3: </span>An install destination given as a <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code> argument may
+use &quot;generator expressions&quot; with the syntax <code class="docutils literal notranslate"><span class="pre">$&lt;...&gt;</span></code>.  See the
+<span class="target" id="index-0-manual:cmake-generator-expressions(7)"></span><a class="reference internal" href="../manual/cmake-generator-expressions.7.html#manual:cmake-generator-expressions(7)" title="cmake-generator-expressions(7)"><code class="xref cmake cmake-manual docutils literal notranslate"><span class="pre">cmake-generator-expressions(7)</span></code></a> manual for available expressions.</p>
+</div>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.13: </span><span class="target" id="index-8-command:install"></span><a class="reference internal" href="#targets" title="install(targets)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(TARGETS)</span></code></a> can install targets that were created in
+other directories.  When using such cross-directory install rules, running
+<code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">install</span></code> (or similar) from a subdirectory will not guarantee that
+targets from other directories are up-to-date.  You can use
+<span class="target" id="index-0-command:target_link_libraries"></span><a class="reference internal" href="target_link_libraries.html#command:target_link_libraries" title="target_link_libraries"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">target_link_libraries()</span></code></a> or <span class="target" id="index-0-command:add_dependencies"></span><a class="reference internal" href="add_dependencies.html#command:add_dependencies" title="add_dependencies"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">add_dependencies()</span></code></a>
+to ensure that such out-of-directory targets are built before the
+subdirectory-specific install rules are run.</p>
+</div>
+</dd></dl>
+
+<dl class="cmake signature">
+<dt class="sig sig-object cmake" id="imported-runtime-artifacts">
+<span class="code cmake highlight sig-name descname"><span class="nf"><span class="pre">install(</span></span><span class="no"><span class="pre">IMPORTED_RUNTIME_ARTIFACTS</span></span><span class="w"> </span><span class="nv"><span class="pre">&lt;target&gt;...</span></span><span class="w"> </span><span class="p"><span class="pre">[...]</span></span><span class="nf"><span class="pre">)</span></span></span><a class="headerlink" href="#imported-runtime-artifacts" title="Link to this definition">¶</a></dt>
+<dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.21.</span></p>
+</div>
+<p>Install runtime artifacts of imported targets:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">install(</span><span class="no">IMPORTED_RUNTIME_ARTIFACTS</span><span class="w"> </span><span class="nv">&lt;target&gt;...</span>
+<span class="w">        </span><span class="p">[</span><span class="no">RUNTIME_DEPENDENCY_SET</span><span class="w"> </span><span class="nv">&lt;set-name&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[[</span><span class="no">LIBRARY</span><span class="p">|</span><span class="no">RUNTIME</span><span class="p">|</span><span class="no">FRAMEWORK</span><span class="p">|</span><span class="no">BUNDLE</span><span class="p">]</span>
+<span class="w">         </span><span class="p">[</span><span class="no">DESTINATION</span><span class="w"> </span><span class="nv">&lt;dir&gt;</span><span class="p">]</span>
+<span class="w">         </span><span class="p">[</span><span class="no">PERMISSIONS</span><span class="w"> </span><span class="nv">&lt;permission&gt;...</span><span class="p">]</span>
+<span class="w">         </span><span class="p">[</span><span class="no">CONFIGURATIONS</span><span class="w"> </span><span class="nv">&lt;config&gt;...</span><span class="p">]</span>
+<span class="w">         </span><span class="p">[</span><span class="no">COMPONENT</span><span class="w"> </span><span class="nv">&lt;component&gt;</span><span class="p">]</span>
+<span class="w">         </span><span class="p">[</span><span class="no">OPTIONAL</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="no">EXCLUDE_FROM_ALL</span><span class="p">]</span>
+<span class="w">        </span><span class="p">]...</span>
+<span class="w">        </span><span class="nf">)</span>
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">IMPORTED_RUNTIME_ARTIFACTS</span></code> form specifies rules for installing the
+runtime artifacts of imported targets. Projects may do this if they want to
+bundle outside executables or modules inside their installation. The
+<code class="docutils literal notranslate"><span class="pre">LIBRARY</span></code>, <code class="docutils literal notranslate"><span class="pre">RUNTIME</span></code>, <code class="docutils literal notranslate"><span class="pre">FRAMEWORK</span></code>, and <code class="docutils literal notranslate"><span class="pre">BUNDLE</span></code> arguments have the
+same semantics that they do in the <a class="reference internal" href="#targets">TARGETS</a> mode, except that an imported
+module library uses the default <code class="docutils literal notranslate"><span class="pre">LIBRARY</span></code> destination on all platforms,
+including DLL platforms. Only the runtime artifacts
+of imported targets are installed (except in the case of <span class="target" id="index-1-prop_tgt:FRAMEWORK"></span><a class="reference internal" href="../prop_tgt/FRAMEWORK.html#prop_tgt:FRAMEWORK" title="FRAMEWORK"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">FRAMEWORK</span></code></a>
+libraries, <span class="target" id="index-1-prop_tgt:MACOSX_BUNDLE"></span><a class="reference internal" href="../prop_tgt/MACOSX_BUNDLE.html#prop_tgt:MACOSX_BUNDLE" title="MACOSX_BUNDLE"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">MACOSX_BUNDLE</span></code></a> executables, and <span class="target" id="index-0-prop_tgt:BUNDLE"></span><a class="reference internal" href="../prop_tgt/BUNDLE.html#prop_tgt:BUNDLE" title="BUNDLE"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">BUNDLE</span></code></a>
+CFBundles.) For example, headers and import libraries associated with DLLs are
+not installed. In the case of <span class="target" id="index-2-prop_tgt:FRAMEWORK"></span><a class="reference internal" href="../prop_tgt/FRAMEWORK.html#prop_tgt:FRAMEWORK" title="FRAMEWORK"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">FRAMEWORK</span></code></a> libraries,
+<span class="target" id="index-2-prop_tgt:MACOSX_BUNDLE"></span><a class="reference internal" href="../prop_tgt/MACOSX_BUNDLE.html#prop_tgt:MACOSX_BUNDLE" title="MACOSX_BUNDLE"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">MACOSX_BUNDLE</span></code></a> executables, and <span class="target" id="index-1-prop_tgt:BUNDLE"></span><a class="reference internal" href="../prop_tgt/BUNDLE.html#prop_tgt:BUNDLE" title="BUNDLE"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">BUNDLE</span></code></a> CFBundles, the
+entire directory is installed.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">RUNTIME_DEPENDENCY_SET</span></code> option causes the runtime artifacts of the
+imported executable, shared library, and module library <code class="docutils literal notranslate"><span class="pre">targets</span></code> to be
+added to the <code class="docutils literal notranslate"><span class="pre">&lt;set-name&gt;</span></code> runtime dependency set. This set can then be
+installed with an <span class="target" id="index-9-command:install"></span><a class="reference internal" href="#runtime-dependency-set" title="install(runtime_dependency_set)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(RUNTIME_DEPENDENCY_SET)</span></code></a> command.</p>
+</dd></dl>
+
+<dl class="cmake signature">
+<dt class="sig sig-object cmake" id="files">
+<span class="code cmake highlight sig-name descname"><span class="nf"><span class="pre">install(</span></span><span class="no"><span class="pre">FILES</span></span><span class="w"> </span><span class="nv"><span class="pre">&lt;file&gt;...</span></span><span class="w"> </span><span class="p"><span class="pre">[...]</span></span><span class="nf"><span class="pre">)</span></span></span><a class="headerlink" href="#files" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object cmake" id="programs">
+<span class="code cmake highlight sig-name descname"><span class="nf"><span class="pre">install(</span></span><span class="no"><span class="pre">PROGRAMS</span></span><span class="w"> </span><span class="nv"><span class="pre">&lt;program&gt;...</span></span><span class="w"> </span><span class="p"><span class="pre">[...]</span></span><span class="nf"><span class="pre">)</span></span></span><a class="headerlink" href="#programs" title="Link to this definition">¶</a></dt>
+<dd><div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>If installing header files, consider using <a class="reference internal" href="../manual/cmake-buildsystem.7.html#file-sets"><span class="std std-ref">File Sets</span></a> defined by
+<span class="target" id="index-1-command:target_sources"></span><a class="reference internal" href="target_sources.html#command:target_sources" title="target_sources(file_set)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">target_sources(FILE_SET)</span></code></a> instead. File sets associate
+headers with a target and they install as part of the target. See the
+<span class="target" id="index-0-manual:cmake-buildsystem(7)"></span><a class="reference internal" href="../manual/cmake-buildsystem.7.html#manual:cmake-buildsystem(7)" title="cmake-buildsystem(7)"><code class="xref cmake cmake-manual docutils literal notranslate"><span class="pre">cmake-buildsystem(7)</span></code></a> manual for more details.</p>
+</div>
+<p>Install files or programs:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">install(</span><span class="p">&lt;</span><span class="no">FILES</span><span class="p">|</span><span class="no">PROGRAMS</span><span class="p">&gt;</span><span class="w"> </span><span class="nv">&lt;file&gt;...</span>
+<span class="w">        </span><span class="no">TYPE</span><span class="w"> </span><span class="nv">&lt;type&gt;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="no">DESTINATION</span><span class="w"> </span><span class="nv">&lt;dir&gt;</span>
+<span class="w">        </span><span class="p">[</span><span class="no">PERMISSIONS</span><span class="w"> </span><span class="nv">&lt;permission&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">CONFIGURATIONS</span><span class="w"> </span><span class="nv">&lt;config&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">COMPONENT</span><span class="w"> </span><span class="nv">&lt;component&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">BUILD_DEPENDS</span><span class="w"> </span><span class="nv">&lt;dependency&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">RENAME</span><span class="w"> </span><span class="nv">&lt;name&gt;</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="no">OPTIONAL</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="no">EXCLUDE_FROM_ALL</span><span class="p">]</span><span class="nf">)</span>
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">FILES</span></code> form specifies rules for installing files for a project.
+File names given as relative paths are interpreted with respect to the
+current source directory.  Files installed by this form are by default
+given permissions <code class="docutils literal notranslate"><span class="pre">OWNER_WRITE</span></code>, <code class="docutils literal notranslate"><span class="pre">OWNER_READ</span></code>, <code class="docutils literal notranslate"><span class="pre">GROUP_READ</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">WORLD_READ</span></code> if no <code class="docutils literal notranslate"><span class="pre">PERMISSIONS</span></code> argument is given.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">PROGRAMS</span></code> form is identical to the <code class="docutils literal notranslate"><span class="pre">FILES</span></code> form except that the
+default permissions for the installed file also include <code class="docutils literal notranslate"><span class="pre">OWNER_EXECUTE</span></code>,
+<code class="docutils literal notranslate"><span class="pre">GROUP_EXECUTE</span></code>, and <code class="docutils literal notranslate"><span class="pre">WORLD_EXECUTE</span></code>.  This form is intended to install
+programs that are not targets, such as shell scripts.  Use the <code class="docutils literal notranslate"><span class="pre">TARGETS</span></code>
+form to install targets built within the project.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.5: </span>Files named by the command that the build generates are inferred as
+dependencies of the <a class="reference internal" href="../manual/cmake-buildsystem.7.html#install-preparation-targets"><span class="std std-ref">Install Preparation Targets</span></a>.  Use the
+<code class="docutils literal notranslate"><span class="pre">BUILD_DEPENDS</span></code> option to name any other dependencies.</p>
+</div>
+<p>The list of files given to <code class="docutils literal notranslate"><span class="pre">FILES</span></code> or <code class="docutils literal notranslate"><span class="pre">PROGRAMS</span></code> may use
+&quot;generator expressions&quot; with the syntax <code class="docutils literal notranslate"><span class="pre">$&lt;...&gt;</span></code>.  See the
+<span class="target" id="index-1-manual:cmake-generator-expressions(7)"></span><a class="reference internal" href="../manual/cmake-generator-expressions.7.html#manual:cmake-generator-expressions(7)" title="cmake-generator-expressions(7)"><code class="xref cmake cmake-manual docutils literal notranslate"><span class="pre">cmake-generator-expressions(7)</span></code></a> manual for available expressions.
+However, if any item begins in a generator expression it must evaluate
+to a full path.</p>
+<p>The optional <code class="docutils literal notranslate"><span class="pre">RENAME</span> <span class="pre">&lt;name&gt;</span></code> argument is used to specify a name for the
+installed file that is different from the original file name.  Renaming
+is allowed only when a single file is installed by the command.</p>
+<p>Either a <code class="docutils literal notranslate"><span class="pre">TYPE</span></code> or a <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code> must be provided, but not both.
+A <code class="docutils literal notranslate"><span class="pre">TYPE</span></code> argument specifies the generic file type of the files being
+installed.  A destination will then be set automatically by taking the
+corresponding variable from <span class="target" id="index-3-module:GNUInstallDirs"></span><a class="reference internal" href="../module/GNUInstallDirs.html#module:GNUInstallDirs" title="GNUInstallDirs"><code class="xref cmake cmake-module docutils literal notranslate"><span class="pre">GNUInstallDirs</span></code></a>, or by using a
+built-in default if that variable is not defined.  See the table below for
+the supported file types and their corresponding variables and built-in
+defaults.  Projects can provide a <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code> argument instead of a
+file type if they wish to explicitly define the install destination.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">TYPE</span></code> Argument</p></th>
+<th class="head"><p>GNUInstallDirs Variable</p></th>
+<th class="head"><p>Built-In Default</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">BIN</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_BINDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bin</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SBIN</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_SBINDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sbin</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">LIB</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_LIBDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">lib</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INCLUDE</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_INCLUDEDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">include</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SYSCONF</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_SYSCONFDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">etc</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SHAREDSTATE</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_SHARESTATEDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">com</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">LOCALSTATE</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_LOCALSTATEDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">var</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">RUNSTATE</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_RUNSTATEDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&lt;LOCALSTATE</span> <span class="pre">dir&gt;/run</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DATA</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_DATADIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&lt;DATAROOT</span> <span class="pre">dir&gt;</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INFO</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_INFODIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&lt;DATAROOT</span> <span class="pre">dir&gt;/info</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">LOCALE</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_LOCALEDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&lt;DATAROOT</span> <span class="pre">dir&gt;/locale</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">MAN</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_MANDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&lt;DATAROOT</span> <span class="pre">dir&gt;/man</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DOC</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_DOCDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&lt;DATAROOT</span> <span class="pre">dir&gt;/doc</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">LIBEXEC</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_LIBEXECDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">libexec</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>Projects wishing to follow the common practice of installing headers into a
+project-specific subdirectory will need to provide a destination rather than
+rely on the above. Using file sets for headers instead of <code class="docutils literal notranslate"><span class="pre">install(FILES)</span></code>
+would be even better (see <span class="target" id="index-2-command:target_sources"></span><a class="reference internal" href="target_sources.html#command:target_sources" title="target_sources(file_set)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">target_sources(FILE_SET)</span></code></a>).</p>
+<p>Note that some of the types' built-in defaults use the <code class="docutils literal notranslate"><span class="pre">DATAROOT</span></code> directory as
+a prefix. The <code class="docutils literal notranslate"><span class="pre">DATAROOT</span></code> prefix is calculated similarly to the types, with
+<code class="docutils literal notranslate"><span class="pre">CMAKE_INSTALL_DATAROOTDIR</span></code> as the variable and <code class="docutils literal notranslate"><span class="pre">share</span></code> as the built-in
+default. You cannot use <code class="docutils literal notranslate"><span class="pre">DATAROOT</span></code> as a <code class="docutils literal notranslate"><span class="pre">TYPE</span></code> parameter; please use
+<code class="docutils literal notranslate"><span class="pre">DATA</span></code> instead.</p>
+<p>To make packages compliant with distribution filesystem layout policies, if
+projects must specify a <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code>, it is strongly recommended that they use
+a path that begins with the appropriate relative <span class="target" id="index-4-module:GNUInstallDirs"></span><a class="reference internal" href="../module/GNUInstallDirs.html#module:GNUInstallDirs" title="GNUInstallDirs"><code class="xref cmake cmake-module docutils literal notranslate"><span class="pre">GNUInstallDirs</span></code></a> variable.
+This allows package maintainers to control the install destination by setting
+the appropriate cache variables.  The following example shows how to follow
+this advice while installing an image to a project-specific documentation
+subdirectory:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">include(</span><span class="nb">GNUInstallDirs</span><span class="nf">)</span>
+<span class="nf">install(</span><span class="no">FILES</span><span class="w"> </span><span class="nb">logo.png</span>
+<span class="w">        </span><span class="no">DESTINATION</span><span class="w"> </span><span class="o">${</span><span class="nt">CMAKE_INSTALL_DOCDIR</span><span class="o">}</span><span class="na">/myproj</span>
+<span class="nf">)</span>
+</pre></div>
+</div>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.4: </span>An install destination given as a <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code> argument may
+use &quot;generator expressions&quot; with the syntax <code class="docutils literal notranslate"><span class="pre">$&lt;...&gt;</span></code>.  See the
+<span class="target" id="index-2-manual:cmake-generator-expressions(7)"></span><a class="reference internal" href="../manual/cmake-generator-expressions.7.html#manual:cmake-generator-expressions(7)" title="cmake-generator-expressions(7)"><code class="xref cmake cmake-manual docutils literal notranslate"><span class="pre">cmake-generator-expressions(7)</span></code></a> manual for available expressions.</p>
+</div>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.20: </span>An install rename given as a <code class="docutils literal notranslate"><span class="pre">RENAME</span></code> argument may
+use &quot;generator expressions&quot; with the syntax <code class="docutils literal notranslate"><span class="pre">$&lt;...&gt;</span></code>.  See the
+<span class="target" id="index-3-manual:cmake-generator-expressions(7)"></span><a class="reference internal" href="../manual/cmake-generator-expressions.7.html#manual:cmake-generator-expressions(7)" title="cmake-generator-expressions(7)"><code class="xref cmake cmake-manual docutils literal notranslate"><span class="pre">cmake-generator-expressions(7)</span></code></a> manual for available expressions.</p>
+</div>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.31: </span>The <code class="docutils literal notranslate"><span class="pre">TYPE</span></code> argument now supports type <code class="docutils literal notranslate"><span class="pre">LIBEXEC</span></code>.</p>
+</div>
+</dd></dl>
+
+<dl class="cmake signature">
+<dt class="sig sig-object cmake" id="directory">
+<span class="code cmake highlight sig-name descname"><span class="nf"><span class="pre">install(</span></span><span class="no"><span class="pre">DIRECTORY</span></span><span class="w"> </span><span class="nv"><span class="pre">&lt;dir&gt;...</span></span><span class="w"> </span><span class="p"><span class="pre">[...]</span></span><span class="nf"><span class="pre">)</span></span></span><a class="headerlink" href="#directory" title="Link to this definition">¶</a></dt>
+<dd><div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>To install a directory sub-tree of headers, consider using <a class="reference internal" href="../manual/cmake-buildsystem.7.html#file-sets"><span class="std std-ref">File Sets</span></a>
+defined by <span class="target" id="index-3-command:target_sources"></span><a class="reference internal" href="target_sources.html#command:target_sources" title="target_sources(file_set)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">target_sources(FILE_SET)</span></code></a> instead. File sets not only
+preserve directory structure, they also associate headers with a target
+and install as part of the target. See the <span class="target" id="index-1-manual:cmake-buildsystem(7)"></span><a class="reference internal" href="../manual/cmake-buildsystem.7.html#manual:cmake-buildsystem(7)" title="cmake-buildsystem(7)"><code class="xref cmake cmake-manual docutils literal notranslate"><span class="pre">cmake-buildsystem(7)</span></code></a>
+manual for more details.</p>
+</div>
+<p>Install the contents of one or more directories:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">install(</span><span class="no">DIRECTORY</span><span class="w"> </span><span class="nv">&lt;dir&gt;...</span>
+<span class="w">        </span><span class="no">TYPE</span><span class="w"> </span><span class="nv">&lt;type&gt;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="no">DESTINATION</span><span class="w"> </span><span class="nv">&lt;dir&gt;</span>
+<span class="w">        </span><span class="p">[</span><span class="no">FILE_PERMISSIONS</span><span class="w"> </span><span class="nv">&lt;permission&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">DIRECTORY_PERMISSIONS</span><span class="w"> </span><span class="nv">&lt;permission&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">USE_SOURCE_PERMISSIONS</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="no">OPTIONAL</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="no">MESSAGE_NEVER</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">CONFIGURATIONS</span><span class="w"> </span><span class="nv">&lt;config&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">COMPONENT</span><span class="w"> </span><span class="nv">&lt;component&gt;</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="no">EXCLUDE_FROM_ALL</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">BUILD_DEPENDS</span><span class="w"> </span><span class="nv">&lt;dependency&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">FILES_MATCHING</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="nv">&lt;match-rule&gt;</span><span class="w"> </span><span class="nv">&lt;match-option&gt;...</span><span class="p">]...</span>
+<span class="w">        </span><span class="nf">)</span>
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">DIRECTORY</span></code> form installs contents of one or more directories to a
+given destination.  The directory structure is copied verbatim to the
+destination.</p>
+<p>Either a <code class="docutils literal notranslate"><span class="pre">TYPE</span></code> or a <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code> must be provided, but not both.
+If no permissions is given, files will be given the default permissions
+specified in the <a class="reference internal" href="#files">FILES</a> form of the command, and the directories
+will be given the default permissions specified in the <a class="reference internal" href="#programs">PROGRAMS</a>
+form of the command.</p>
+<p>The options are:</p>
+<dl>
+<dt><code class="docutils literal notranslate"><span class="pre">&lt;dir&gt;...</span></code></dt><dd><p>The list of directories to be installed.</p>
+<p>The last component of each directory name is appended to the
+destination directory but a trailing slash may be used to avoid
+this because it leaves the last component empty.  Directory names
+given as relative paths are interpreted with respect to the current
+source directory.  If no input directory names are given the
+destination directory will be created but nothing will be installed
+into it.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.5: </span>The source <code class="docutils literal notranslate"><span class="pre">&lt;dir&gt;...</span></code> list may use &quot;generator expressions&quot; with the
+syntax <code class="docutils literal notranslate"><span class="pre">$&lt;...&gt;</span></code>.  See the <span class="target" id="index-4-manual:cmake-generator-expressions(7)"></span><a class="reference internal" href="../manual/cmake-generator-expressions.7.html#manual:cmake-generator-expressions(7)" title="cmake-generator-expressions(7)"><code class="xref cmake cmake-manual docutils literal notranslate"><span class="pre">cmake-generator-expressions(7)</span></code></a>
+manual for available expressions.</p>
+</div>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">TYPE</span> <span class="pre">&lt;type&gt;</span></code></dt><dd><p>Specifies the generic file type of the files within the listed
+directories being installed.  A destination will then be set
+automatically by taking the corresponding variable from
+<span class="target" id="index-5-module:GNUInstallDirs"></span><a class="reference internal" href="../module/GNUInstallDirs.html#module:GNUInstallDirs" title="GNUInstallDirs"><code class="xref cmake cmake-module docutils literal notranslate"><span class="pre">GNUInstallDirs</span></code></a>, or by using a built-in default if that
+variable is not defined.  See the table below for the supported
+file types and their corresponding variables and built-in defaults.
+Projects can provide a <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code> argument instead of a file
+type if they wish to explicitly define the install destination.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">TYPE</span></code> Argument</p></th>
+<th class="head"><p>GNUInstallDirs Variable</p></th>
+<th class="head"><p>Built-In Default</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">BIN</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_BINDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bin</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SBIN</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_SBINDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sbin</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">LIB</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_LIBDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">lib</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INCLUDE</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_INCLUDEDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">include</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SYSCONF</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_SYSCONFDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">etc</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SHAREDSTATE</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_SHARESTATEDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">com</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">LOCALSTATE</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_LOCALSTATEDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">var</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">RUNSTATE</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_RUNSTATEDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&lt;LOCALSTATE</span> <span class="pre">dir&gt;/run</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DATA</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_DATADIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&lt;DATAROOT</span> <span class="pre">dir&gt;</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INFO</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_INFODIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&lt;DATAROOT</span> <span class="pre">dir&gt;/info</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">LOCALE</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_LOCALEDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&lt;DATAROOT</span> <span class="pre">dir&gt;/locale</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">MAN</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_MANDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&lt;DATAROOT</span> <span class="pre">dir&gt;/man</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DOC</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_DOCDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&lt;DATAROOT</span> <span class="pre">dir&gt;/doc</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">LIBEXEC</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_LIBEXECDIR}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">libexec</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>Note that some of the types' built-in defaults use the <code class="docutils literal notranslate"><span class="pre">DATAROOT</span></code>
+directory as a prefix.  The <code class="docutils literal notranslate"><span class="pre">DATAROOT</span></code> prefix is calculated similarly
+to the types, with <code class="docutils literal notranslate"><span class="pre">CMAKE_INSTALL_DATAROOTDIR</span></code> as the variable and
+<code class="docutils literal notranslate"><span class="pre">share</span></code> as the built-in default.  You cannot use <code class="docutils literal notranslate"><span class="pre">DATAROOT</span></code> as a
+<code class="docutils literal notranslate"><span class="pre">TYPE</span></code> parameter; please use <code class="docutils literal notranslate"><span class="pre">DATA</span></code> instead.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.31: </span>The <code class="docutils literal notranslate"><span class="pre">LIBEXEC</span></code> type.</p>
+</div>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">DESTINATION</span> <span class="pre">&lt;dir&gt;</span></code></dt><dd><p>The destination directory, as documented among the <a class="reference internal" href="#common-options">common options</a>.</p>
+<p>To make packages compliant with distribution filesystem layout
+policies, if projects must specify a <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code>, it is
+strongly recommended that they use a path that begins with the
+appropriate relative <span class="target" id="index-6-module:GNUInstallDirs"></span><a class="reference internal" href="../module/GNUInstallDirs.html#module:GNUInstallDirs" title="GNUInstallDirs"><code class="xref cmake cmake-module docutils literal notranslate"><span class="pre">GNUInstallDirs</span></code></a> variable.
+This allows package maintainers to control the install destination
+by setting the appropriate cache variables.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.4: </span>The destination <code class="docutils literal notranslate"><span class="pre">&lt;dir&gt;</span></code> may use &quot;generator expressions&quot; with the
+syntax <code class="docutils literal notranslate"><span class="pre">$&lt;...&gt;</span></code>.  See the <span class="target" id="index-5-manual:cmake-generator-expressions(7)"></span><a class="reference internal" href="../manual/cmake-generator-expressions.7.html#manual:cmake-generator-expressions(7)" title="cmake-generator-expressions(7)"><code class="xref cmake cmake-manual docutils literal notranslate"><span class="pre">cmake-generator-expressions(7)</span></code></a>
+manual for available expressions.</p>
+</div>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">FILE_PERMISSIONS</span> <span class="pre">&lt;permission&gt;...</span></code></dt><dd><p>Specify permissions given to files in the destination, where the
+<code class="docutils literal notranslate"><span class="pre">&lt;permission&gt;</span></code> names are documented among the <a class="reference internal" href="#common-options">common options</a>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">DIRECTORY_PERMISSIONS</span> <span class="pre">&lt;permission&gt;...</span></code></dt><dd><p>Specify permissions given to directories in the destination, where the
+<code class="docutils literal notranslate"><span class="pre">&lt;permission&gt;</span></code> names are documented among the <a class="reference internal" href="#common-options">common options</a>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">USE_SOURCE_PERMISSIONS</span></code></dt><dd><p>If specified, and <code class="docutils literal notranslate"><span class="pre">FILE_PERMISSIONS</span></code> is not, file permissions will
+be copied from the source directory structure.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">MESSAGE_NEVER</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.1.</span></p>
+</div>
+<p>Disable file installation status output.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">BUILD_DEPENDS</span> <span class="pre">&lt;dependency&gt;...</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.5.</span></p>
+</div>
+<p>See <a class="reference internal" href="#common-options">Common Options</a>.  CMake enumerates the content of an installed
+directory during installation, so it cannot infer any dependencies of
+directories populated by build steps.</p>
+<p>This option may not be given after a <code class="docutils literal notranslate"><span class="pre">&lt;match-rule&gt;</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">FILES_MATCHING</span></code></dt><dd><p>This option may be given before the first <code class="docutils literal notranslate"><span class="pre">&lt;match-rule&gt;</span></code> to
+disable installation of files (but not directories) not matched
+by any expression.  For example, the code</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">install(</span><span class="no">DIRECTORY</span><span class="w"> </span><span class="na">src/</span><span class="w"> </span><span class="no">DESTINATION</span><span class="w"> </span><span class="na">doc/myproj</span>
+<span class="w">        </span><span class="no">FILES_MATCHING</span><span class="w"> </span><span class="no">PATTERN</span><span class="w"> </span><span class="s">&quot;*.png&quot;</span><span class="nf">)</span>
+</pre></div>
+</div>
+<p>will extract and install images from a source tree.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">&lt;match-rule&gt;</span> <span class="pre">&lt;match-option&gt;...</span></code></dt><dd><p>Installation of directories may be controlled with fine granularity
+using rules that match directories or files encountered within input
+directories.  They may be used to apply certain options (see below)
+to a subset of the files and directories encountered.  All files
+and directories are installed whether or not they are matched,
+unless the above <code class="docutils literal notranslate"><span class="pre">FILES_MATCHING</span></code> option is given.</p>
+<p>The full path to each input file or directory, with forward slashes,
+may be matched by a <code class="docutils literal notranslate"><span class="pre">&lt;match-rule&gt;</span></code>:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">PATTERN</span> <span class="pre">&lt;pattern&gt;</span></code></dt><dd><p>Match complete file names using a globbing pattern.  The portion of
+the full path matching the pattern must occur at the end of the file
+name and be preceded by a slash (which is not part of the pattern).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">REGEX</span> <span class="pre">&lt;regex&gt;</span></code></dt><dd><p>Match any portion of the full path of a file with a
+<a class="reference internal" href="../manual/cmake-language.7.html#cmake-language-regex-specification"><span class="std std-ref">regular expression</span></a>.
+One may use <code class="docutils literal notranslate"><span class="pre">/</span></code> and <code class="docutils literal notranslate"><span class="pre">$</span></code> to limit matching to the end of a path.</p>
+</dd>
+</dl>
+<p>Each <code class="docutils literal notranslate"><span class="pre">&lt;match-rule&gt;</span></code> may be followed by <code class="docutils literal notranslate"><span class="pre">&lt;match-option&gt;</span></code> arguments.
+The match options apply to the files or directories matched by the rule.
+The match options are:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">EXCLUDE</span></code></dt><dd><p>Exclude the matched file or directory from installation.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">PERMISSIONS</span> <span class="pre">&lt;permission&gt;...</span></code></dt><dd><p>Override the permissions setting for the matched file or directory.</p>
+</dd>
+</dl>
+<p>For example, the code</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">install(</span><span class="no">DIRECTORY</span><span class="w"> </span><span class="nb">icons</span><span class="w"> </span><span class="na">scripts/</span><span class="w"> </span><span class="no">DESTINATION</span><span class="w"> </span><span class="na">share/myproj</span>
+<span class="w">        </span><span class="no">PATTERN</span><span class="w"> </span><span class="s">&quot;CVS&quot;</span><span class="w"> </span><span class="no">EXCLUDE</span>
+<span class="w">        </span><span class="no">PATTERN</span><span class="w"> </span><span class="s">&quot;scripts/*&quot;</span>
+<span class="w">        </span><span class="no">PERMISSIONS</span><span class="w"> </span><span class="no">OWNER_EXECUTE</span><span class="w"> </span><span class="no">OWNER_WRITE</span><span class="w"> </span><span class="no">OWNER_READ</span>
+<span class="w">                    </span><span class="no">GROUP_EXECUTE</span><span class="w"> </span><span class="no">GROUP_READ</span><span class="nf">)</span>
+</pre></div>
+</div>
+<p>will install the <code class="docutils literal notranslate"><span class="pre">icons</span></code> directory to <code class="docutils literal notranslate"><span class="pre">share/myproj/icons</span></code> and the
+<code class="docutils literal notranslate"><span class="pre">scripts</span></code> directory to <code class="docutils literal notranslate"><span class="pre">share/myproj</span></code>.  The icons will get default
+file permissions, the scripts will be given specific permissions, and any
+<code class="docutils literal notranslate"><span class="pre">CVS</span></code> directories will be excluded.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cmake signature">
+<dt class="sig sig-object cmake" id="script">
+<span class="code cmake highlight sig-name descname"><span class="nf"><span class="pre">install(</span></span><span class="no"><span class="pre">SCRIPT</span></span><span class="w"> </span><span class="nv"><span class="pre">&lt;file&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">[...]</span></span><span class="nf"><span class="pre">)</span></span></span><a class="headerlink" href="#script" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object cmake" id="code">
+<span class="code cmake highlight sig-name descname"><span class="nf"><span class="pre">install(</span></span><span class="no"><span class="pre">CODE</span></span><span class="w"> </span><span class="nv"><span class="pre">&lt;code&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">[...]</span></span><span class="nf"><span class="pre">)</span></span></span><a class="headerlink" href="#code" title="Link to this definition">¶</a></dt>
+<dd><p>Invoke CMake scripts or code during installation:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">install(</span><span class="p">{</span><span class="w"> </span><span class="no">SCRIPT</span><span class="w"> </span><span class="nv">&lt;file&gt;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="no">CODE</span><span class="w"> </span><span class="nv">&lt;code&gt;</span><span class="w"> </span><span class="p">}...</span>
+<span class="w">        </span><span class="p">[</span><span class="no">ALL_COMPONENTS</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="no">COMPONENT</span><span class="w"> </span><span class="nv">&lt;component&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">BUILD_DEPENDS</span><span class="w"> </span><span class="nv">&lt;dependency&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">EXCLUDE_FROM_ALL</span><span class="p">]</span><span class="nf">)</span>
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">SCRIPT</span></code> form will invoke the given CMake script files during
+installation.  If the script file name is a relative path it will be
+interpreted with respect to the current source directory.  The <code class="docutils literal notranslate"><span class="pre">CODE</span></code>
+form will invoke the given CMake code during installation.  Code is
+specified as a single argument inside a double-quoted string.  For
+example, the code</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">install(</span><span class="no">CODE</span><span class="w"> </span><span class="s">&quot;message(\&quot;Sample install message.\&quot;)&quot;</span><span class="nf">)</span>
+</pre></div>
+</div>
+<p>will print a message during installation.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.5: </span>CMake cannot infer dependencies of installation code.  Dependencies named
+by the <code class="docutils literal notranslate"><span class="pre">BUILD_DEPENDS</span></code> option apply to every <code class="docutils literal notranslate"><span class="pre">SCRIPT</span></code> or <code class="docutils literal notranslate"><span class="pre">CODE</span></code>
+install rule created by the call.</p>
+</div>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.21: </span>When the <code class="docutils literal notranslate"><span class="pre">ALL_COMPONENTS</span></code> option is given, the custom installation
+script code will be executed for every component of a component-specific
+installation.  This option is mutually exclusive with the <code class="docutils literal notranslate"><span class="pre">COMPONENT</span></code>
+option.</p>
+</div>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.14: </span><code class="docutils literal notranslate"><span class="pre">&lt;file&gt;</span></code> or <code class="docutils literal notranslate"><span class="pre">&lt;code&gt;</span></code> may use &quot;generator expressions&quot; with the syntax
+<code class="docutils literal notranslate"><span class="pre">$&lt;...&gt;</span></code> (in the case of <code class="docutils literal notranslate"><span class="pre">&lt;file&gt;</span></code>, this refers to their use in the file
+name, not the file's contents).  See the
+<span class="target" id="index-6-manual:cmake-generator-expressions(7)"></span><a class="reference internal" href="../manual/cmake-generator-expressions.7.html#manual:cmake-generator-expressions(7)" title="cmake-generator-expressions(7)"><code class="xref cmake cmake-manual docutils literal notranslate"><span class="pre">cmake-generator-expressions(7)</span></code></a> manual for available expressions.</p>
+</div>
+</dd></dl>
+
+<dl class="cmake signature">
+<dt class="sig sig-object cmake" id="export">
+<span class="code cmake highlight sig-name descname"><span class="nf"><span class="pre">install(</span></span><span class="no"><span class="pre">EXPORT</span></span><span class="w"> </span><span class="nv"><span class="pre">&lt;export-name&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">[...]</span></span><span class="nf"><span class="pre">)</span></span></span><a class="headerlink" href="#export" title="Link to this definition">¶</a></dt>
+<dd><p>Install a CMake file exporting targets for dependent projects:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">install(</span><span class="no">EXPORT</span><span class="w"> </span><span class="nv">&lt;export-name&gt;</span><span class="w"> </span><span class="no">DESTINATION</span><span class="w"> </span><span class="nv">&lt;dir&gt;</span>
+<span class="w">        </span><span class="p">[</span><span class="no">NAMESPACE</span><span class="w"> </span><span class="nv">&lt;namespace&gt;</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="no">FILE</span><span class="w"> </span><span class="nv">&lt;name&gt;</span><span class="p">.</span><span class="nb">cmake</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">PERMISSIONS</span><span class="w"> </span><span class="nv">&lt;permission&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">CONFIGURATIONS</span><span class="w"> </span><span class="nv">&lt;config&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">CXX_MODULES_DIRECTORY</span><span class="w"> </span><span class="nv">&lt;directory&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">EXPORT_LINK_INTERFACE_LIBRARIES</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">COMPONENT</span><span class="w"> </span><span class="nv">&lt;component&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">EXCLUDE_FROM_ALL</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">EXPORT_PACKAGE_DEPENDENCIES</span><span class="p">]</span><span class="nf">)</span>
+<span class="nf">install(</span><span class="no">EXPORT_ANDROID_MK</span><span class="w"> </span><span class="nv">&lt;export-name&gt;</span><span class="w"> </span><span class="no">DESTINATION</span><span class="w"> </span><span class="nv">&lt;dir&gt;</span><span class="w"> </span><span class="p">[...]</span><span class="nf">)</span>
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">EXPORT</span></code> form generates and installs a CMake file containing code to
+import targets from the installation tree into another project.
+Target installations are associated with the export <code class="docutils literal notranslate"><span class="pre">&lt;export-name&gt;</span></code>
+using the <code class="docutils literal notranslate"><span class="pre">EXPORT</span></code> option of the <span class="target" id="index-10-command:install"></span><a class="reference internal" href="#targets" title="install(targets)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(TARGETS)</span></code></a> signature
+documented above.  The <code class="docutils literal notranslate"><span class="pre">NAMESPACE</span></code> option will prepend <code class="docutils literal notranslate"><span class="pre">&lt;namespace&gt;</span></code> to
+the target names as they are written to the import file.  By default
+the generated file will be called <code class="docutils literal notranslate"><span class="pre">&lt;export-name&gt;.cmake</span></code> but the <code class="docutils literal notranslate"><span class="pre">FILE</span></code>
+option may be used to specify a different name.  The value given to
+the <code class="docutils literal notranslate"><span class="pre">FILE</span></code> option must be a file name with the <code class="docutils literal notranslate"><span class="pre">.cmake</span></code> extension.</p>
+<p>If a <code class="docutils literal notranslate"><span class="pre">CONFIGURATIONS</span></code> option is given then the file will only be installed
+when one of the named configurations is installed.  Additionally, the
+generated import file will reference only the matching target
+configurations.  See the <span class="target" id="index-0-variable:CMAKE_MAP_IMPORTED_CONFIG_&lt;CONFIG&gt;"></span><a class="reference internal" href="../variable/CMAKE_MAP_IMPORTED_CONFIG_CONFIG.html#variable:CMAKE_MAP_IMPORTED_CONFIG_&lt;CONFIG&gt;" title="CMAKE_MAP_IMPORTED_CONFIG_&lt;CONFIG&gt;"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">CMAKE_MAP_IMPORTED_CONFIG_&lt;CONFIG&gt;</span></code></a>
+variable to map configurations of dependent projects to the installed
+configurations.  The <code class="docutils literal notranslate"><span class="pre">EXPORT_LINK_INTERFACE_LIBRARIES</span></code> keyword, if
+present, causes the contents of the properties matching
+<code class="docutils literal notranslate"><span class="pre">(IMPORTED_)?LINK_INTERFACE_LIBRARIES(_&lt;CONFIG&gt;)?</span></code> to be exported, when
+policy <span class="target" id="index-0-policy:CMP0022"></span><a class="reference internal" href="../policy/CMP0022.html#policy:CMP0022" title="CMP0022"><code class="xref cmake cmake-policy docutils literal notranslate"><span class="pre">CMP0022</span></code></a> is <code class="docutils literal notranslate"><span class="pre">NEW</span></code>.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The installed <code class="docutils literal notranslate"><span class="pre">&lt;export-name&gt;.cmake</span></code> file may come with additional
+per-configuration <code class="docutils literal notranslate"><span class="pre">&lt;export-name&gt;-*.cmake</span></code> files to be loaded by
+globbing.  Do not use an export name that is the same as the package
+name in combination with installing a <code class="docutils literal notranslate"><span class="pre">&lt;package-name&gt;-config.cmake</span></code>
+file or the latter may be incorrectly matched by the glob and loaded.</p>
+</div>
+<p>When a <code class="docutils literal notranslate"><span class="pre">COMPONENT</span></code> option is given, the listed <code class="docutils literal notranslate"><span class="pre">&lt;component&gt;</span></code> implicitly
+depends on all components mentioned in the export set. The exported
+<code class="docutils literal notranslate"><span class="pre">&lt;name&gt;.cmake</span></code> file will require each of the exported components to be
+present in order for dependent projects to build properly. For example, a
+project may define components <code class="docutils literal notranslate"><span class="pre">Runtime</span></code> and <code class="docutils literal notranslate"><span class="pre">Development</span></code>, with shared
+libraries going into the <code class="docutils literal notranslate"><span class="pre">Runtime</span></code> component and static libraries and
+headers going into the <code class="docutils literal notranslate"><span class="pre">Development</span></code> component. The export set would also
+typically be part of the <code class="docutils literal notranslate"><span class="pre">Development</span></code> component, but it would export
+targets from both the <code class="docutils literal notranslate"><span class="pre">Runtime</span></code> and <code class="docutils literal notranslate"><span class="pre">Development</span></code> components. Therefore,
+the <code class="docutils literal notranslate"><span class="pre">Runtime</span></code> component would need to be installed if the <code class="docutils literal notranslate"><span class="pre">Development</span></code>
+component was installed, but not vice versa. If the <code class="docutils literal notranslate"><span class="pre">Development</span></code> component
+was installed without the <code class="docutils literal notranslate"><span class="pre">Runtime</span></code> component, dependent projects that try
+to link against it would have build errors. Package managers, such as APT and
+RPM, typically handle this by listing the <code class="docutils literal notranslate"><span class="pre">Runtime</span></code> component as a dependency
+of the <code class="docutils literal notranslate"><span class="pre">Development</span></code> component in the package metadata, ensuring that the
+library is always installed if the headers and CMake export file are present.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.7: </span>In addition to cmake language files, the <code class="docutils literal notranslate"><span class="pre">EXPORT_ANDROID_MK</span></code> mode may be
+used to specify an export to the android ndk build system.  This mode
+accepts the same options as the normal export mode.  The Android
+NDK supports the use of prebuilt libraries, both static and shared. This
+allows cmake to build the libraries of a project and make them available
+to an ndk build system complete with transitive dependencies, include flags
+and defines required to use the libraries.</p>
+</div>
+<dl>
+<dt><code class="docutils literal notranslate"><span class="pre">CXX_MODULES_DIRECTORY</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.28.</span></p>
+</div>
+<p>Specify a subdirectory to store C++ module information for targets in the
+export set. This directory will be populated with files which add the
+necessary target property information to the relevant targets. Note that
+without this information, none of the C++ modules which are part of the
+targets in the export set will support being imported in consuming targets.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">EXPORT_PACKAGE_DEPENDENCIES</span></code></dt><dd><div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Experimental. Gated by <code class="docutils literal notranslate"><span class="pre">CMAKE_EXPERIMENTAL_EXPORT_PACKAGE_DEPENDENCIES</span></code>.</p>
+</div>
+<p>Specify that <span class="target" id="index-0-command:find_dependency"></span><a class="reference internal" href="../module/CMakeFindDependencyMacro.html#command:find_dependency" title="find_dependency"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">find_dependency()</span></code></a> calls should be exported. If this
+argument is specified, CMake examines all targets in the export set and
+gathers their <code class="docutils literal notranslate"><span class="pre">INTERFACE</span></code> link targets. If any such targets either were
+found with <span class="target" id="index-0-command:find_package"></span><a class="reference internal" href="find_package.html#command:find_package" title="find_package"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">find_package()</span></code></a> or have the
+<span class="target" id="index-0-prop_tgt:EXPORT_FIND_PACKAGE_NAME"></span><a class="reference internal" href="../prop_tgt/EXPORT_FIND_PACKAGE_NAME.html#prop_tgt:EXPORT_FIND_PACKAGE_NAME" title="EXPORT_FIND_PACKAGE_NAME"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">EXPORT_FIND_PACKAGE_NAME</span></code></a> property set, and such package
+dependency was not disabled by passing <code class="docutils literal notranslate"><span class="pre">ENABLED</span> <span class="pre">OFF</span></code> to
+<span class="target" id="index-0-command:export"></span><a class="reference internal" href="export.html#setup" title="export(setup)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">export(SETUP)</span></code></a>, then a <span class="target" id="index-1-command:find_dependency"></span><a class="reference internal" href="../module/CMakeFindDependencyMacro.html#command:find_dependency" title="find_dependency"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">find_dependency()</span></code></a> call is
+written with the target's corresponding package name, a <code class="docutils literal notranslate"><span class="pre">REQUIRED</span></code>
+argument, and any additional arguments specified by the <code class="docutils literal notranslate"><span class="pre">EXTRA_ARGS</span></code>
+argument of <span class="target" id="index-1-command:export"></span><a class="reference internal" href="export.html#setup" title="export(setup)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">export(SETUP)</span></code></a>. Any package dependencies that were
+manually specified by passing <code class="docutils literal notranslate"><span class="pre">ENABLED</span> <span class="pre">ON</span></code> to <span class="target" id="index-2-command:export"></span><a class="reference internal" href="export.html#setup" title="export(setup)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">export(SETUP)</span></code></a>
+are also added, even if the exported targets don't depend on any targets
+from them.</p>
+<p>The <span class="target" id="index-2-command:find_dependency"></span><a class="reference internal" href="../module/CMakeFindDependencyMacro.html#command:find_dependency" title="find_dependency"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">find_dependency()</span></code></a> calls are written in the following order:</p>
+<ol class="arabic simple">
+<li><p>Any package dependencies that were listed in <span class="target" id="index-3-command:export"></span><a class="reference internal" href="export.html#setup" title="export(setup)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">export(SETUP)</span></code></a>
+are written in the order they were first specified, regardless of
+whether or not they contain <code class="docutils literal notranslate"><span class="pre">INTERFACE</span></code> dependencies of the
+exported targets.</p></li>
+<li><p>Any package dependencies that contain <code class="docutils literal notranslate"><span class="pre">INTERFACE</span></code> link dependencies
+of the exported targets and that were never specified in
+<span class="target" id="index-4-command:export"></span><a class="reference internal" href="export.html#setup" title="export(setup)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">export(SETUP)</span></code></a> are written in the order they were first
+found.</p></li>
+</ol>
+</dd>
+</dl>
+<p>The <code class="docutils literal notranslate"><span class="pre">EXPORT</span></code> form is useful to help outside projects use targets built
+and installed by the current project.  For example, the code</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">install(</span><span class="no">TARGETS</span><span class="w"> </span><span class="nb">myexe</span><span class="w"> </span><span class="no">EXPORT</span><span class="w"> </span><span class="nb">myproj</span><span class="w"> </span><span class="no">DESTINATION</span><span class="w"> </span><span class="nb">bin</span><span class="nf">)</span>
+<span class="nf">install(</span><span class="no">EXPORT</span><span class="w"> </span><span class="nb">myproj</span><span class="w"> </span><span class="no">NAMESPACE</span><span class="w"> </span><span class="nb">mp_</span><span class="w"> </span><span class="no">DESTINATION</span><span class="w"> </span><span class="na">lib/myproj</span><span class="nf">)</span>
+<span class="nf">install(</span><span class="no">EXPORT_ANDROID_MK</span><span class="w"> </span><span class="nb">myproj</span><span class="w"> </span><span class="no">DESTINATION</span><span class="w"> </span><span class="na">share/ndk-modules</span><span class="nf">)</span>
+</pre></div>
+</div>
+<p>will install the executable <code class="docutils literal notranslate"><span class="pre">myexe</span></code> to <code class="docutils literal notranslate"><span class="pre">&lt;prefix&gt;/bin</span></code> and code to import
+it in the file <code class="docutils literal notranslate"><span class="pre">&lt;prefix&gt;/lib/myproj/myproj.cmake</span></code> and
+<code class="docutils literal notranslate"><span class="pre">&lt;prefix&gt;/share/ndk-modules/Android.mk</span></code>.  An outside project
+may load this file with the include command and reference the <code class="docutils literal notranslate"><span class="pre">myexe</span></code>
+executable from the installation tree using the imported target name
+<code class="docutils literal notranslate"><span class="pre">mp_myexe</span></code> as if the target were built in its own tree.</p>
+</dd></dl>
+
+<dl class="cmake signature">
+<dt class="sig sig-object cmake" id="package-info">
+<span class="code cmake highlight sig-name descname"><span class="nf"><span class="pre">install(</span></span><span class="no"><span class="pre">PACKAGE_INFO</span></span><span class="w"> </span><span class="nv"><span class="pre">&lt;package-name&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">[...]</span></span><span class="nf"><span class="pre">)</span></span></span><a class="headerlink" href="#package-info" title="Link to this definition">¶</a></dt>
+<dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.3.</span></p>
+</div>
+<p>Installs a <a class="reference external" href="https://cps-org.github.io/cps/">Common Package Specification</a> (&quot;CPS&quot;) file exporting targets for dependent projects:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">install(</span><span class="no">PACKAGE_INFO</span><span class="w"> </span><span class="nv">&lt;package-name&gt;</span><span class="w"> </span><span class="no">EXPORT</span><span class="w"> </span><span class="nv">&lt;export-name&gt;</span>
+<span class="w">        </span><span class="p">[</span><span class="no">PROJECT</span><span class="w"> </span><span class="nv">&lt;project-name&gt;</span><span class="p">|</span><span class="no">NO_PROJECT_METADATA</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">APPENDIX</span><span class="w"> </span><span class="nv">&lt;appendix-name&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">DESTINATION</span><span class="w"> </span><span class="nv">&lt;dir&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">LOWER_CASE_FILE</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">VERSION</span><span class="w"> </span><span class="nv">&lt;version&gt;</span>
+<span class="w">         </span><span class="p">[</span><span class="no">COMPAT_VERSION</span><span class="w"> </span><span class="nv">&lt;version&gt;</span><span class="p">]</span>
+<span class="w">         </span><span class="p">[</span><span class="no">VERSION_SCHEMA</span><span class="w"> </span><span class="nv">&lt;string&gt;</span><span class="p">]]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">DEFAULT_TARGETS</span><span class="w"> </span><span class="nv">&lt;target&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">DEFAULT_CONFIGURATIONS</span><span class="w"> </span><span class="nv">&lt;config&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">LICENSE</span><span class="w"> </span><span class="nv">&lt;license-string&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">DEFAULT_LICENSE</span><span class="w"> </span><span class="nv">&lt;license-string&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">DESCRIPTION</span><span class="w"> </span><span class="nv">&lt;description-string&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">HOMEPAGE_URL</span><span class="w"> </span><span class="nv">&lt;url-string&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">PERMISSIONS</span><span class="w"> </span><span class="nv">&lt;permission&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">CONFIGURATIONS</span><span class="w"> </span><span class="nv">&lt;config&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">CXX_MODULES_DIRECTORY</span><span class="w"> </span><span class="nv">&lt;directory&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">COMPONENT</span><span class="w"> </span><span class="nv">&lt;component&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">EXCLUDE_FROM_ALL</span><span class="p">]</span><span class="nf">)</span>
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">PACKAGE_INFO</span></code> form generates and installs a Common Package Specification file which describes
+installed targets such that they can be consumed by another project.
+Target installations are associated with the export <code class="docutils literal notranslate"><span class="pre">&lt;export-name&gt;</span></code>
+using the <code class="docutils literal notranslate"><span class="pre">EXPORT</span></code> option of the <span class="target" id="index-11-command:install"></span><a class="reference internal" href="#targets" title="install(targets)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(TARGETS)</span></code></a> signature
+documented above.  Unlike <span class="target" id="index-12-command:install"></span><a class="reference internal" href="#export" title="install(export)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(EXPORT)</span></code></a>, this information is not
+expressed in CMake code, and can be consumed by tools other than CMake.  When
+imported into another CMake project, the imported targets will be prefixed
+with <code class="docutils literal notranslate"><span class="pre">&lt;package-name&gt;::</span></code>.  By default, the generated file will be called
+<code class="docutils literal notranslate"><span class="pre">&lt;package-name&gt;[-&lt;appendix-name&gt;].cps</span></code>.  If <code class="docutils literal notranslate"><span class="pre">LOWER_CASE_FILE</span></code> is given,
+the package name as it appears on disk (in both the file name and install
+destination) will be first converted to lower case.</p>
+<p>If <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code> is not specified, a platform-specific default is used.</p>
+<p>Several options may be used to specify package metadata:</p>
+<dl>
+<dt><code class="docutils literal notranslate"><span class="pre">VERSION</span> <span class="pre">&lt;version&gt;</span></code></dt><dd><p>Version of the package.  The <code class="docutils literal notranslate"><span class="pre">&lt;version&gt;</span></code> shall conform to the specified
+schema.  Refer to <a class="reference internal" href="find_package.html#cps-version-selection"><span class="std std-ref">Version Selection (CPS)</span></a>
+for more information on how the package version is used when consumers
+request a package.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">COMPAT_VERSION</span> <span class="pre">&lt;version&gt;</span></code></dt><dd><p>Oldest version for which the package provides compatibility.</p>
+<p>If not specified, <code class="docutils literal notranslate"><span class="pre">COMPAT_VERSION</span></code> is implicitly taken to equal the
+package's <code class="docutils literal notranslate"><span class="pre">VERSION</span></code>, which is to say that no backwards compatibility is
+provided.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">VERSION_SCHEMA</span> <span class="pre">&lt;schema&gt;</span></code></dt><dd><p>The schema that the package's version number(s) (both <code class="docutils literal notranslate"><span class="pre">VERSION</span></code> and
+<code class="docutils literal notranslate"><span class="pre">COMPAT_VERSION</span></code>) follow.  While no schema will be written to the
+<code class="docutils literal notranslate"><span class="pre">.cps</span></code> file if this option is not provided, CPS specifies that the schema
+is assumed to be <code class="docutils literal notranslate"><span class="pre">simple</span></code> in such cases. Refer to <a class="reference external" href="https://cps-org.github.io/cps/schema.html#version-schema"><code class="docutils literal notranslate"><span class="pre">version_schema</span></code></a>
+for more details and a list of officially supported schemas, but be aware
+that the specification may include schemas that are not supported by CMake.
+See <a class="reference internal" href="find_package.html#cps-version-selection"><span class="std std-ref">Version Selection (CPS)</span></a> for the list of
+schemas supported by <span class="target" id="index-1-command:find_package"></span><a class="reference internal" href="find_package.html#command:find_package" title="find_package"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">find_package()</span></code></a>.</p>
+</dd>
+</dl>
+<p><code class="docutils literal notranslate"><span class="pre">DEFAULT_TARGETS</span> <span class="pre">&lt;target&gt;...</span></code></p>
+<blockquote>
+<div><p>Targets to be used if a consumer requests linking to the package name,
+rather than to specific components.</p>
+</div></blockquote>
+<p><code class="docutils literal notranslate"><span class="pre">DEFAULT_CONFIGURATIONS</span> <span class="pre">&lt;config&gt;...</span></code></p>
+<blockquote>
+<div><p>Ordered list of configurations consumers should prefer if no exact match or
+mapping of the consumer's configuration to the package's available
+configurations exists.  If not specified, CMake will fall back to the
+package's available configurations in an unspecified order.</p>
+</div></blockquote>
+<dl>
+<dt><code class="docutils literal notranslate"><span class="pre">LICENSE</span> <span class="pre">&lt;license-string&gt;</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.2.</span></p>
+</div>
+<p>A <a class="reference external" href="https://spdx.dev/">System Package Data Exchange</a> (SPDX) <a class="reference external" href="https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/">License Expression</a> that describes the license(s) of the
+project as a whole, including documentation, resources, or other materials
+distributed with the project, in addition to software artifacts.  See the
+SPDX <a class="reference external" href="https://spdx.org/licenses/">License List</a> for a list of commonly used licenses and their
+identifiers.</p>
+<p>The license of individual components is taken from the
+<span class="target" id="index-0-prop_tgt:SPDX_LICENSE"></span><a class="reference internal" href="../prop_tgt/SPDX_LICENSE.html#prop_tgt:SPDX_LICENSE" title="SPDX_LICENSE"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">SPDX_LICENSE</span></code></a> property of their respective targets.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">DEFAULT_LICENSE</span> <span class="pre">&lt;license-string&gt;</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.2.</span></p>
+</div>
+<p>A <a class="reference external" href="https://spdx.dev/">System Package Data Exchange</a> (SPDX) <a class="reference external" href="https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/">License Expression</a> that describes the license(s) of any
+components which do not otherwise specify their license(s).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">DESCRIPTION</span> <span class="pre">&lt;description-string&gt;</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.1.</span></p>
+</div>
+<p>An informational description of the project.  It is recommended that this
+description is a relatively short string, usually no more than a few words.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">HOMEPAGE_URL</span> <span class="pre">&lt;url-string&gt;</span></code></dt><dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.1.</span></p>
+</div>
+<p>An informational canonical home URL for the project.</p>
+</dd>
+</dl>
+<p>By default, if the specified <code class="docutils literal notranslate"><span class="pre">&lt;package-name&gt;</span></code> matches the current CMake
+<span class="target" id="index-0-variable:PROJECT_NAME"></span><a class="reference internal" href="../variable/PROJECT_NAME.html#variable:PROJECT_NAME" title="PROJECT_NAME"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">PROJECT_NAME</span></code></a>, package metadata will be inherited from the
+project.  The <code class="docutils literal notranslate"><span class="pre">PROJECT</span> <span class="pre">&lt;project-name&gt;</span></code> option may be used to specify a
+different project from which to inherit metadata.  If <code class="docutils literal notranslate"><span class="pre">NO_PROJECT_METADATA</span></code>
+is specified, automatic inheritance of package metadata will be disabled.
+In any case, any metadata values specified in the <code class="docutils literal notranslate"><span class="pre">install</span></code> command will
+take precedence.</p>
+<p>If <code class="docutils literal notranslate"><span class="pre">APPENDIX</span></code> is specified, rather than generating a top level package
+specification, the specified targets will be exported as an appendix to the
+named package.  Appendices may be used to separate less commonly used targets
+(along with their external dependencies) from the rest of a package.  This
+enables consumers to ignore transitive dependencies for targets that they
+don't use, and also allows a single logical &quot;package&quot; to be composed of
+artifacts produced by multiple build trees.</p>
+<p>Appendices are not permitted to change basic package metadata; therefore,
+none of <code class="docutils literal notranslate"><span class="pre">PROJECT</span></code>, <code class="docutils literal notranslate"><span class="pre">VERSION</span></code>, <code class="docutils literal notranslate"><span class="pre">COMPAT_VERSION</span></code>, <code class="docutils literal notranslate"><span class="pre">VERSION_SCHEMA</span></code>,
+<code class="docutils literal notranslate"><span class="pre">DEFAULT_TARGETS</span></code> or <code class="docutils literal notranslate"><span class="pre">DEFAULT_CONFIGURATIONS</span></code> may be specified in
+combination with <code class="docutils literal notranslate"><span class="pre">APPENDIX</span></code>.  Additionally, it is strongly recommended that
+use of <code class="docutils literal notranslate"><span class="pre">LOWER_CASE_FILE</span></code> should be consistent between the main package and
+any appendices.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Because it is intended to be portable across multiple build tools, CPS
+may not support all features that are allowed in CMake-script exports.  In
+particular, support for generator expressions in interface properties is
+limited at this time to configuration-dependent expressions.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>This is the recommended way to generate Common Package Specification package information for a
+project.  For distributors whose users may require CPS package information
+when making changes to the project's build files is not practical, the
+<span class="target" id="index-0-variable:CMAKE_INSTALL_EXPORTS_AS_PACKAGE_INFO"></span><a class="reference internal" href="../variable/CMAKE_INSTALL_EXPORTS_AS_PACKAGE_INFO.html#variable:CMAKE_INSTALL_EXPORTS_AS_PACKAGE_INFO" title="CMAKE_INSTALL_EXPORTS_AS_PACKAGE_INFO"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">CMAKE_INSTALL_EXPORTS_AS_PACKAGE_INFO</span></code></a> variable may be used to
+generate <code class="docutils literal notranslate"><span class="pre">.cps</span></code> files from <span class="target" id="index-13-command:install"></span><a class="reference internal" href="#export" title="install(export)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(EXPORT)</span></code></a> calls.  Refer to
+the variable's documentation for usage and caveats.</p>
+</div>
+</dd></dl>
+
+<dl class="cmake signature">
+<dt class="sig sig-object cmake" id="runtime-dependency-set">
+<span class="code cmake highlight sig-name descname"><span class="nf"><span class="pre">install(</span></span><span class="no"><span class="pre">RUNTIME_DEPENDENCY_SET</span></span><span class="w"> </span><span class="nv"><span class="pre">&lt;set-name&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">[...]</span></span><span class="nf"><span class="pre">)</span></span></span><a class="headerlink" href="#runtime-dependency-set" title="Link to this definition">¶</a></dt>
+<dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 3.21.</span></p>
+</div>
+<p>Installs a runtime dependency set:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">install(</span><span class="no">RUNTIME_DEPENDENCY_SET</span><span class="w"> </span><span class="nv">&lt;set-name&gt;</span>
+<span class="w">        </span><span class="p">[[</span><span class="no">LIBRARY</span><span class="p">|</span><span class="no">RUNTIME</span><span class="p">|</span><span class="no">FRAMEWORK</span><span class="p">]</span>
+<span class="w">         </span><span class="p">[</span><span class="no">DESTINATION</span><span class="w"> </span><span class="nv">&lt;dir&gt;</span><span class="p">]</span>
+<span class="w">         </span><span class="p">[</span><span class="no">PERMISSIONS</span><span class="w"> </span><span class="nv">&lt;permission&gt;...</span><span class="p">]</span>
+<span class="w">         </span><span class="p">[</span><span class="no">CONFIGURATIONS</span><span class="w"> </span><span class="nv">&lt;config&gt;...</span><span class="p">]</span>
+<span class="w">         </span><span class="p">[</span><span class="no">COMPONENT</span><span class="w"> </span><span class="nv">&lt;component&gt;</span><span class="p">]</span>
+<span class="w">         </span><span class="p">[</span><span class="no">NAMELINK_COMPONENT</span><span class="w"> </span><span class="nv">&lt;component&gt;</span><span class="p">]</span>
+<span class="w">         </span><span class="p">[</span><span class="no">OPTIONAL</span><span class="p">]</span><span class="w"> </span><span class="p">[</span><span class="no">EXCLUDE_FROM_ALL</span><span class="p">]</span>
+<span class="w">        </span><span class="p">]...</span>
+<span class="w">        </span><span class="p">[</span><span class="no">PRE_INCLUDE_REGEXES</span><span class="w"> </span><span class="nv">&lt;regex&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">PRE_EXCLUDE_REGEXES</span><span class="w"> </span><span class="nv">&lt;regex&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">POST_INCLUDE_REGEXES</span><span class="w"> </span><span class="nv">&lt;regex&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">POST_EXCLUDE_REGEXES</span><span class="w"> </span><span class="nv">&lt;regex&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">POST_INCLUDE_FILES</span><span class="w"> </span><span class="nv">&lt;file&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">POST_EXCLUDE_FILES</span><span class="w"> </span><span class="nv">&lt;file&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">DIRECTORIES</span><span class="w"> </span><span class="nv">&lt;dir&gt;...</span><span class="p">]</span>
+<span class="w">        </span><span class="nf">)</span>
+</pre></div>
+</div>
+<p>Installs a runtime dependency set previously created by one or more
+<span class="target" id="index-14-command:install"></span><a class="reference internal" href="#targets" title="install(targets)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(TARGETS)</span></code></a> or <span class="target" id="index-15-command:install"></span><a class="reference internal" href="#imported-runtime-artifacts" title="install(imported_runtime_artifacts)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(IMPORTED_RUNTIME_ARTIFACTS)</span></code></a>
+commands.  The dependencies of targets belonging to a runtime dependency set
+are installed in the <code class="docutils literal notranslate"><span class="pre">RUNTIME</span></code> destination and component on DLL platforms,
+and in the <code class="docutils literal notranslate"><span class="pre">LIBRARY</span></code> destination and component on non-DLL platforms.
+macOS frameworks are installed in the <code class="docutils literal notranslate"><span class="pre">FRAMEWORK</span></code> destination and component.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Targets built within the build tree will never be installed as runtime
+dependencies, nor will their own dependencies, unless the targets themselves
+are installed with <span class="target" id="index-16-command:install"></span><a class="reference internal" href="#targets" title="install(targets)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(TARGETS)</span></code></a>.
+Use the <code class="docutils literal notranslate"><span class="pre">RUNTIME_DEPENDENCY_TARGETS</span></code> option of
+<span class="target" id="index-17-command:install"></span><a class="reference internal" href="#targets" title="install(targets)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(TARGETS)</span></code></a> to install runtime artifacts of
+non-imported shared libraries from the same build.</p>
+</div>
+<p>The generated install script calls <span class="target" id="index-1-command:file"></span><a class="reference internal" href="file.html#get-runtime-dependencies" title="file(get_runtime_dependencies)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">file(GET_RUNTIME_DEPENDENCIES)</span></code></a>
+on the build-tree files to calculate the runtime dependencies. The build-tree
+executable files are passed as the <code class="docutils literal notranslate"><span class="pre">EXECUTABLES</span></code> argument, the build-tree
+shared libraries as the <code class="docutils literal notranslate"><span class="pre">LIBRARIES</span></code> argument, and the build-tree modules as
+the <code class="docutils literal notranslate"><span class="pre">MODULES</span></code> argument. On macOS, if one of the executables is a
+<span class="target" id="index-3-prop_tgt:MACOSX_BUNDLE"></span><a class="reference internal" href="../prop_tgt/MACOSX_BUNDLE.html#prop_tgt:MACOSX_BUNDLE" title="MACOSX_BUNDLE"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">MACOSX_BUNDLE</span></code></a>, that executable is passed as the
+<code class="docutils literal notranslate"><span class="pre">BUNDLE_EXECUTABLE</span></code> argument. At most one such bundle executable may be in
+the runtime dependency set on macOS. The <span class="target" id="index-4-prop_tgt:MACOSX_BUNDLE"></span><a class="reference internal" href="../prop_tgt/MACOSX_BUNDLE.html#prop_tgt:MACOSX_BUNDLE" title="MACOSX_BUNDLE"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">MACOSX_BUNDLE</span></code></a> property
+has no effect on other platforms. Note that
+<span class="target" id="index-2-command:file"></span><a class="reference internal" href="file.html#get-runtime-dependencies" title="file(get_runtime_dependencies)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">file(GET_RUNTIME_DEPENDENCIES)</span></code></a> only supports collecting the runtime
+dependencies for Windows, Linux and macOS platforms, so
+<code class="docutils literal notranslate"><span class="pre">install(RUNTIME_DEPENDENCY_SET)</span></code> has the same limitation.</p>
+<p>The following sub-arguments are forwarded through as the corresponding
+arguments to <span class="target" id="index-3-command:file"></span><a class="reference internal" href="file.html#get-runtime-dependencies" title="file(get_runtime_dependencies)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">file(GET_RUNTIME_DEPENDENCIES)</span></code></a> (for those that provide
+a non-empty list of directories, regular expressions or files).  They all
+support <span class="target" id="index-7-manual:cmake-generator-expressions(7)"></span><a class="reference internal" href="../manual/cmake-generator-expressions.7.html#manual:cmake-generator-expressions(7)" title="cmake-generator-expressions(7)"><code class="xref cmake cmake-manual docutils literal notranslate"><span class="pre">generator</span> <span class="pre">expressions</span></code></a>.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">DIRECTORIES</span> <span class="pre">&lt;dir&gt;...</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">PRE_INCLUDE_REGEXES</span> <span class="pre">&lt;regex&gt;...</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">PRE_EXCLUDE_REGEXES</span> <span class="pre">&lt;regex&gt;...</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POST_INCLUDE_REGEXES</span> <span class="pre">&lt;regex&gt;...</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POST_EXCLUDE_REGEXES</span> <span class="pre">&lt;regex&gt;...</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POST_INCLUDE_FILES</span> <span class="pre">&lt;file&gt;...</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POST_EXCLUDE_FILES</span> <span class="pre">&lt;file&gt;...</span></code></p></li>
+</ul>
+</dd></dl>
+
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>This command supersedes the <span class="target" id="index-0-command:install_targets"></span><a class="reference internal" href="install_targets.html#command:install_targets" title="install_targets"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install_targets()</span></code></a> command and
+the <span class="target" id="index-0-prop_tgt:PRE_INSTALL_SCRIPT"></span><a class="reference internal" href="../prop_tgt/PRE_INSTALL_SCRIPT.html#prop_tgt:PRE_INSTALL_SCRIPT" title="PRE_INSTALL_SCRIPT"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">PRE_INSTALL_SCRIPT</span></code></a> and <span class="target" id="index-0-prop_tgt:POST_INSTALL_SCRIPT"></span><a class="reference internal" href="../prop_tgt/POST_INSTALL_SCRIPT.html#prop_tgt:POST_INSTALL_SCRIPT" title="POST_INSTALL_SCRIPT"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">POST_INSTALL_SCRIPT</span></code></a>
+target properties.  It also replaces the <code class="docutils literal notranslate"><span class="pre">FILES</span></code> forms of the
+<span class="target" id="index-0-command:install_files"></span><a class="reference internal" href="install_files.html#command:install_files" title="install_files"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install_files()</span></code></a> and <span class="target" id="index-0-command:install_programs"></span><a class="reference internal" href="install_programs.html#command:install_programs" title="install_programs"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install_programs()</span></code></a> commands.
+The processing order of these install rules relative to
+those generated by <span class="target" id="index-1-command:install_targets"></span><a class="reference internal" href="install_targets.html#command:install_targets" title="install_targets"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install_targets()</span></code></a>,
+<span class="target" id="index-1-command:install_files"></span><a class="reference internal" href="install_files.html#command:install_files" title="install_files"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install_files()</span></code></a>, and <span class="target" id="index-1-command:install_programs"></span><a class="reference internal" href="install_programs.html#command:install_programs" title="install_programs"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install_programs()</span></code></a> commands
+is not defined.</p>
+</div>
+<dl class="cmake signature">
+<dt class="sig sig-object cmake" id="sbom">
+<span class="code cmake highlight sig-name descname"><span class="nf"><span class="pre">install(</span></span><span class="no"><span class="pre">SBOM</span></span><span class="w"> </span><span class="nv"><span class="pre">&lt;sbom-name&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">[...]</span></span><span class="nf"><span class="pre">)</span></span></span><a class="headerlink" href="#sbom" title="Link to this definition">¶</a></dt>
+<dd><div class="versionadded">
+<p><span class="versionmodified added">Added in version 4.5.</span></p>
+</div>
+<p>Installs a Software Bill of Material or &quot;SBOM&quot; which describes the project:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">install(</span><span class="no">SBOM</span><span class="w"> </span><span class="nv">&lt;sbom-name&gt;</span><span class="w"> </span><span class="no">EXPORTS</span><span class="w"> </span><span class="nv">&lt;export-names&gt;...</span>
+<span class="w">        </span><span class="p">[</span><span class="no">PROJECT</span><span class="w"> </span><span class="nv">&lt;project-name&gt;</span><span class="p">|</span><span class="no">NO_PROJECT_METADATA</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">DESTINATION</span><span class="w"> </span><span class="nv">&lt;dir&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">VERSION</span><span class="w"> </span><span class="nv">&lt;major&gt;</span><span class="p">[.</span><span class="nv">&lt;minor&gt;</span><span class="p">[.</span><span class="nv">&lt;patch&gt;</span><span class="p">[.</span><span class="nv">&lt;tweak&gt;</span><span class="p">]]]]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">DATA_LICENSE</span><span class="w"> </span><span class="nv">&lt;license-string&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">DEFAULT_LICENSE</span><span class="w"> </span><span class="nv">&lt;license-string&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">DESCRIPTION</span><span class="w"> </span><span class="nv">&lt;description-string&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">HOMEPAGE_URL</span><span class="w"> </span><span class="nv">&lt;url-string&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">PACKAGE_URL</span><span class="w"> </span><span class="nv">&lt;url-string&gt;</span><span class="p">]</span>
+<span class="w">        </span><span class="p">[</span><span class="no">FORMAT</span><span class="w"> </span><span class="nv">&lt;string&gt;</span><span class="p">]</span><span class="nf">)</span>
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">SBOM</span></code> form generates a Software Bill of Material or &quot;SBOM&quot; file for a given project
+and installs it as part of the project installation.  A Software Bill of Material is a
+machine-readable description of the project's targets, linked libraries,
+and related metadata, such as versions and license information.  CMake
+currently generates SBOM files using the <a class="reference external" href="https://spdx.dev/">System Package Data Exchange</a> 3.0 specification in
+its JSON-LD representation, as selected by the <code class="docutils literal notranslate"><span class="pre">FORMAT</span></code> option, but
+the interface is designed to allow additional SBOM formats or schema
+versions to be supported in future CMake releases.</p>
+<p>Target installations are associated with each export <code class="docutils literal notranslate"><span class="pre">&lt;export-names&gt;</span></code>
+in the <code class="docutils literal notranslate"><span class="pre">EXPORTS</span></code> list using the <code class="docutils literal notranslate"><span class="pre">EXPORTS</span></code> option of the
+<span class="target" id="index-18-command:install"></span><a class="reference internal" href="#targets" title="install(targets)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(TARGETS)</span></code></a> signature documented above.  A single SBOM may
+cover multiple export sets; targets from all listed exports are aggregated
+into one document.  If <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code> is not specified, a platform-specific
+default is used.</p>
+<p>Several options may be used to specify package metadata:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">VERSION</span> <span class="pre">&lt;version&gt;</span></code></dt><dd><p>The package version, specified as a series of non-negative  integer components,
+i.e. &lt;major&gt;[.&lt;minor&gt;[.&lt;patch&gt;[.&lt;tweak&gt;]]].  See <span class="target" id="index-0-command:project"></span><a class="reference internal" href="project.html#command:project" title="project(version)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">project(VERSION)</span></code></a> for
+more information.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">FORMAT</span> <span class="pre">&lt;string&gt;</span></code></dt><dd><p>The format in which the SBOM should be exported, which must be an expression of
+the form <code class="docutils literal notranslate"><span class="pre">&lt;format&gt;[-&lt;version&gt;][+&lt;representation&gt;]</span></code>.  CMake currently supports
+the JSON-LD serialization of <a class="reference external" href="https://spdx.dev/">System Package Data Exchange</a> v3.0.1 (<code class="docutils literal notranslate"><span class="pre">spdx</span></code> or <code class="docutils literal notranslate"><span class="pre">spdx-3.0.1+json</span></code>),
+which is also the default if <code class="docutils literal notranslate"><span class="pre">FORMAT</span></code> is not specified.</p>
+</dd>
+</dl>
+<p><code class="docutils literal notranslate"><span class="pre">HOMEPAGE_URL</span> <span class="pre">&lt;url-string&gt;</span></code></p>
+<blockquote>
+<div><p>An informational canonical home URL for the project.</p>
+</div></blockquote>
+<p><code class="docutils literal notranslate"><span class="pre">PACKAGE_URL</span> <span class="pre">&lt;url-string&gt;</span></code></p>
+<blockquote>
+<div><p>An informational canonical package URL for the project.</p>
+</div></blockquote>
+<p><code class="docutils literal notranslate"><span class="pre">DATA_LICENSE</span> <span class="pre">&lt;license-string&gt;</span></code></p>
+<blockquote>
+<div><p>A <a class="reference external" href="https://spdx.dev/">System Package Data Exchange</a> (SPDX) <a class="reference external" href="https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/">License Expression</a> that describes the license(s) of the
+SBOM data itself in the generated document.  See the SPDX <a class="reference external" href="https://spdx.org/licenses/">License List</a>
+for a list of commonly used licenses and their identifiers. In the SPDX
+format, it corresponds to the <a class="reference external" href="https://spdx.github.io/spdx-spec/v3.0.1/model/Core/Properties/dataLicense/">dataLicense</a> property.</p>
+<p>The license of individual components is taken from the
+<span class="target" id="index-1-prop_tgt:SPDX_LICENSE"></span><a class="reference internal" href="../prop_tgt/SPDX_LICENSE.html#prop_tgt:SPDX_LICENSE" title="SPDX_LICENSE"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">SPDX_LICENSE</span></code></a> property of their respective targets if set and
+the <code class="docutils literal notranslate"><span class="pre">DEFAULT_LICENSE</span></code> otherwise.</p>
+</div></blockquote>
+<p><code class="docutils literal notranslate"><span class="pre">DEFAULT_LICENSE</span> <span class="pre">&lt;license-string&gt;</span></code></p>
+<blockquote>
+<div><p>A <a class="reference external" href="https://spdx.dev/">System Package Data Exchange</a> (SPDX) <a class="reference external" href="https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/">License Expression</a> that describes the license(s) of any
+components which do not otherwise specify their license(s).</p>
+</div></blockquote>
+<p><code class="docutils literal notranslate"><span class="pre">DESCRIPTION</span> <span class="pre">&lt;description-string&gt;</span></code></p>
+<blockquote>
+<div><p>An informational description of the project.  It is recommended that this
+description is a relatively short string, usually no more than a few words.</p>
+</div></blockquote>
+<p>By default, if the specified <code class="docutils literal notranslate"><span class="pre">&lt;sbom-name&gt;</span></code> matches the current CMake
+<span class="target" id="index-1-variable:PROJECT_NAME"></span><a class="reference internal" href="../variable/PROJECT_NAME.html#variable:PROJECT_NAME" title="PROJECT_NAME"><code class="xref cmake cmake-variable docutils literal notranslate"><span class="pre">PROJECT_NAME</span></code></a>, sbom metadata will be inherited from the
+project.  The <code class="docutils literal notranslate"><span class="pre">PROJECT</span> <span class="pre">&lt;project-name&gt;</span></code> option may be used to specify a
+different project from which to inherit metadata.  If <code class="docutils literal notranslate"><span class="pre">NO_PROJECT_METADATA</span></code>
+is specified, automatic inheritance of sbom metadata will be disabled.
+In any case, any metadata values specified in the <code class="docutils literal notranslate"><span class="pre">install</span></code> command will
+take precedence.</p>
+<p>Note that an SBOM file cannot be generated for targets with generator
+expressions contained in their <span class="target" id="index-0-prop_tgt:LINK_LIBRARIES"></span><a class="reference internal" href="../prop_tgt/LINK_LIBRARIES.html#prop_tgt:LINK_LIBRARIES" title="LINK_LIBRARIES"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">LINK_LIBRARIES</span></code></a> or
+<span class="target" id="index-0-prop_tgt:INTERFACE_LINK_LIBRARIES"></span><a class="reference internal" href="../prop_tgt/INTERFACE_LINK_LIBRARIES.html#prop_tgt:INTERFACE_LINK_LIBRARIES" title="INTERFACE_LINK_LIBRARIES"><code class="xref cmake cmake-prop_tgt docutils literal notranslate"><span class="pre">INTERFACE_LINK_LIBRARIES</span></code></a> properties, unless the generator
+expressions are guarded by <span class="target" id="index-0-genex:LINK_ONLY"></span><a class="reference internal" href="../manual/cmake-generator-expressions.7.html#genex:LINK_ONLY" title="LINK_ONLY"><code class="xref cmake cmake-genex docutils literal notranslate"><span class="pre">LINK_ONLY</span></code></a>.</p>
+</dd></dl>
+
+</section>
+<section id="examples">
+<h2><a class="toc-backref" href="#id6" role="doc-backlink">Examples</a><a class="headerlink" href="#examples" title="Link to this heading">¶</a></h2>
+<section id="example-install-targets-with-per-artifact-components">
+<h3><a class="toc-backref" href="#id7" role="doc-backlink">Example: Install Targets with Per-Artifact Components</a><a class="headerlink" href="#example-install-targets-with-per-artifact-components" title="Link to this heading">¶</a></h3>
+<p>Consider a project that defines targets with different artifact kinds:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">add_executable(</span><span class="nb">myExe</span><span class="w"> </span><span class="nb">myExe.c</span><span class="nf">)</span>
+<span class="nf">add_library(</span><span class="nb">myStaticLib</span><span class="w"> </span><span class="no">STATIC</span><span class="w"> </span><span class="nb">myStaticLib.c</span><span class="nf">)</span>
+<span class="nf">target_sources(</span><span class="nb">myStaticLib</span><span class="w"> </span><span class="no">PUBLIC</span><span class="w"> </span><span class="no">FILE_SET</span><span class="w"> </span><span class="no">HEADERS</span><span class="w"> </span><span class="no">FILES</span><span class="w"> </span><span class="nb">myStaticLib.h</span><span class="nf">)</span>
+<span class="nf">add_library(</span><span class="nb">mySharedLib</span><span class="w"> </span><span class="no">SHARED</span><span class="w"> </span><span class="nb">mySharedLib.c</span><span class="nf">)</span>
+<span class="nf">target_sources(</span><span class="nb">mySharedLib</span><span class="w"> </span><span class="no">PUBLIC</span><span class="w"> </span><span class="no">FILE_SET</span><span class="w"> </span><span class="no">HEADERS</span><span class="w"> </span><span class="no">FILES</span><span class="w"> </span><span class="nb">mySharedLib.h</span><span class="nf">)</span>
+<span class="nf">set_property(</span><span class="no">TARGET</span><span class="w"> </span><span class="nb">mySharedLib</span><span class="w"> </span><span class="no">PROPERTY</span><span class="w"> </span><span class="no">SOVERSION</span><span class="w"> </span><span class="m">1</span><span class="nf">)</span>
+</pre></div>
+</div>
+<p>We may call <span class="target" id="index-19-command:install"></span><a class="reference internal" href="#targets" title="install(targets)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(TARGETS)</span></code></a> with <a class="reference internal" href="#artifact-kind">&lt;artifact-kind&gt;</a> arguments
+to specify different options for each kind of artifact:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">install(</span><span class="no">TARGETS</span>
+<span class="w">          </span><span class="nb">myExe</span>
+<span class="w">          </span><span class="nb">mySharedLib</span>
+<span class="w">          </span><span class="nb">myStaticLib</span>
+<span class="w">        </span><span class="no">RUNTIME</span><span class="w">           </span><span class="c"># Following options apply to runtime artifacts.</span>
+<span class="w">          </span><span class="no">COMPONENT</span><span class="w"> </span><span class="nb">Runtime</span>
+<span class="w">        </span><span class="no">LIBRARY</span><span class="w">           </span><span class="c"># Following options apply to library artifacts.</span>
+<span class="w">          </span><span class="no">COMPONENT</span><span class="w"> </span><span class="nb">Runtime</span>
+<span class="w">          </span><span class="no">NAMELINK_COMPONENT</span><span class="w"> </span><span class="nb">Development</span>
+<span class="w">        </span><span class="no">ARCHIVE</span><span class="w">           </span><span class="c"># Following options apply to archive artifacts.</span>
+<span class="w">          </span><span class="no">COMPONENT</span><span class="w"> </span><span class="nb">Development</span>
+<span class="w">          </span><span class="no">DESTINATION</span><span class="w"> </span><span class="na">lib/static</span>
+<span class="w">        </span><span class="no">FILE_SET</span><span class="w"> </span><span class="no">HEADERS</span><span class="w">  </span><span class="c"># Following options apply to file set HEADERS.</span>
+<span class="w">          </span><span class="no">COMPONENT</span><span class="w"> </span><span class="nb">Development</span>
+<span class="w">        </span><span class="nf">)</span>
+</pre></div>
+</div>
+<p>This will:</p>
+<ul class="simple">
+<li><p>Install <code class="docutils literal notranslate"><span class="pre">myExe</span></code> to <code class="docutils literal notranslate"><span class="pre">&lt;prefix&gt;/bin</span></code>, the default RUNTIME artifact
+destination, as part of the <code class="docutils literal notranslate"><span class="pre">Runtime</span></code> component.</p></li>
+<li><p>On non-DLL platforms:</p>
+<ul>
+<li><p>Install <code class="docutils literal notranslate"><span class="pre">libmySharedLib.so.1</span></code> to <code class="docutils literal notranslate"><span class="pre">&lt;prefix&gt;/lib</span></code>, the default
+LIBRARY artifact destination, as part of the <code class="docutils literal notranslate"><span class="pre">Runtime</span></code> component.</p></li>
+<li><p>Install the <code class="docutils literal notranslate"><span class="pre">libmySharedLib.so</span></code> &quot;namelink&quot; (symbolic link) to
+<code class="docutils literal notranslate"><span class="pre">&lt;prefix&gt;/lib</span></code>, the default LIBRARY artifact destination, as part
+of the <code class="docutils literal notranslate"><span class="pre">Development</span></code> component.</p></li>
+</ul>
+</li>
+<li><p>On DLL platforms:</p>
+<ul>
+<li><p>Install <code class="docutils literal notranslate"><span class="pre">mySharedLib.dll</span></code> to <code class="docutils literal notranslate"><span class="pre">&lt;prefix&gt;/bin</span></code>, the default RUNTIME
+artifact destination, as part of the <code class="docutils literal notranslate"><span class="pre">Runtime</span></code> component.</p></li>
+<li><p>Install <code class="docutils literal notranslate"><span class="pre">mySharedLib.lib</span></code> to <code class="docutils literal notranslate"><span class="pre">&lt;prefix&gt;/lib/static</span></code>, the specified
+ARCHIVE artifact destination, as part of the <code class="docutils literal notranslate"><span class="pre">Development</span></code> component.</p></li>
+</ul>
+</li>
+<li><p>Install <code class="docutils literal notranslate"><span class="pre">myStaticLib</span></code> to <code class="docutils literal notranslate"><span class="pre">&lt;prefix&gt;/lib/static</span></code>, the specified
+ARCHIVE artifact destination, as part of the <code class="docutils literal notranslate"><span class="pre">Development</span></code> component.</p></li>
+<li><p>Install <code class="docutils literal notranslate"><span class="pre">mySharedLib.h</span></code> and <code class="docutils literal notranslate"><span class="pre">myStaticLib.h</span></code> to <code class="docutils literal notranslate"><span class="pre">&lt;prefix&gt;/include</span></code>,
+the default destination for a file set of type HEADERS, as part of the
+<code class="docutils literal notranslate"><span class="pre">Development</span></code> component.</p></li>
+</ul>
+</section>
+<section id="example-install-targets-to-per-config-destinations">
+<h3><a class="toc-backref" href="#id8" role="doc-backlink">Example: Install Targets to Per-Config Destinations</a><a class="headerlink" href="#example-install-targets-to-per-config-destinations" title="Link to this heading">¶</a></h3>
+<p>Each <span class="target" id="index-20-command:install"></span><a class="reference internal" href="#targets" title="install(targets)"><code class="xref cmake cmake-command docutils literal notranslate"><span class="pre">install(TARGETS)</span></code></a> call installs a given target
+<a class="reference internal" href="../manual/cmake-buildsystem.7.html#output-artifacts"><span class="std std-ref">output artifact</span></a> to at most one <code class="docutils literal notranslate"><span class="pre">DESTINATION</span></code>,
+but the install rule itself may be filtered by the <code class="docutils literal notranslate"><span class="pre">CONFIGURATIONS</span></code> option.
+In order to install to a different destination for each configuration, one
+call per configuration is needed.  For example, the code:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nf">install(</span><span class="no">TARGETS</span><span class="w"> </span><span class="nb">myExe</span>
+<span class="w">        </span><span class="no">CONFIGURATIONS</span><span class="w"> </span><span class="nb">Debug</span>
+<span class="w">        </span><span class="no">RUNTIME</span>
+<span class="w">          </span><span class="no">DESTINATION</span><span class="w"> </span><span class="na">Debug/bin</span>
+<span class="w">        </span><span class="nf">)</span>
+<span class="nf">install(</span><span class="no">TARGETS</span><span class="w"> </span><span class="nb">myExe</span>
+<span class="w">        </span><span class="no">CONFIGURATIONS</span><span class="w"> </span><span class="nb">Release</span>
+<span class="w">        </span><span class="no">RUNTIME</span>
+<span class="w">          </span><span class="no">DESTINATION</span><span class="w"> </span><span class="na">Release/bin</span>
+<span class="w">        </span><span class="nf">)</span>
+</pre></div>
+</div>
+<p>will install <code class="docutils literal notranslate"><span class="pre">myExe</span></code> to <code class="docutils literal notranslate"><span class="pre">&lt;prefix&gt;/Debug/bin</span></code> in the Debug configuration,
+and to <code class="docutils literal notranslate"><span class="pre">&lt;prefix&gt;/Release/bin</span></code> in the Release configuration.</p>
+</section>
+</section>
+<section id="generated-installation-script">
+<h2><a class="toc-backref" href="#id9" role="doc-backlink">Generated Installation Script</a><a class="headerlink" href="#generated-installation-script" title="Link to this heading">¶</a></h2>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Use of this feature is not recommended. Please consider using the
+<a class="reference internal" href="../manual/cmake.1.html#cmdoption-cmake-install"><code class="xref std std-option docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">--install</span></code></a> instead.</p>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">install()</span></code> command generates a file, <code class="docutils literal notranslate"><span class="pre">cmake_install.cmake</span></code>, inside
+the build directory, which is used internally by the generated install target
+and by CPack. You can also invoke this script manually with
+<a class="reference internal" href="../manual/cmake.1.html#cmdoption-cmake-P"><code class="xref std std-option docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">-P</span></code></a>. This script accepts several variables:</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">COMPONENT</span></code></dt><dd><p>Set this variable to install only a single CPack component as opposed to all
+of them. For example, if you only want to install the <code class="docutils literal notranslate"><span class="pre">Development</span></code>
+component, run <code class="docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">-DCOMPONENT=Development</span> <span class="pre">-P</span> <span class="pre">cmake_install.cmake</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">BUILD_TYPE</span></code></dt><dd><p>Set this variable to change the build type if you are using a multi-config
+generator. For example, to install with the <code class="docutils literal notranslate"><span class="pre">Debug</span></code> configuration, run
+<code class="docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">-DBUILD_TYPE=Debug</span> <span class="pre">-P</span> <span class="pre">cmake_install.cmake</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">DESTDIR</span></code></dt><dd><p>This is an environment variable rather than a CMake variable. It allows you
+to change the installation prefix on UNIX systems. See <span class="target" id="index-0-envvar:DESTDIR"></span><a class="reference internal" href="../envvar/DESTDIR.html#envvar:DESTDIR" title="DESTDIR"><code class="xref cmake cmake-envvar docutils literal notranslate"><span class="pre">DESTDIR</span></code></a> for
+details.</p>
+</dd>
+</dl>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+  <div>
+    <h3>Table of Contents</h3>
+    <ul>
+<li><a class="reference internal" href="#">install</a><ul>
+<li><a class="reference internal" href="#synopsis">Synopsis</a></li>
+<li><a class="reference internal" href="#introduction">Introduction</a><ul>
+<li><a class="reference internal" href="#common-options">Common Options</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#signatures">Signatures</a></li>
+<li><a class="reference internal" href="#examples">Examples</a><ul>
+<li><a class="reference internal" href="#example-install-targets-with-per-artifact-components">Example: Install Targets with Per-Artifact Components</a></li>
+<li><a class="reference internal" href="#example-install-targets-to-per-config-destinations">Example: Install Targets to Per-Config Destinations</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#generated-installation-script">Generated Installation Script</a></li>
+</ul>
+</li>
+</ul>
+
+  </div>
+  <div>
+    <h4>Previous topic</h4>
+    <p class="topless"><a href="include_regular_expression.html"
+                          title="previous chapter">include_regular_expression</a></p>
+  </div>
+  <div>
+    <h4>Next topic</h4>
+    <p class="topless"><a href="link_directories.html"
+                          title="next chapter">link_directories</a></p>
+  </div>
+  <div role="note" aria-label="source link">
+    <h3>This Page</h3>
+    <ul class="this-page-menu">
+      <li><a href="../_sources/command/install.rst.txt"
+            rel="nofollow">Show Source</a></li>
+    </ul>
+   </div>
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="right" >
+          <a href="link_directories.html" title="link_directories"
+             >next</a> |</li>
+        <li class="right" >
+          <a href="include_regular_expression.html" title="include_regular_expression"
+             >previous</a> |</li>
+  <li>
+    <label class="sidebar-toggle" for="sidebar-check"></label>
+  </li>
+  <li class="rootlink">
+    <img src="../_static/cmake-logo-16.png" width="16" height="16" alt=""/>
+    <a href="https://cmake.org/">CMake 4.5.2</a>
+    <span class="reldelim1"> &#187;</span>
+  </li>
+  <li>
+    <a href="../index.html">Documentation</a> &#187;
+  </li>
+
+          <li class="nav-item nav-item-1"><a href="../manual/cmake-commands.7.html" >cmake-commands(7)</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">install</a></li> 
+      </ul>
+    </div>
+
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2000-2026 Kitware, Inc. and Contributors.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+    </div>
+<script type="text/javascript">
+(function() {
+  "use strict";
+  const hide = () => document.getElementById("sidebar-check").checked = false;
+  addEventListener("keydown", e => (e.key === "Escape") && hide());
+  addEventListener("click", e => (e.target.tagName === "A") && hide());
+  addEventListener("hashchange", hide)
+})();
+</script>
+  </body>
+</html>
