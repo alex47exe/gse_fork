@@ -47,148 +47,106 @@ static uint32_t get_ticket_count() {
 
 // source: https://github.com/Detanup01/stmsrv/blob/main/Cert/AppTicket.key
 // thanks Detanup01 | FAKE APP TICKET KEY
-const static std::string app_ticket_key =
-    "-----BEGIN PRIVATE KEY-----\n"
-    "MIICdgIBADANBgkqhkiG9w0BAQEFAASCAmAwggJcAgEAAoGBAMITHOY6pfsvaGTI\n"
-    "llmilPa1+ev4BsUV0IW3+F/3pQlZ+o57CO1HbepSh2a37cbGUSehOVQ7lREPVXP3\n"
-    "UdyF5tU5IMytJef5N7euM5z2IG9IszeOReO87h2AmtlwGqnRj7qd0MeVxSAuUq7P\n"
-    "C/Ir1VyOg58+wAKxaPL18upylnGJAgMBAAECgYEAnKQQj0KG9VYuTCoaL/6pfPcj\n"
-    "4PEvhaM1yrfSIKMg8YtOT/G+IsWkUZyK7L1HjUhD+FiIjRQKHNrjfdYAnJz20Xom\n"
-    "k6iVt7ugihIne1Q3pGYG8TY9P1DPdN7zEnAVY1Bh2PAlqJWrif3v8v1dUGE/dYr2\n"
-    "U3M0JhvzO7VL1B/chIECQQDqW9G5azGMA/cL4jOg0pbj9GfxjJZeT7M2rBoIaRWP\n"
-    "C3ROndyb+BNahlKk6tbvqillvvMQQiSFGw/PbmCwtLL3AkEA0/79W0q9d3YCXQGW\n"
-    "k3hQvR8HEbxLmRaRF2gU4MOa5C0JqwsmxzdK4mKoJCpVAiu1gmFonLjn2hm8i+vK\n"
-    "b7hffwJAEiMpCACTxRJJfFH1TOz/YIT5xmfq+0GPzRtkqGH5mSh5x9vPxwJb/RWI\n"
-    "L9s85y90JLuyc/+qc+K0Rol0Ujip4QJAGLXVJEn+8ajAt8SSn5fbmV+/fDK9gRef\n"
-    "S+Im5NgH+ubBBL3lBD2Orfqf7K8+f2VG3+6oufPXmpV7Y7fVPdZ40wJALDujJXgi\n"
-    "XiCBSht1YScYjfmJh2/xZWh8/w+vs5ZTtrnW2FQvfvVDG9c1hrChhpvmA0QxdgWB\n"
-    "zSsAno/utcuB9w==\n"
-    "-----END PRIVATE KEY-----\n";
+// PSA imports RSA private keys as PKCS#1 DER.
+static constexpr char app_ticket_key_der[] =
+    "\x30\x82\x02\x5c\x02\x01\x00\x02\x81\x81\x00\xc2\x13\x1c\xe6\x3a\xa5\xfb\x2f\x68\x64\xc8\x96\x59\xa2\x94\xf6\xb5\xf9\xeb\xf8\x06"
+    "\xc5\x15\xd0\x85\xb7\xf8\x5f\xf7\xa5\x09\x59\xfa\x8e\x7b\x08\xed\x47\x6d\xea\x52\x87\x66\xb7\xed\xc6\xc6\x51\x27\xa1\x39\x54\x3b"
+    "\x95\x11\x0f\x55\x73\xf7\x51\xdc\x85\xe6\xd5\x39\x20\xcc\xad\x25\xe7\xf9\x37\xb7\xae\x33\x9c\xf6\x20\x6f\x48\xb3\x37\x8e\x45\xe3"
+    "\xbc\xee\x1d\x80\x9a\xd9\x70\x1a\xa9\xd1\x8f\xba\x9d\xd0\xc7\x95\xc5\x20\x2e\x52\xae\xcf\x0b\xf2\x2b\xd5\x5c\x8e\x83\x9f\x3e\xc0"
+    "\x02\xb1\x68\xf2\xf5\xf2\xea\x72\x96\x71\x89\x02\x03\x01\x00\x01\x02\x81\x81\x00\x9c\xa4\x10\x8f\x42\x86\xf5\x56\x2e\x4c\x2a\x1a"
+    "\x2f\xfe\xa9\x7c\xf7\x23\xe0\xf1\x2f\x85\xa3\x35\xca\xb7\xd2\x20\xa3\x20\xf1\x8b\x4e\x4f\xf1\xbe\x22\xc5\xa4\x51\x9c\x8a\xec\xbd"
+    "\x47\x8d\x48\x43\xf8\x58\x88\x8d\x14\x0a\x1c\xda\xe3\x7d\xd6\x00\x9c\x9c\xf6\xd1\x7a\x26\x93\xa8\x95\xb7\xbb\xa0\x8a\x12\x27\x7b"
+    "\x54\x37\xa4\x66\x06\xf1\x36\x3d\x3f\x50\xcf\x74\xde\xf3\x12\x70\x15\x63\x50\x61\xd8\xf0\x25\xa8\x95\xab\x89\xfd\xef\xf2\xfd\x5d"
+    "\x50\x61\x3f\x75\x8a\xf6\x53\x73\x34\x26\x1b\xf3\x3b\xb5\x4b\xd4\x1f\xdc\x84\x81\x02\x41\x00\xea\x5b\xd1\xb9\x6b\x31\x8c\x03\xf7"
+    "\x0b\xe2\x33\xa0\xd2\x96\xe3\xf4\x67\xf1\x8c\x96\x5e\x4f\xb3\x36\xac\x1a\x08\x69\x15\x8f\x0b\x74\x4e\x9d\xdc\x9b\xf8\x13\x5a\x86"
+    "\x52\xa4\xea\xd6\xef\xaa\x29\x65\xbe\xf3\x10\x42\x24\x85\x1b\x0f\xcf\x6e\x60\xb0\xb4\xb2\xf7\x02\x41\x00\xd3\xfe\xfd\x5b\x4a\xbd"
+    "\x77\x76\x02\x5d\x01\x96\x93\x78\x50\xbd\x1f\x07\x11\xbc\x4b\x99\x16\x91\x17\x68\x14\xe0\xc3\x9a\xe4\x2d\x09\xab\x0b\x26\xc7\x37"
+    "\x4a\xe2\x62\xa8\x24\x2a\x55\x02\x2b\xb5\x82\x61\x68\x9c\xb8\xe7\xda\x19\xbc\x8b\xeb\xca\x6f\xb8\x5f\x7f\x02\x40\x12\x23\x29\x08"
+    "\x00\x93\xc5\x12\x49\x7c\x51\xf5\x4c\xec\xff\x60\x84\xf9\xc6\x67\xea\xfb\x41\x8f\xcd\x1b\x64\xa8\x61\xf9\x99\x28\x79\xc7\xdb\xcf"
+    "\xc7\x02\x5b\xfd\x15\x88\x2f\xdb\x3c\xe7\x2f\x74\x24\xbb\xb2\x73\xff\xaa\x73\xe2\xb4\x46\x89\x74\x52\x38\xa9\xe1\x02\x40\x18\xb5"
+    "\xd5\x24\x49\xfe\xf1\xa8\xc0\xb7\xc4\x92\x9f\x97\xdb\x99\x5f\xbf\x7c\x32\xbd\x81\x17\x9f\x4b\xe2\x26\xe4\xd8\x07\xfa\xe6\xc1\x04"
+    "\xbd\xe5\x04\x3d\x8e\xad\xfa\x9f\xec\xaf\x3e\x7f\x65\x46\xdf\xee\xa8\xb9\xf3\xd7\x9a\x95\x7b\x63\xb7\xd5\x3d\xd6\x78\xd3\x02\x40"
+    "\x2c\x3b\xa3\x25\x78\x22\x5e\x20\x81\x4a\x1b\x75\x61\x27\x18\x8d\xf9\x89\x87\x6f\xf1\x65\x68\x7c\xff\x0f\xaf\xb3\x96\x53\xb6\xb9"
+    "\xd6\xd8\x54\x2f\x7e\xf5\x43\x1b\xd7\x35\x86\xb0\xa1\x86\x9b\xe6\x03\x44\x31\x76\x05\x81\xcd\x2b\x00\x9e\x8f\xee\xb5\xcb\x81\xf7";
 
-
-static std::vector<uint8_t> sign_auth_data(const std::string &private_key_content, const std::vector<uint8_t> &data, size_t effective_data_len)
+static std::vector<uint8_t> sign_auth_data(const std::vector<uint8_t> &data, size_t effective_data_len)
 {
     std::vector<uint8_t> signature{};
 
-    // Hash the data using SHA-1
-    constexpr static int SHA1_DIGEST_LENGTH = 20;
+    if (effective_data_len > data.size()) {
+        PRINT_DEBUG("effective app ticket data length exceeds the data buffer");
+        return signature;
+    }
+
+    psa_status_t status = psa_crypto_init();
+    if (status != PSA_SUCCESS) {
+        PRINT_DEBUG("PSA crypto initialization failed: %d", static_cast<int>(status));
+        return signature;
+    }
+
+    constexpr size_t SHA1_DIGEST_LENGTH = 20;
     uint8_t hash[SHA1_DIGEST_LENGTH]{};
-    int result = mbedtls_sha1(data.data(), effective_data_len, hash);
-    if (result != 0) {
-#ifndef EMU_RELEASE_BUILD
-        // we nedd a live object until the printf does its job, hence this special handling
-        std::string err_msg(256, 0);
-        mbedtls_strerror(result, &err_msg[0], err_msg.size());
-        PRINT_DEBUG("failed to hash the data via SHA1: %s", err_msg.c_str());
-#endif
-
+    size_t hash_length = 0;
+    status = psa_hash_compute(PSA_ALG_SHA_1, data.data(), effective_data_len,
+                              hash, sizeof(hash), &hash_length);
+    if (status != PSA_SUCCESS || hash_length != sizeof(hash)) {
+        PRINT_DEBUG("SHA-1 hashing failed: status=%d length=%zu",
+                    static_cast<int>(status), hash_length);
         return signature;
     }
 
-    mbedtls_entropy_context entropy_ctx; // entropy context for random number generation
-    mbedtls_entropy_init(&entropy_ctx);
+    constexpr psa_algorithm_t signing_algorithm =
+        PSA_ALG_RSA_PKCS1V15_SIGN(PSA_ALG_SHA_1);
+    psa_key_attributes_t key_attributes = PSA_KEY_ATTRIBUTES_INIT;
+    psa_set_key_type(&key_attributes, PSA_KEY_TYPE_RSA_KEY_PAIR);
+    psa_set_key_usage_flags(&key_attributes, PSA_KEY_USAGE_SIGN_HASH);
+    psa_set_key_algorithm(&key_attributes, signing_algorithm);
 
-    mbedtls_ctr_drbg_context ctr_drbg_ctx; // CTR-DRBG context for deterministic random number generation
-    mbedtls_ctr_drbg_init(&ctr_drbg_ctx);
-
-    // seed the CTR-DRBG context with random numbers
-    result = mbedtls_ctr_drbg_seed(&ctr_drbg_ctx, mbedtls_entropy_func, &entropy_ctx, nullptr, 0);
-    if (mbedtls_ctr_drbg_seed(&ctr_drbg_ctx, mbedtls_entropy_func, &entropy_ctx, nullptr, 0) != 0) {
-        mbedtls_ctr_drbg_free(&ctr_drbg_ctx);
-        mbedtls_entropy_free(&entropy_ctx);
-
-#ifndef EMU_RELEASE_BUILD
-        // we nedd a live object until the printf does its job, hence this special handling
-        std::string err_msg(256, 0);
-        mbedtls_strerror(result, &err_msg[0], err_msg.size());
-        PRINT_DEBUG("failed to seed the CTR-DRBG context: %s", err_msg.c_str());
-#endif
-
+    psa_key_id_t key_id = PSA_KEY_ID_NULL;
+    status = psa_import_key(&key_attributes,
+                            reinterpret_cast<const uint8_t *>(app_ticket_key_der),
+                            sizeof(app_ticket_key_der) - 1, &key_id);
+    psa_reset_key_attributes(&key_attributes);
+    if (status != PSA_SUCCESS) {
+        PRINT_DEBUG("RSA private key import failed: %d", static_cast<int>(status));
         return signature;
     }
 
-    mbedtls_pk_context private_key_ctx; // holds the parsed private key
-    mbedtls_pk_init(&private_key_ctx);
-
-    result = mbedtls_pk_parse_key(
-        &private_key_ctx,                                      // will hold the parsed private key
-        (const unsigned char *)private_key_content.c_str(),
-        private_key_content.size() + 1,                        // we MUST include the null terminator, otherwise this API returns an error!
-        nullptr, 0,                                            // no password stuff, private key isn't protected
-        mbedtls_ctr_drbg_random, &ctr_drbg_ctx                 // random number generation function + the CTR-DRBG context it requires as an input
-    );
-
-    if (result != 0) {
-        mbedtls_pk_free(&private_key_ctx);
-        mbedtls_ctr_drbg_free(&ctr_drbg_ctx);
-        mbedtls_entropy_free(&entropy_ctx);
-
-#ifndef EMU_RELEASE_BUILD
-        // we need a live object until the printf does its job, hence this special handling
-        std::string err_msg(256, 0);
-        mbedtls_strerror(result, &err_msg[0], err_msg.size());
-        PRINT_DEBUG("failed to parse private key: %s", err_msg.c_str());
-#endif
-
+    psa_key_attributes_t imported_key_attributes = PSA_KEY_ATTRIBUTES_INIT;
+    status = psa_get_key_attributes(key_id, &imported_key_attributes);
+    if (status != PSA_SUCCESS) {
+        PRINT_DEBUG("RSA private key attribute query failed: %d", static_cast<int>(status));
+        psa_reset_key_attributes(&imported_key_attributes);
+        const psa_status_t destroy_status = psa_destroy_key(key_id);
+        if (destroy_status != PSA_SUCCESS) {
+            PRINT_DEBUG("RSA private key cleanup failed: %d", static_cast<int>(destroy_status));
+        }
         return signature;
     }
 
-    // private key must be valid RSA key
-    if (mbedtls_pk_get_type(&private_key_ctx) != MBEDTLS_PK_RSA ||  // invalid type
-        mbedtls_pk_can_do(&private_key_ctx, MBEDTLS_PK_RSA) == 0) { // or initialized but not properly setup (maybe freed?)
-        mbedtls_pk_free(&private_key_ctx);
-        mbedtls_ctr_drbg_free(&ctr_drbg_ctx);
-        mbedtls_entropy_free(&entropy_ctx);
+    signature.resize(PSA_SIGN_OUTPUT_SIZE(
+        psa_get_key_type(&imported_key_attributes),
+        psa_get_key_bits(&imported_key_attributes),
+        signing_algorithm));
+    psa_reset_key_attributes(&imported_key_attributes);
 
-        PRINT_DEBUG("parsed key is not a valid RSA private key");
-        return signature;
-    }
-
-    // get the underlying RSA context from the parsed private key
-    mbedtls_rsa_context* rsa_ctx = mbedtls_pk_rsa(private_key_ctx);
-
-    // resize the output buffer to accomodate the size of the private key
-    const size_t private_key_len = mbedtls_pk_get_len(&private_key_ctx);
-    if (private_key_len == 0) { // TODO must be 128 siglen
-        mbedtls_pk_free(&private_key_ctx);
-        mbedtls_ctr_drbg_free(&ctr_drbg_ctx);
-        mbedtls_entropy_free(&entropy_ctx);
-
-        PRINT_DEBUG("failed to get private key (final buffer) length");
-        return signature;
-    }
-
-    PRINT_DEBUG("computed private key (final buffer) length = %zu", private_key_len);
-    signature.resize(private_key_len);
-
-    // finally sign the computed hash using RSA and PKCS#1 padding
-    result = mbedtls_rsa_pkcs1_sign(
-        rsa_ctx,
-        mbedtls_ctr_drbg_random, &ctr_drbg_ctx,
-        MBEDTLS_MD_SHA1, // we used SHA1 to hash the data
-        sizeof(hash), hash,
-        signature.data() // output
-    );
-
-    mbedtls_pk_free(&private_key_ctx);
-    mbedtls_ctr_drbg_free(&ctr_drbg_ctx);
-    mbedtls_entropy_free(&entropy_ctx);
-
-    if (result != 0) {
+    size_t signature_length = 0;
+    status = psa_sign_hash(key_id, signing_algorithm, hash, hash_length,
+                           signature.data(), signature.size(), &signature_length);
+    const psa_status_t destroy_status = psa_destroy_key(key_id);
+    if (status != PSA_SUCCESS) {
         signature.clear();
-
-#ifndef EMU_RELEASE_BUILD
-        // we need a live object until the printf does its job, hence this special handling
-        std::string err_msg(256, 0);
-        mbedtls_strerror(result, &err_msg[0], err_msg.size());
-        PRINT_DEBUG("RSA signing failed: %s", err_msg.c_str());
-#endif
+        PRINT_DEBUG("RSA signing failed: %d", static_cast<int>(status));
+    } else if (destroy_status != PSA_SUCCESS) {
+        signature.clear();
+        PRINT_DEBUG("RSA private key cleanup failed: %d", static_cast<int>(destroy_status));
+    } else {
+        signature.resize(signature_length);
     }
 
 #ifndef EMU_RELEASE_BUILD
-        // we nedd a live object until the printf does its job, hence this special handling
-        auto str = common_helpers::uint8_vector_to_hex_string(signature);
-        PRINT_DEBUG("final signature [%zu bytes]:\n  %s", signature.size(), str.c_str());
+    auto str = common_helpers::uint8_vector_to_hex_string(signature);
+    PRINT_DEBUG("final signature [%zu bytes]:\n  %s", signature.size(), str.c_str());
 #endif
 
     return signature;
@@ -638,7 +596,7 @@ pBuffer += sizeof(v)
 #endif
 
     //Todo make a signature
-    std::vector<uint8_t> signature = sign_auth_data(app_ticket_key, tickedData, total_size_without_siglen);
+    std::vector<uint8_t> signature = sign_auth_data(tickedData, total_size_without_siglen);
     if (signature.size() == STEAM_APPTICKET_SIGLEN) {
         memcpy(buffer.data() + total_size_without_siglen, signature.data(), signature.size());
 

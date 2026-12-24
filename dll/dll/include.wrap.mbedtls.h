@@ -4,24 +4,14 @@
     #pragma GCC diagnostic push
     #pragma GCC diagnostic ignored "-Wall"
     
-    #include "mbedtls/pk.h"
-    #include "mbedtls/x509.h"
-    #include "mbedtls/error.h"
-    #include "mbedtls/sha1.h"
-    #include "mbedtls/entropy.h"
-    #include "mbedtls/ctr_drbg.h"
+    #include "psa/crypto.h"
 
     #pragma GCC diagnostic pop
 #else
     // https://learn.microsoft.com/en-us/cpp/preprocessor/warning?view=msvc-170#push-and-pop
     #pragma warning(push, 0)
 
-    #include "mbedtls/pk.h"
-    #include "mbedtls/x509.h"
-    #include "mbedtls/error.h"
-    #include "mbedtls/sha1.h"
-    #include "mbedtls/entropy.h"
-    #include "mbedtls/ctr_drbg.h"
+    #include "psa/crypto.h"
 
     #pragma warning(pop)
 #endif

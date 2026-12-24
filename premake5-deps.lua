@@ -608,19 +608,19 @@ end
 
 local zlib_name = ''
 local mbedtls_name = ''
-local mbedcrypto_name = ''
+local tfpsacrypto_name = ''
 local mbedx509_name = ''
 -- name
 if _ACTION and os.target() == 'windows' then
     if string.match(_ACTION, 'vs.+') then
         zlib_name = 'libzs'
         mbedtls_name = 'mbedtls'
-        mbedcrypto_name = 'mbedcrypto'
+        tfpsacrypto_name = 'tfpsacrypto'
         mbedx509_name = 'mbedx509'
     elseif string.match(_ACTION, 'gmake.*') then
         zlib_name = 'libzs'
         mbedtls_name = 'libmbedtls'
-        mbedcrypto_name = 'libmbedcrypto'
+        tfpsacrypto_name = 'libtfpsacrypto'
         mbedx509_name = 'libmbedx509'
     else
         error('unsupported os/action: ' .. os.target() .. ' / ' .. _ACTION)
@@ -628,19 +628,19 @@ if _ACTION and os.target() == 'windows' then
 else -- linux or macos
     zlib_name = 'libz'
     mbedtls_name = 'libmbedtls'
-    mbedcrypto_name = 'libmbedcrypto'
+    tfpsacrypto_name = 'libtfpsacrypto'
     mbedx509_name = 'mbedx509'
 end
 -- extension
 if _ACTION and string.match(_ACTION, 'vs.+') then
     zlib_name = zlib_name .. '.lib'
     mbedtls_name = mbedtls_name .. '.lib'
-    mbedcrypto_name = mbedcrypto_name .. '.lib'
+    tfpsacrypto_name = tfpsacrypto_name .. '.lib'
     mbedx509_name = mbedx509_name .. '.lib'
 else
     zlib_name = zlib_name .. '.a'
     mbedtls_name = mbedtls_name .. '.a'
-    mbedcrypto_name = mbedcrypto_name .. '.a'
+    tfpsacrypto_name = tfpsacrypto_name .. '.a'
     mbedx509_name = mbedx509_name .. '.a'
 end
 
@@ -736,7 +736,7 @@ if _OPTIONS["build-curl"] or _OPTIONS["all-build"] then
         cmake_build('curl', "32", merge_list(curl_common_defs, merge_list(wild_zlib_32, {
             'MBEDTLS_INCLUDE_DIRS="' .. path.join(deps_dir, 'mbedtls', 'install32', 'include') .. '"',
             'MBEDTLS_LIBRARY="' .. path.join(deps_dir, 'mbedtls', 'install32', 'lib', mbedtls_name) .. '"',
-            'MBEDCRYPTO_LIBRARY="' .. path.join(deps_dir, 'mbedtls', 'install32', 'lib', mbedcrypto_name) .. '"',
+            'MBEDCRYPTO_LIBRARY="' .. path.join(deps_dir, 'mbedtls', 'install32', 'lib', tfpsacrypto_name) .. '"',
             'MBEDX509_LIBRARY="' .. path.join(deps_dir, 'mbedtls', 'install32', 'lib', mbedx509_name) .. '"',
         })))
     end
@@ -744,7 +744,7 @@ if _OPTIONS["build-curl"] or _OPTIONS["all-build"] then
         cmake_build('curl', "64", merge_list(curl_common_defs, merge_list(wild_zlib_64, {
             'MBEDTLS_INCLUDE_DIRS="' .. path.join(deps_dir, 'mbedtls', 'install64', 'include') .. '"',
             'MBEDTLS_LIBRARY="' .. path.join(deps_dir, 'mbedtls', 'install64', 'lib', mbedtls_name) .. '"',
-            'MBEDCRYPTO_LIBRARY="' .. path.join(deps_dir, 'mbedtls', 'install64', 'lib', mbedcrypto_name) .. '"',
+            'MBEDCRYPTO_LIBRARY="' .. path.join(deps_dir, 'mbedtls', 'install64', 'lib', tfpsacrypto_name) .. '"',
             'MBEDX509_LIBRARY="' .. path.join(deps_dir, 'mbedtls', 'install64', 'lib', mbedx509_name) .. '"',
         })))
     end
@@ -752,7 +752,7 @@ if _OPTIONS["build-curl"] or _OPTIONS["all-build"] then
         cmake_build('curl', "arm", merge_list(curl_common_defs, merge_list(wild_zlib_arm, {
             'MBEDTLS_INCLUDE_DIRS="' .. path.join(deps_dir, 'mbedtls', 'installarm', 'include') .. '"',
             'MBEDTLS_LIBRARY="' .. path.join(deps_dir, 'mbedtls', 'installarm', 'lib', mbedtls_name) .. '"',
-            'MBEDCRYPTO_LIBRARY="' .. path.join(deps_dir, 'mbedtls', 'installarm', 'lib', mbedcrypto_name) .. '"',
+            'MBEDCRYPTO_LIBRARY="' .. path.join(deps_dir, 'mbedtls', 'installarm', 'lib', tfpsacrypto_name) .. '"',
             'MBEDX509_LIBRARY="' .. path.join(deps_dir, 'mbedtls', 'installarm', 'lib', mbedx509_name) .. '"',
         })))
     end
