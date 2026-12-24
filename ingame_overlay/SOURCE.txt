@@ -2,63 +2,53 @@
 
 https://github.com/Nemirtingas/ingame_overlay
 
-BASE: https://github.com/Nemirtingas/ingame_overlay/tree/e94e301
-      Nemirtingas master, 2026/09/30.
-      This is the same base Detanup01/gbe_fork ships in third-party/deps/common: its SOURCE.txt
-      still names the older commit 4ec39d4, but the archive content matches master e94e301 file
-      for file (verified by comparing every source file against both commits).
-FORK_OF: https://github.com/Nemirtingas/ingame_overlay/tree/eb06380
-      the base this fork started from before it was rebased onto e94e301
-VERSION: https://github.com/alex47exe/ingame_overlay/tree/52a24329a40ab7b858278bd7232a462eba614b91
-      BASE + the local modifications below
+BASE: https://github.com/Nemirtingas/ingame_overlay/tree/a9431d52b578299859b7a95be806fd3f936e7a31
+      Nemirtingas/ingame_overlay develop at the pinned upstream commit.
 
 #### LOCAL MODIFICATIONS
 
-The archive is the BASE commit with the fixes listed below applied on top.
-The original file of every modified source file is kept next to it with an added ".ORG"
-extension (for example "src/Windows/DX9Hook.cpp.ORG"), so both versions can be compared.
+The archive is the unmodified BASE plus the GSE HDR upload/API changes described below.
+Each modified upstream file has its original alongside it with a ".ORG" extension.
+The added comments in code are marked "GSE HDR" where the renderer behavior needs explanation.
 
-The whole set is also available as commits in alex47exe/ingame_overlay (see VERSION above), and
-the original hand-written version of these fixes used to live in the fork's archive before the
-base was moved to e94e301.
+* include/InGameOverlay/RendererResource.h,
+  src/RendererResourceInternal.{h,cpp}
+  - Added RendererPixelFormat (RGBA8/RGBA16F) and a format-aware AttachResource overload.
+    The old overload remains RGBA8 and the default implementation preserves legacy behavior.
+    The format is carried through resource state and asynchronous upload parameters.
 
-* include/InGameOverlay/RendererResource.h, src/RendererResourceInternal.{h,cpp}
-  - Added RendererPixelFormat (RGBA8/RGBA16F) and an AttachResource(data, width, height, format)
-    overload, so a caller can upload a half-float image instead of having every buffer
-    reinterpreted as 4-byte RGBA8.
+* include/InGameOverlay/RendererHook.h, src/RendererHookInternal.{h,cpp},
+  src/Windows/{DX9,DX10,DX11,DX12}Hook.{h,cpp}, src/OpenGLHookCommon.{h,cpp},
+  src/VulkanHook.{h,cpp}
+  - Added SupportsPixelFormat so callers can check backend support before using RGBA16F.
+    DX9 checks device support for filterable/dynamic A16B16G16R16F; DX10/11/12 and Vulkan
+    query their format capabilities; OpenGL requires a current GL 3.0+ context. Backends
+    without an override remain RGBA8-only.
+  - Added sRGB screenshot-format enum values without changing existing enum values.
 
-* include/InGameOverlay/RendererHook.h, src/RendererHookInternal.h,
-  src/Windows/{DX9,DX10,DX11,DX12,OpenGL,Vulkan}Hook.h
-  - Added RendererHook_t::SupportsPixelFormat(RendererPixelFormat), so a caller can check whether
-    a backend can upload a given format before attaching an image. The default implementation only
-    reports RGBA8. DX9 reports RGBA16F only when the device can both filter and lock
-    D3DFMT_A16B16G16R16F (queried with CheckDeviceFormat).
-  - RendererHook.h also adds the sRGB variants of ScreenshotDataFormat_t
-    (R8G8B8A8_SRGB, B8G8R8A8_SRGB, B8G8R8X8_SRGB).
+* src/Windows/{DX9,DX10,DX11,DX12}Hook.cpp, src/OpenGLHookCommon.cpp,
+  src/VulkanHook.cpp
+  - Texture uploads now honor RGBA16F, with the matching native format and pixel pitch.
+    DX12 upload footprints align both row pitches and each placed-resource offset, and
+    guard size arithmetic against overflow.
+  - DXGI sRGB swap-chain formats are reported with distinct screenshot enum values.
 
-* src/Windows/DX9Hook.cpp, src/Windows/DX10Hook.cpp
-  - Both backends ignored RendererTextureLoadParameter_t::PixelFormat and always uploaded 4 bytes
-    per pixel, so an RGBA16F image was reinterpreted as RGBA8, producing corrupted overlay
-    icons/avatars without any error being reported. They now create RGBA16F textures
-    (D3DFMT_A16B16G16R16F / DXGI_FORMAT_R16G16B16A16_FLOAT) with the matching row pitch, view
-    format and copy size.
-
-* src/Windows/DX10Hook.cpp
-  - DXGI_FORMAT_*_UNORM_SRGB swap chains were reported as the non-sRGB formats, so a caller could
-    not detect a hardware-sRGB render target and ended up double-encoding the colours (washed out
-    overlay). They are now reported as ScreenshotDataFormat_t::*_SRGB.
-
-* src/Windows/DX11Hook.cpp, src/Windows/DX12Hook.cpp, src/Windows/OpenGLHook.cpp,
-  src/Windows/VulkanHook.cpp
-  - Texture creation honours the requested pixel format, and the DX12 upload uses a
-    D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT-aligned PlacedFootprint.
+* src/Mcp/McpServer.cpp
+  - Screenshot conversion accepts the new sRGB variants as their matching channel layouts.
 
 * README.md
-  - Small notes about the added API.
+  - Documented the added API.
 
-The Linux (OpenGLX, Vulkan) and macOS (OpenGL, Metal) hooks are unchanged and remain
-RGBA8-only. With the new query a caller can fall back to RGBA8 for those backends instead
-of uploading a format they would misinterpret.
+* include/InGameOverlay/RendererHook.h, src/Windows/{DX10,DX11,DX12}Hook.{h,cpp},
+  src/Windows/DXGIColorSpace.h, src/VulkanHook.{h,cpp}
+  - Added an optional output-transfer query for SDR, linear/scRGB, PQ, and HLG.
+    DXGI and Vulkan report their declared swapchain color space where available; unsupported
+    or unavailable metadata returns Unknown so callers can use their existing fallback.
+    DXGI HLG is limited to the HLG color-space enum values exposed by the API.
+
+The capability query deliberately allows a caller to fall back to RGBA8 on unsupported
+backends, including macOS Metal. OpenGL and Vulkan expose RGBA16F only when their runtime
+format/context checks pass.
 #### LICENSE
 
                     GNU GENERAL PUBLIC LICENSE
