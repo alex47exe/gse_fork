@@ -1,4 +1,4 @@
-require("premake", ">=5.0.0")
+require("premake", ">=5.0.0-beta8")
 
 -- don't forget to set env var CMAKE_GENERATOR to one of these values:
 -- https://cmake.org/cmake/help/latest/manual/cmake-generators.7.html#manual:cmake-generators(7)

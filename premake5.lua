@@ -1,4 +1,4 @@
-require("premake", ">=5.0.0")
+require("premake", ">=5.0.0-beta8")
 
 
 -- add "-Wl,--whole-archive -Wl,-Bstatic -lmylib -Wl,-Bdynamic -Wl,--no-whole-archive"
@@ -270,6 +270,7 @@ local x32_deps_include = {
 }
 
 local x32_deps_overlay_include = {
+    path.join(deps_dir, "ingame_overlay/deps/ImGui"),
     path.join(deps_dir, "ingame_overlay/install32/include"),
     path.join(deps_dir, "ingame_overlay/deps/mini_detour/install32/include"),
 }
@@ -286,6 +287,7 @@ local x64_deps_include = {
 }
 
 local x64_deps_overlay_include = {
+    path.join(deps_dir, "ingame_overlay/deps/ImGui"),
     path.join(deps_dir, "ingame_overlay/install64/include"),
     path.join(deps_dir, "ingame_overlay/deps/mini_detour/install64/include"),
 }
@@ -302,6 +304,7 @@ local arm_deps_include = {
 }
 
 local arm_deps_overlay_include = {
+    path.join(deps_dir, "ingame_overlay/deps/ImGui"),
     path.join(deps_dir, "ingame_overlay/installarm/include"),
     path.join(deps_dir, "ingame_overlay/deps/mini_detour/installarm/include"),
 }
