@@ -42,8 +42,10 @@ The added comments in code are marked "GSE HDR" where the renderer behavior need
 * include/InGameOverlay/RendererHook.h, src/Windows/{DX10,DX11,DX12}Hook.{h,cpp},
   src/Windows/DXGIColorSpace.h, src/VulkanHook.{h,cpp}
   - Added an optional output-transfer query for SDR, linear/scRGB, PQ, and HLG.
-    DXGI and Vulkan report their declared swapchain color space where available; unsupported
-    or unavailable metadata returns Unknown so callers can use their existing fallback.
+    Vulkan reports the declared swapchain color space. DXGI has no getter for a swapchain's
+    current SetColorSpace1 value, so it reports the containing output descriptor's color space
+    as a best-effort approximation. Unsupported or unavailable metadata returns Unknown so
+    callers can use their existing fallback.
     DXGI HLG is limited to the HLG color-space enum values exposed by the API.
 
 The capability query deliberately allows a caller to fall back to RGBA8 on unsupported
