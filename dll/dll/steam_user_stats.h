@@ -79,6 +79,12 @@ public ISteamUserStats012,
 public ISteamUserStats
 {
 public:
+    enum class AchievementGroupSource {
+        Automatic = 0,
+        NativeSets = 1,
+        SteamHunters = 2,
+    };
+
     static constexpr const auto achievements_user_file = "achievements.json";
 
 private:
@@ -98,6 +104,7 @@ private:
     class RunEveryRunCB *run_every_runcb{};
     class Steam_Overlay* overlay{};
     bool has_schema_achievement_sets{};
+    AchievementGroupSource achievement_group_source{AchievementGroupSource::Automatic};
 
     std::vector<struct Steam_Leaderboard> cached_leaderboards{};
 
@@ -307,6 +314,12 @@ public:
 
     // Native UserGameStatsSchema achievement groups take priority over SteamHunters groups.
     bool HasAchievementGroups() const;
+    bool HasNativeAchievementGroups() const;
+    bool HasSteamHuntersAchievementGroups() const;
+    void SetAchievementGroupSource(AchievementGroupSource source);
+    AchievementGroupSource GetAchievementGroupSource() const;
+    const std::vector<SteamHunters_AchievementGroup>& GetNativeAchievementGroups() const;
+    const std::vector<SteamHunters_AchievementGroup>& GetSteamHuntersAchievementGroups() const;
     const std::vector<SteamHunters_AchievementGroup>& GetAchievementGroups() const;
 
     // Trigger an async fetch + disk cache of the SteamCardExchange game page HTML.

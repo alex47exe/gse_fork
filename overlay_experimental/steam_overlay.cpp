@@ -5214,6 +5214,61 @@ void Steam_Overlay::render_main_window()
                     }
                 } else if (ach_current_tab == 2 && has_ach_groups) {
                     // === GROUPED RENDER (Groups tab) ===
+                    const auto &native_groups = steamUserStats_sh->GetNativeAchievementGroups();
+                    const auto &sh_groups = steamUserStats_sh->GetSteamHuntersAchievementGroups();
+                    const bool has_native_groups = !native_groups.empty();
+                    const bool has_sh_groups = !sh_groups.empty();
+
+                    if (has_native_groups && has_sh_groups) {
+                        auto count_assigned = [](const std::vector<Steam_User_Stats::SteamHunters_AchievementGroup> &gs) {
+                            std::unordered_set<std::string> assigned;
+                            for (const auto &g : gs)
+                                for (const auto &api_name : g.achievementApiNames)
+                                    assigned.insert(api_name);
+                            return assigned.size();
+                        };
+                        auto group_signature = [](const std::vector<Steam_User_Stats::SteamHunters_AchievementGroup> &gs) {
+                            std::vector<std::pair<std::string, std::string>> sig;
+                            for (const auto &g : gs) {
+                                const std::string gname = !g.dlcAppName.empty() ? g.dlcAppName : g.name;
+                                for (const auto &api_name : g.achievementApiNames)
+                                    sig.emplace_back(gname, api_name);
+                            }
+                            std::sort(sig.begin(), sig.end());
+                            return sig;
+                        };
+                        const bool groups_differ = native_groups.size() != sh_groups.size()
+                            || group_signature(native_groups) != group_signature(sh_groups);
+
+                        char native_label[192]{};
+                        char sh_label[192]{};
+                        snprintf(native_label, sizeof(native_label),
+                                 "Native sets (%zu groups, %zu assigned)###ach_group_native",
+                                 native_groups.size(), count_assigned(native_groups));
+                        snprintf(sh_label, sizeof(sh_label),
+                                 "SteamHunters (%zu groups, %zu assigned)###ach_group_sh",
+                                 sh_groups.size(), count_assigned(sh_groups));
+
+                        const auto current_source = steamUserStats_sh->GetAchievementGroupSource();
+                        const bool using_sh = current_source == Steam_User_Stats::AchievementGroupSource::SteamHunters;
+                        if (ImGui::BeginCombo("Group source##ach_group_src", using_sh ? sh_label : native_label)) {
+                            if (ImGui::Selectable(native_label, !using_sh)) {
+                                steamUserStats_sh->SetAchievementGroupSource(
+                                    Steam_User_Stats::AchievementGroupSource::NativeSets);
+                            }
+                            if (ImGui::Selectable(sh_label, using_sh)) {
+                                steamUserStats_sh->SetAchievementGroupSource(
+                                    Steam_User_Stats::AchievementGroupSource::SteamHunters);
+                            }
+                            ImGui::EndCombo();
+                        }
+                        if (groups_differ) {
+                            ImGui::SameLine();
+                            ImGui::TextDisabled("group assignments differ");
+                        }
+                        ImGui::Separator();
+                    }
+
                     std::unordered_set<size_t> rendered_set;
                     std::unordered_set<size_t> filtered_set(filtered_idx.begin(), filtered_idx.end());
 
@@ -5221,17 +5276,24 @@ void Steam_Overlay::render_main_window()
                         std::vector<size_t> grp_idx;
                         for (const auto &api_name : grp.achievementApiNames) {
                             auto it = ach_name_idx.find(api_name);
-                            if (it != ach_name_idx.end() && filtered_set.count(it->second)) {
+                            if (it != ach_name_idx.end() && filtered_set.count(it->second)
+                                    && rendered_set.insert(it->second).second) {
                                 grp_idx.push_back(it->second);
-                                rendered_set.insert(it->second);
                             }
                         }
                         if (grp_idx.empty()) continue;
                         std::stable_sort(grp_idx.begin(), grp_idx.end(), ach_compare);
 
                         // group header: "DLC Name" or "DLC Name — Sub-group"
-                        std::string hdr = grp.dlcAppName.empty() ? "Base Game" : grp.dlcAppName;
-                        if (!grp.name.empty()) hdr += " \xe2\x80\x94 " + grp.name; // em-dash
+                        std::string hdr;
+                        if (!grp.dlcAppName.empty() && !grp.name.empty() && grp.dlcAppName != grp.name)
+                            hdr = grp.dlcAppName + " \xe2\x80\x94 " + grp.name; // em-dash
+                        else if (!grp.dlcAppName.empty())
+                            hdr = grp.dlcAppName;
+                        else if (!grp.name.empty())
+                            hdr = grp.name;
+                        else
+                            hdr = "Base Game";
 
                         // count achieved in group
                         int grp_done = 0;

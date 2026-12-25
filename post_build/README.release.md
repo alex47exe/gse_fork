@@ -180,6 +180,8 @@ If no native `achievements.sets.json` is available, SteamHunters achievement gro
 
 At each launch, if the `steam_settings` copies of `achievements.sets.json` or `achievements.sh.json` differ from the per-app save folder copies, the save folder copies are updated automatically.
 
+When both native sets and SteamHunters groups are available, the overlay Groups tab offers a source selector showing each source's group and assigned-achievement counts. If the assignments differ, it is marked in the tab and the selected source controls both the overlay and ReShade bridge grouping.
+
 The `items.json` syntax is simple, you **MUST** validate your `.json` file before trying to run your game or you won't have any item in your inventory  
 Just look for "online json validator" on your web browser to validate your file.
 
