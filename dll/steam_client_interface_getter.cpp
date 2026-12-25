@@ -1199,6 +1199,10 @@ void Steam_Client::report_missing_impl(std::string_view itf, std::string_view ca
         if (!cached_detected_overlays.empty()) {
             ss << "DETECTED OVERLAYS=" << cached_detected_overlays << "\n";
         }
+        if (!cached_related_process_details.empty()) {
+            ss << "--- related tool processes (not proof of in-game loading) ---\n"
+               << cached_related_process_details;
+        }
         if (!cached_conflicts.empty()) {
             ss << "TOOL CONFLICTS=" << cached_conflicts << "\n";
         }
@@ -1291,15 +1295,74 @@ std::nullptr_t Steam_Client::report_missing_impl_and_exit_or_null(std::string_vi
     return nullptr;
 }
 
+static std::string sanitize_related_process_path(const std::string& path)
+{
+    std::string sanitized = path;
+    for (char& character : sanitized) {
+        const unsigned char value = static_cast<unsigned char>(character);
+        if (value < 0x20 || value == 0x7f) character = '_';
+    }
+#if defined(__WINDOWS__)
+    const char* home = std::getenv("USERPROFILE");
+    constexpr const char* replacement = "%USERPROFILE%";
+#else
+    const char* home = std::getenv("HOME");
+    constexpr const char* replacement = "$HOME";
+#endif
+    if (!home || !*home) return sanitized;
+
+    const size_t home_length = strlen(home);
+    if (sanitized.size() < home_length) return sanitized;
+    for (size_t i = 0; i < home_length; ++i) {
+        char path_char = sanitized[i];
+        char home_char = home[i];
+#if defined(__WINDOWS__)
+        if (path_char >= 'A' && path_char <= 'Z')
+            path_char = static_cast<char>(path_char - 'A' + 'a');
+        if (home_char >= 'A' && home_char <= 'Z')
+            home_char = static_cast<char>(home_char - 'A' + 'a');
+#endif
+        if (path_char != home_char) return sanitized;
+    }
+    if (sanitized.size() > home_length &&
+        sanitized[home_length] != '/' && sanitized[home_length] != '\\')
+        return sanitized;
+
+    sanitized.replace(0, home_length, replacement);
+    return sanitized;
+}
+
 void Steam_Client::detect_thirdparty_injectors()
 {
     thirdparty_injector_detected = false;
 
-    // Scan all known overlays/injectors and log each one found.
-    // Table + probing live in dll/known_tools.h so this file, base.cpp and both
-    // platforms (Windows module scan / Linux /proc/self/maps) stay in sync.
+    // Module detection and process-chain inventory are kept separate: process
+    // presence is context, not proof that a tool is loaded into the game.
     std::vector<DetectedTool> tools;
     known_tools::collect(tools);
+
+    std::vector<RelatedProcessTool> related_tools;
+    known_tools::collect_related_process_tools(related_tools, &related_process_scan_status);
+    cached_related_process_details = "scan status: " + related_process_scan_status + "\n";
+    if (related_tools.empty()) {
+        cached_related_process_details += "no catalogued tools found in the game/ancestor/descendant process chain\n";
+    } else {
+        for (const auto& tool : related_tools) {
+            cached_related_process_details +=
+                "  " + tool.label + " [" + tool.type + "]"
+                " | relation=" + tool.relation
+                " | executable=" + tool.executable
+                " | architecture=" + tool.architecture
+                " | pid=" + std::to_string(tool.pid);
+            cached_related_process_details += " | path=";
+            cached_related_process_details += tool.path.empty()
+                ? "<unavailable>"
+                : sanitize_related_process_path(tool.path);
+            cached_related_process_details += "\n";
+        }
+        cached_related_process_details +=
+            "  Process presence alone does not indicate injection or a game incompatibility.\n";
+    }
 
     std::string detected;
     for (const auto &t : tools) {
@@ -1368,6 +1431,8 @@ void Steam_Client::detect_thirdparty_injectors()
         block += "--------------------\n";
         block += "TOOL DETECTION\n";
         block += "DETECTED OVERLAYS=" + cached_detected_overlays + "\n";
+        block += "--- related tool processes (not proof of in-game loading) ---\n";
+        block += cached_related_process_details;
         block += cached_conflicts.empty() ? "TOOL CONFLICTS=none\n"
                                           : "TOOL CONFLICTS=" + cached_conflicts + "\n";
         if (!cached_conflict_details.empty()) {

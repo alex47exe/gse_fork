@@ -10,9 +10,10 @@
  * so the getter reported nothing on Linux. Both platforms and both consumers
  * now share the data and the probing here.
  *
- *   Windows: fixed module names, proxy-DLL export probes, module-name prefixes,
- *            and a generic ReShade-addon probe (module enumeration).
- *   Linux:   /proc/self/maps substring scan over bare sonames.
+ *   Windows: loaded-module, proxy-export, and version-resource probes plus a
+ *            bounded game/ancestor/descendant process-chain scan.
+ *   Linux:   /proc/self/maps module scan and the same bounded process-chain
+ *            scan using /proc metadata.
  *
  * Detection alone is only half the job - several of these tools cannot actually
  * coexist. The rules at the bottom of this header turn the detected set into a
@@ -22,6 +23,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cstdint>
+#include <map>
+#include <queue>
 #include <set>
 #include <string>
 #include <vector>
@@ -33,6 +37,13 @@
 #include <Windows.h>
 #include <TlHelp32.h>
 #include <cwchar>
+#else
+#include <dirent.h>
+#include <elf.h>
+#include <fcntl.h>
+#include <limits.h>
+#include <sys/types.h>
+#include <unistd.h>
 #endif
 
 // A recognised third-party module. `path` is only filled in when the entry was
@@ -44,7 +55,30 @@ struct DetectedTool {
     std::string path;
 };
 
+struct RelatedProcessTool {
+    std::string label;
+    std::string type;
+    std::string executable;
+    std::string path;
+    std::string architecture;
+    std::string relation;
+    int64_t pid = 0;
+};
+
 namespace known_tools {
+
+inline bool equals_ascii_ci(const std::string& value, const char* expected)
+{
+    if (!expected || value.size() != strlen(expected)) return false;
+    for (size_t i = 0; i < value.size(); ++i) {
+        char a = value[i];
+        char b = expected[i];
+        if (a >= 'A' && a <= 'Z') a = static_cast<char>(a - 'A' + 'a');
+        if (b >= 'A' && b <= 'Z') b = static_cast<char>(b - 'A' + 'a');
+        if (a != b) return false;
+    }
+    return true;
+}
 
 #ifdef __WINDOWS__
 
@@ -65,22 +99,23 @@ struct PrefixEntry {
     const char* type;
 };
 
-// Exports that identify an injector hiding behind a proxy DLL name. ReShade
-// itself uses the same ReShadeVersion trick to spot other ReShade instances.
+// Exports that identify a tool hiding behind a proxy DLL name.
 struct ProxyExport {
     const char* export_name;
     const char* label;
     const char* type;
 };
 
-// Proxy DLL names an injector commonly masquerades as.
+// Proxy DLL names used by overlays and graphics translation layers.
 inline const wchar_t* const kProxyDlls[] = {
     L"dxgi.dll", L"d3d11.dll", L"d3d12.dll", L"d3d10_1.dll", L"d3d10.dll", L"d3d9.dll",
+    L"d3d10core.dll",
     L"d3d8.dll", L"ddraw.dll", L"dinput8.dll", L"dinput.dll", L"winmm.dll",
     L"OpenGL32.dll", L"version.dll", L"dsound.dll", L"wininet.dll", L"winhttp.dll",
     L"xinput1_1.dll", L"xinput1_2.dll", L"xinput1_3.dll", L"xinput1_4.dll",
     L"xinput9_1_0.dll", L"xinputuap.dll",
     L"binkw32.dll", L"bink2w32.dll", L"binkw64.dll", L"bink2w64.dll",
+    L"glide.dll", L"glide2x.dll", L"glide3x.dll",
     L"vorbisFile.dll", L"msacm32.dll", L"msvfw32.dll", L"xlive.dll"
 };
 
@@ -89,6 +124,154 @@ inline const ProxyExport kProxyExports[] = {
     { "ReShadeVersion",      "ReShade (proxy)",               "post-processor" },
     { "GetASILoadLibrary",   "Ultimate ASI Loader (proxy)",   "modding" },
 };
+
+struct VersionInfoApi {
+    using GetFileVersionInfoSizeFn = DWORD (WINAPI *)(LPCWSTR, LPDWORD);
+    using GetFileVersionInfoFn = BOOL (WINAPI *)(LPCWSTR, DWORD, DWORD, LPVOID);
+    using VerQueryValueFn = BOOL (WINAPI *)(LPCVOID, LPCWSTR, LPVOID*, PUINT);
+
+    HMODULE module = nullptr;
+    GetFileVersionInfoSizeFn get_size = nullptr;
+    GetFileVersionInfoFn get_info = nullptr;
+    VerQueryValueFn query_value = nullptr;
+
+    VersionInfoApi()
+    {
+        std::vector<wchar_t> system_directory(32768);
+        const UINT length = GetSystemDirectoryW(
+            system_directory.data(), static_cast<UINT>(system_directory.size()));
+        if (length == 0 || length >= system_directory.size()) return;
+
+        std::wstring path(system_directory.data(), length);
+        if (path.back() != L'\\') path += L'\\';
+        path += L"version.dll";
+        module = LoadLibraryW(path.c_str());
+        if (!module) return;
+
+        get_size = reinterpret_cast<GetFileVersionInfoSizeFn>(
+            GetProcAddress(module, "GetFileVersionInfoSizeW"));
+        get_info = reinterpret_cast<GetFileVersionInfoFn>(
+            GetProcAddress(module, "GetFileVersionInfoW"));
+        query_value = reinterpret_cast<VerQueryValueFn>(
+            GetProcAddress(module, "VerQueryValueW"));
+        if (!get_size || !get_info || !query_value) {
+            FreeLibrary(module);
+            module = nullptr;
+            get_size = nullptr;
+            get_info = nullptr;
+            query_value = nullptr;
+        }
+    }
+};
+
+inline bool equals_ascii_ci(const std::wstring& value, const wchar_t* expected)
+{
+    return expected && _wcsicmp(value.c_str(), expected) == 0;
+}
+
+inline bool contains_ascii_ci(const std::wstring& value, const wchar_t* expected)
+{
+    if (!expected || !*expected) return false;
+    const size_t expected_length = wcslen(expected);
+    if (value.size() < expected_length) return false;
+    for (size_t start = 0; start + expected_length <= value.size(); ++start) {
+        if (_wcsnicmp(value.c_str() + start, expected, expected_length) == 0)
+            return true;
+    }
+    return false;
+}
+
+inline bool is_graphics_proxy_name(const wchar_t* name)
+{
+    return name &&
+        (_wcsnicmp(name, L"d3d", 3) == 0 ||
+         _wcsicmp(name, L"dxgi.dll") == 0 ||
+         _wcsicmp(name, L"ddraw.dll") == 0 ||
+         _wcsicmp(name, L"opengl32.dll") == 0 ||
+         _wcsicmp(name, L"glide.dll") == 0 ||
+         _wcsicmp(name, L"glide2x.dll") == 0 ||
+         _wcsicmp(name, L"glide3x.dll") == 0);
+}
+
+inline bool identify_versioned_proxy(
+    HMODULE module, const wchar_t* proxy_name,
+    std::string& label, std::string& type)
+{
+    if (!is_graphics_proxy_name(proxy_name)) return false;
+
+    // DirectX proxy DLLs share their normal API exports. Product/version
+    // resources provide the reliable identity for DXVK, dgVoodoo2, and D3D8to9.
+    static const VersionInfoApi api;
+    if (!api.module) return false;
+
+    std::vector<wchar_t> module_path(32768);
+    const DWORD path_length = GetModuleFileNameW(
+        module, module_path.data(), static_cast<DWORD>(module_path.size()));
+    if (path_length == 0 || path_length >= module_path.size()) return false;
+
+    DWORD ignored = 0;
+    const DWORD info_size = api.get_size(module_path.data(), &ignored);
+    if (info_size == 0) return false;
+    std::vector<unsigned char> info(info_size);
+    if (!api.get_info(module_path.data(), 0, info_size, info.data())) return false;
+
+    struct Translation {
+        WORD language;
+        WORD code_page;
+    };
+    LPVOID translations_data = nullptr;
+    UINT translations_size = 0;
+    if (!api.query_value(info.data(), L"\\VarFileInfo\\Translation",
+                         &translations_data, &translations_size) ||
+        !translations_data || translations_size < sizeof(Translation))
+        return false;
+
+    const auto* translations = static_cast<const Translation*>(translations_data);
+    const size_t translation_count = translations_size / sizeof(Translation);
+    std::wstring product_name;
+    std::wstring file_description;
+    std::wstring company_name;
+    for (size_t i = 0; i < translation_count; ++i) {
+        wchar_t translation[16]{};
+        if (std::swprintf(translation, sizeof(translation) / sizeof(translation[0]),
+                          L"%04x%04x", translations[i].language,
+                          translations[i].code_page) < 0)
+            continue;
+
+        const std::wstring prefix = std::wstring(L"\\StringFileInfo\\") +
+                                    translation + L"\\";
+        auto read_string = [&](const wchar_t* key, std::wstring& result) {
+            const std::wstring query = prefix + key;
+            LPVOID value = nullptr;
+            UINT value_length = 0;
+            if (api.query_value(info.data(), query.c_str(), &value, &value_length) &&
+                value && value_length > 0)
+                result = static_cast<const wchar_t*>(value);
+        };
+        read_string(L"ProductName", product_name);
+        read_string(L"FileDescription", file_description);
+        read_string(L"CompanyName", company_name);
+    }
+
+    if (equals_ascii_ci(product_name, L"DXVK") ||
+        equals_ascii_ci(company_name, L"DXVK")) {
+        label = "DXVK";
+        type = "graphics translation layer";
+        return true;
+    }
+    if (contains_ascii_ci(product_name, L"dgVoodoo") ||
+        contains_ascii_ci(file_description, L"dgVoodoo")) {
+        label = "dgVoodoo2";
+        type = "graphics wrapper";
+        return true;
+    }
+    if (equals_ascii_ci(file_description, L"d3d8to9")) {
+        label = "D3D8to9";
+        type = "graphics translation layer";
+        return true;
+    }
+    return false;
+}
 
 inline const Entry kEntries[] = {
     // --- injectors / post-processors ---
@@ -247,16 +430,12 @@ inline const Entry kEntries[] = {
     { L"vanguard.dll",              "Vanguard",             "anti-cheat" },
 
     // --- modding / script hooks ---
+    // version.dll is also a normal Windows system API; only the export probe
+    // above identifies an ASI loader without misclassifying an ordinary DLL.
     { L"ScriptHookV.dll",           "ScriptHookV",          "modding" },
     { L"ScriptHookRDR2.dll",        "ScriptHookRDR2",       "modding" },
     { L"ScriptHook.dll",            "ScriptHook",           "modding" },
     { L"ScriptHookDotNet.dll",      "ScriptHookDotNet",     "modding" },
-    #if defined(_WIN64)
-    { L"version.dll",               "ASI Loader",           "modding" },
-    #else
-    { L"version.dll",               "ASI Loader",           "modding" },
-    #endif
-
     // --- upscaling / frame generation overrides ---
     // These ship under names that look like system/GPU libs, so they are easy to
     // mistake for a driver component. OptiScaler and the DLSS->FSR mods replace
@@ -291,8 +470,9 @@ inline std::string narrow(const wchar_t* w)
     if (!w || !w[0]) return std::string();
     int len = WideCharToMultiByte(CP_UTF8, 0, w, -1, nullptr, 0, nullptr, nullptr);
     if (len <= 1) return std::string();
-    std::string out((size_t)len - 1, '\0');
+    std::string out((size_t)len, '\0');
     WideCharToMultiByte(CP_UTF8, 0, w, -1, out.data(), len, nullptr, nullptr);
+    out.resize((size_t)len - 1);
     return out;
 }
 
@@ -322,17 +502,24 @@ inline void collect(std::vector<DetectedTool> &out,
             add(e.label, e.type, std::string());
     }
 
-    // 2) Injectors hiding behind a proxy DLL name.
+    // 2) Tools hiding behind a proxy DLL name.
     for (auto dll_name : kProxyDlls) {
         HMODULE hMod = GetModuleHandleW(dll_name);
         if (!hMod) continue;
+        bool identified = false;
         for (const auto &p : kProxyExports) {
             if (!GetProcAddress(hMod, p.export_name)) continue;
             add(p.label, p.type, std::string());
             const std::string label = p.label;
             if (specialk_detected && label.rfind("Special K", 0) == 0) *specialk_detected = true;
             if (reshade_detected && label.rfind("ReShade", 0) == 0) *reshade_detected = true;
+            identified = true;
             break;  // one identity per module
+        }
+        if (!identified) {
+            std::string label, type;
+            if (identify_versioned_proxy(hMod, dll_name, label, type))
+                add(label.c_str(), type.c_str(), std::string());
         }
     }
 
@@ -370,6 +557,250 @@ inline void collect(std::vector<DetectedTool> &out,
         } while (Module32NextW(snap, &me));
     }
     CloseHandle(snap);
+}
+
+struct ProcessEntry {
+    const wchar_t* executable;
+    const char* label;
+    const char* type;
+    bool prefix = false;
+};
+
+inline const ProcessEntry kProcessEntries[] = {
+    { L"obs64.exe", "OBS Studio", "recording" },
+    { L"obs32.exe", "OBS Studio", "recording" },
+    { L"obs.exe", "OBS Studio", "recording" },
+    { L"discord.exe", "Discord", "store overlay" },
+    { L"discordcanary.exe", "Discord", "store overlay" },
+    { L"discordptb.exe", "Discord", "store overlay" },
+    { L"rtss.exe", "RTSS", "monitoring" },
+    { L"rivatunerstatisticsserver.exe", "RTSS", "monitoring" },
+    { L"overwolf.exe", "Overwolf", "platform" },
+    { L"steam.exe", "Steam", "store overlay" },
+    { L"epicgameslauncher.exe", "Epic Games", "store overlay" },
+    { L"galaxyclient.exe", "GOG Galaxy", "store overlay" },
+    { L"eadesktop.exe", "EA App", "store overlay" },
+    { L"ubisoftconnect.exe", "Ubisoft Connect", "store overlay" },
+    { L"upc.exe", "Ubisoft Connect", "store overlay" },
+    { L"playnite.desktopapp.exe", "Playnite", "platform" },
+    { L"gamebar.exe", "Xbox Game Bar", "system overlay" },
+    { L"gamebarftserver.exe", "Xbox Game Bar", "system overlay" },
+    { L"nvidia share.exe", "NVIDIA ShadowPlay", "recording" },
+    { L"nvidia overlay.exe", "NVIDIA Overlay", "system overlay" },
+    { L"radeonsoftware.exe", "AMD Software", "gpu vendor" },
+    { L"mumble.exe", "Mumble", "communication" },
+    { L"ts3client_win64.exe", "TeamSpeak", "communication" },
+    { L"ts3client_win32.exe", "TeamSpeak", "communication" },
+    { L"vrserver.exe", "SteamVR", "vr" },
+    { L"vrmonitor.exe", "SteamVR", "vr" },
+    { L"oculusclient.exe", "Oculus/Meta", "vr" },
+    { L"easyanticheat_eos.exe", "EasyAntiCheat", "anti-cheat" },
+    { L"easyanticheat.exe", "EasyAntiCheat", "anti-cheat" },
+    { L"beservice.exe", "BattlEye", "anti-cheat" },
+    { L"beclient.exe", "BattlEye", "anti-cheat" },
+    { L"vgc.exe", "Vanguard", "anti-cheat" },
+    { L"vgtray.exe", "Vanguard", "anti-cheat" },
+    { L"pnkbstrA.exe", "PunkBuster", "anti-cheat" },
+    { L"pnkbstrB.exe", "PunkBuster", "anti-cheat" },
+    { L"gameguard.des", "nProtect GameGuard", "anti-cheat" },
+    { L"xigncode3.exe", "XIGNCODE3", "anti-cheat" },
+    { L"cheatengine.exe", "Cheat Engine", "trainer" },
+    { L"cheatengine-x86_64.exe", "Cheat Engine", "trainer" },
+    { L"cheatengine-i386.exe", "Cheat Engine", "trainer" },
+    { L"wemod.exe", "WeMod", "trainer" },
+    { L"wemodlauncher.exe", "WeMod", "trainer" },
+    { L"aurora.exe", "Aurora Trainer", "trainer" },
+    { L"fling trainer.exe", "FLiNG Trainer", "trainer" },
+    { L"skif.exe", "Special K (SKIF)", "modding" },
+    { L"specialk.exe", "Special K", "modding" },
+    { L"reshade_setup.exe", "ReShade Setup", "modding" },
+    { L"reshadesetup.exe", "ReShade Setup", "modding" },
+    { L"reshade_setup_", "ReShade Setup", "modding", true },
+    { L"msiafterburner.exe", "MSI Afterburner", "gpu tuning" },
+    { L"nvidiaprofileinspector.exe", "NVIDIA Profile Inspector", "gpu tuning" },
+    { L"nvprofileinspector.exe", "NVIDIA Profile Inspector", "gpu tuning" },
+    { L"losslessscaling.exe", "Lossless Scaling", "scaling/frame generation" },
+    { L"magpie.exe", "Magpie", "scaling" },
+    { L"dlss-swapper.exe", "DLSS Swapper", "upscaler modding" },
+    { L"dlssswapper.exe", "DLSS Swapper", "upscaler modding" },
+    { L"dlss swapper.exe", "DLSS Swapper", "upscaler modding" },
+};
+
+inline bool process_name_matches(const wchar_t* actual, const ProcessEntry& signature)
+{
+    if (!actual || !signature.executable) return false;
+    if (!signature.prefix)
+        return _wcsicmp(actual, signature.executable) == 0;
+    return _wcsnicmp(actual, signature.executable, wcslen(signature.executable)) == 0;
+}
+
+inline std::string process_architecture(HANDLE process)
+{
+    using IsWow64Process2Fn = BOOL (WINAPI *)(HANDLE, USHORT *, USHORT *);
+    HMODULE kernel32 = GetModuleHandleW(L"kernel32.dll");
+    auto is_wow64_process2 = kernel32
+        ? reinterpret_cast<IsWow64Process2Fn>(GetProcAddress(kernel32, "IsWow64Process2"))
+        : nullptr;
+    if (is_wow64_process2) {
+        USHORT process_machine = IMAGE_FILE_MACHINE_UNKNOWN;
+        USHORT native_machine = IMAGE_FILE_MACHINE_UNKNOWN;
+        if (is_wow64_process2(process, &process_machine, &native_machine)) {
+            switch (process_machine != IMAGE_FILE_MACHINE_UNKNOWN ? process_machine : native_machine) {
+                case IMAGE_FILE_MACHINE_I386: return "x86";
+                case IMAGE_FILE_MACHINE_AMD64: return "x64";
+                case IMAGE_FILE_MACHINE_ARMNT: return "ARM32";
+                case IMAGE_FILE_MACHINE_ARM64: return "ARM64";
+                default: break;
+            }
+        }
+    }
+
+    BOOL wow64 = FALSE;
+    if (!IsWow64Process(process, &wow64)) return "unknown";
+    if (wow64) return "32-bit (emulated)";
+
+    SYSTEM_INFO info{};
+    GetNativeSystemInfo(&info);
+    switch (info.wProcessorArchitecture) {
+        case PROCESSOR_ARCHITECTURE_INTEL: return "x86";
+        case PROCESSOR_ARCHITECTURE_AMD64: return "x64";
+#ifdef PROCESSOR_ARCHITECTURE_ARM64
+        case PROCESSOR_ARCHITECTURE_ARM64: return "ARM64";
+#endif
+        case PROCESSOR_ARCHITECTURE_ARM: return "ARM32";
+        default: return "unknown";
+    }
+}
+
+inline void collect_related_process_tools(
+    std::vector<RelatedProcessTool>& out, std::string* scan_status = nullptr)
+{
+    constexpr size_t max_related_processes = 512;
+    constexpr int max_descendant_depth = 32;
+    if (scan_status) *scan_status = "complete";
+
+    HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snapshot == INVALID_HANDLE_VALUE) {
+        if (scan_status) *scan_status = "unavailable: process snapshot failed";
+        return;
+    }
+
+    struct ProcessRecord {
+        DWORD pid;
+        DWORD parent_pid;
+        std::wstring executable;
+    };
+    std::map<DWORD, ProcessRecord> processes;
+    std::map<DWORD, std::vector<DWORD>> children;
+    PROCESSENTRY32W entry{};
+    entry.dwSize = sizeof(entry);
+    if (Process32FirstW(snapshot, &entry)) {
+        do {
+            processes.emplace(entry.th32ProcessID, ProcessRecord{
+                entry.th32ProcessID, entry.th32ParentProcessID, entry.szExeFile
+            });
+            children[entry.th32ParentProcessID].push_back(entry.th32ProcessID);
+        } while (Process32NextW(snapshot, &entry));
+    }
+    CloseHandle(snapshot);
+
+    const DWORD game_pid = GetCurrentProcessId();
+    if (processes.find(game_pid) == processes.end()) {
+        if (scan_status) *scan_status = "unavailable: game process was absent from the snapshot";
+        return;
+    }
+
+    struct RelatedProcess {
+        DWORD pid;
+        const char* relation;
+    };
+    std::vector<RelatedProcess> related;
+    std::set<DWORD> selected;
+    for (DWORD pid = game_pid; pid != 0;) {
+        auto process = processes.find(pid);
+        if (process == processes.end() || !selected.insert(pid).second) {
+            if (scan_status && *scan_status == "complete")
+                *scan_status = "partial: ancestor chain could not be completed";
+            break;
+        }
+        related.push_back({ pid, pid == game_pid ? "game" : "ancestor" });
+        pid = process->second.parent_pid;
+        if (related.size() >= max_related_processes) {
+            if (scan_status) *scan_status = "partial: related process limit reached";
+            break;
+        }
+    }
+
+    std::queue<std::pair<DWORD, int>> pending;
+    pending.push({ game_pid, 0 });
+    bool truncated = false;
+    while (!pending.empty() && related.size() < max_related_processes) {
+        const auto [parent_pid, depth] = pending.front();
+        pending.pop();
+        auto child_list = children.find(parent_pid);
+        if (child_list == children.end()) continue;
+        for (DWORD pid : child_list->second) {
+            if (!selected.insert(pid).second) continue;
+            const int child_depth = depth + 1;
+            if (child_depth > max_descendant_depth) {
+                truncated = true;
+                continue;
+            }
+            related.push_back({ pid, child_depth == 1 ? "child" : "descendant" });
+            pending.push({ pid, child_depth });
+            if (related.size() >= max_related_processes) {
+                truncated = true;
+                break;
+            }
+        }
+    }
+    if (truncated && scan_status) *scan_status = "partial: related process limit reached";
+
+    bool metadata_incomplete = false;
+    std::set<std::string> seen;
+    for (const auto& ref : related) {
+        const auto& process_record = processes.at(ref.pid);
+        const ProcessEntry* match = nullptr;
+        for (const auto& signature : kProcessEntries) {
+            if (process_name_matches(process_record.executable.c_str(), signature)) {
+                match = &signature;
+                break;
+            }
+        }
+        if (!match) continue;
+
+        std::wstring path;
+        std::string architecture = "unknown";
+        HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, ref.pid);
+        if (process) {
+            std::vector<wchar_t> path_buffer(32768);
+            DWORD path_size = static_cast<DWORD>(path_buffer.size());
+            if (QueryFullProcessImageNameW(process, 0, path_buffer.data(), &path_size))
+                path = path_buffer.data();
+            else
+                metadata_incomplete = true;
+            architecture = process_architecture(process);
+            if (architecture == "unknown") metadata_incomplete = true;
+            CloseHandle(process);
+        } else {
+            metadata_incomplete = true;
+        }
+
+        const std::string executable = narrow(process_record.executable.c_str());
+        const std::string key = std::to_string(ref.pid) + ":" + match->label;
+        if (!seen.insert(key).second) continue;
+        RelatedProcessTool tool;
+        tool.label = match->label;
+        tool.type = match->type;
+        tool.executable = executable;
+        tool.path = path.empty() ? std::string() : narrow(path.c_str());
+        tool.architecture = architecture;
+        tool.relation = ref.relation;
+        tool.pid = static_cast<int64_t>(ref.pid);
+        out.push_back(std::move(tool));
+    }
+    if (metadata_incomplete && scan_status && *scan_status == "complete")
+        *scan_status = "partial: some related process metadata was inaccessible";
 }
 
 #else // !__WINDOWS__
@@ -415,6 +846,23 @@ inline const LinuxEntry kLinuxEntries[] = {
     // --- post-processing / overlay ---
     { "libvkbasalt.so",             "vkBasalt",             "post-processor" },
     { "libreshade.so",              "ReShade",              "post-processor" },
+    // DXVK Native builds use these distinct shared-library names.
+    { "libdxvk_d3d8.so",            "DXVK Native",          "graphics translation layer" },
+    { "libdxvk_d3d9.so",            "DXVK Native",          "graphics translation layer" },
+    { "libdxvk_d3d10core.so",       "DXVK Native",          "graphics translation layer" },
+    { "libdxvk_d3d11.so",            "DXVK Native",          "graphics translation layer" },
+    { "libdxvk_dxgi.so",            "DXVK Native",          "graphics translation layer" },
+    // Proton/Wine can map the Windows DLL builds directly; these are mapped
+    // module names, not process names or generic proxy DLLs.
+    { "SpecialK64.dll",             "Special K",            "injector" },
+    { "SpecialK32.dll",             "Special K",            "injector" },
+    { "ReShade64.dll",              "ReShade",              "post-processor" },
+    { "ReShade32.dll",              "ReShade",              "post-processor" },
+    { "GShade64.dll",               "GShade",               "post-processor" },
+    { "GShade32.dll",               "GShade",               "post-processor" },
+    { "d3dcompiler_46e.dll",         "ENB Series",           "post-processor" },
+    { "ScriptHookV.dll",            "ScriptHookV",          "modding" },
+    { "ScriptHookRDR2.dll",         "ScriptHookRDR2",       "modding" },
     // ReShade addons are dlopen()ed into the process, so unlike Windows (where a
     // module scan plus GetProcAddress("ReShadeRegisterAddon") is used) a path
     // suffix is enough. Covers RenoDX and every other ReShade addon on Linux.
@@ -497,6 +945,260 @@ inline void collect(std::vector<DetectedTool> &out,
         }
     }
     fclose(maps);
+}
+
+struct ProcessEntry {
+    const char* executable;
+    const char* label;
+    const char* type;
+    bool prefix = false;
+};
+
+inline const ProcessEntry kProcessEntries[] = {
+    { "obs", "OBS Studio", "recording" },
+    { "obs-studio", "OBS Studio", "recording" },
+    { "discord", "Discord", "store overlay" },
+    { "discord-canary", "Discord", "store overlay" },
+    { "discord-ptb", "Discord", "store overlay" },
+    { "steam", "Steam", "store overlay" },
+    { "steamwebhelper", "Steam", "store overlay" },
+    { "gamescope", "GameScope", "platform" },
+    { "mangohud", "MangoHud", "monitoring" },
+    { "heroic", "Heroic Games Launcher", "platform" },
+    { "lutris", "Lutris", "platform" },
+    { "bottles", "Bottles", "platform" },
+    { "gpu-screen-recorder", "GPU Screen Recorder", "recording" },
+    { "gsr-kms-server", "GPU Screen Recorder", "recording" },
+    { "mumble", "Mumble", "communication" },
+    { "vrserver", "SteamVR", "vr" },
+    { "vrmonitor", "SteamVR", "vr" },
+    { "easyanticheat", "EasyAntiCheat", "anti-cheat" },
+    { "start_protected_game.exe", "EasyAntiCheat", "anti-cheat" },
+    { "beservice.exe", "BattlEye", "anti-cheat" },
+    { "beclient.exe", "BattlEye", "anti-cheat" },
+    { "cheatengine", "Cheat Engine", "trainer" },
+    { "cheatengine-x86_64.exe", "Cheat Engine", "trainer" },
+    { "cheatengine-i386.exe", "Cheat Engine", "trainer" },
+    { "wemod.exe", "WeMod", "trainer" },
+    { "aurora.exe", "Aurora Trainer", "trainer" },
+    { "skif.exe", "Special K (SKIF)", "modding" },
+    { "specialk.exe", "Special K", "modding" },
+    { "reshade_setup.exe", "ReShade Setup", "modding" },
+    { "reshadesetup.exe", "ReShade Setup", "modding" },
+    { "reshade_setup_", "ReShade Setup", "modding", true },
+    { "msiafterburner.exe", "MSI Afterburner", "gpu tuning" },
+    { "nvidiaprofileinspector.exe", "NVIDIA Profile Inspector", "gpu tuning" },
+    { "nvprofileinspector.exe", "NVIDIA Profile Inspector", "gpu tuning" },
+    { "losslessscaling.exe", "Lossless Scaling", "scaling/frame generation" },
+    { "magpie.exe", "Magpie", "scaling" },
+    { "dlss-swapper.exe", "DLSS Swapper", "upscaler modding" },
+    { "dlssswapper.exe", "DLSS Swapper", "upscaler modding" },
+    { "dlss swapper.exe", "DLSS Swapper", "upscaler modding" },
+};
+
+inline bool process_name_matches(const std::string& actual, const ProcessEntry& signature)
+{
+    const size_t expected_length = strlen(signature.executable);
+    if (signature.prefix) {
+        if (actual.size() < expected_length) return false;
+        return equals_ascii_ci(actual.substr(0, expected_length), signature.executable);
+    }
+    if (equals_ascii_ci(actual, signature.executable)) return true;
+    constexpr size_t linux_comm_length = 15;
+    if (actual.size() != linux_comm_length || expected_length <= linux_comm_length)
+        return false;
+    return equals_ascii_ci(actual, std::string(signature.executable, linux_comm_length).c_str());
+}
+
+struct ProcessRecord {
+    pid_t pid;
+    pid_t parent_pid;
+    std::string name;
+};
+
+inline bool read_process_record(pid_t pid, ProcessRecord& process)
+{
+    char stat_path[64]{};
+    snprintf(stat_path, sizeof(stat_path), "/proc/%d/stat", static_cast<int>(pid));
+    FILE* stat_file = fopen(stat_path, "r");
+    if (!stat_file) return false;
+
+    char stat_line[4096]{};
+    const bool read_ok = fgets(stat_line, sizeof(stat_line), stat_file) != nullptr;
+    fclose(stat_file);
+    if (!read_ok) return false;
+
+    char* open_paren = strchr(stat_line, '(');
+    char* close_paren = strrchr(stat_line, ')');
+    if (!open_paren || !close_paren || close_paren <= open_paren) return false;
+
+    int parent_pid = 0;
+    if (sscanf(close_paren + 1, " %*c %d", &parent_pid) != 1 || parent_pid < 0)
+        return false;
+
+    process.pid = pid;
+    process.parent_pid = static_cast<pid_t>(parent_pid);
+    process.name.assign(open_paren + 1, static_cast<size_t>(close_paren - open_paren - 1));
+    return true;
+}
+
+inline std::string process_executable_path(pid_t pid)
+{
+    char link_path[64]{};
+    snprintf(link_path, sizeof(link_path), "/proc/%d/exe", static_cast<int>(pid));
+    char path[PATH_MAX]{};
+    const ssize_t length = readlink(link_path, path, sizeof(path) - 1);
+    if (length <= 0) return {};
+    path[length] = '\0';
+    return path;
+}
+
+inline std::string process_architecture(pid_t pid)
+{
+    char link_path[64]{};
+    snprintf(link_path, sizeof(link_path), "/proc/%d/exe", static_cast<int>(pid));
+    const int file = open(link_path, O_RDONLY | O_CLOEXEC);
+    if (file < 0) return "unknown";
+
+    unsigned char header[sizeof(Elf64_Ehdr)]{};
+    const ssize_t length = read(file, header, sizeof(header));
+    close(file);
+    if (length < 20 || memcmp(header, ELFMAG, SELFMAG) != 0 ||
+        (header[EI_DATA] != ELFDATA2LSB && header[EI_DATA] != ELFDATA2MSB))
+        return "unknown";
+
+    uint16_t machine = 0;
+    memcpy(&machine, header + 18, sizeof(machine));
+    if (header[EI_DATA] == ELFDATA2MSB)
+        machine = static_cast<uint16_t>((machine >> 8) | (machine << 8));
+
+    switch (machine) {
+        case EM_386: return "x86";
+        case EM_X86_64: return "x64";
+        case EM_ARM: return "ARM32";
+        case EM_AARCH64: return "ARM64";
+        default: return "unknown";
+    }
+}
+
+inline void collect_related_process_tools(
+    std::vector<RelatedProcessTool>& out, std::string* scan_status = nullptr)
+{
+    constexpr size_t max_related_processes = 512;
+    constexpr int max_descendant_depth = 32;
+    if (scan_status) *scan_status = "complete";
+
+    DIR* proc_dir = opendir("/proc");
+    if (!proc_dir) {
+        if (scan_status) *scan_status = "unavailable: /proc could not be read";
+        return;
+    }
+
+    std::map<pid_t, ProcessRecord> processes;
+    std::map<pid_t, std::vector<pid_t>> children;
+    while (dirent* entry = readdir(proc_dir)) {
+        if (!entry->d_name || entry->d_name[0] < '0' || entry->d_name[0] > '9')
+            continue;
+        char* end = nullptr;
+        const long raw_pid = strtol(entry->d_name, &end, 10);
+        if (!end || *end != '\0' || raw_pid <= 0) continue;
+
+        ProcessRecord process{};
+        if (!read_process_record(static_cast<pid_t>(raw_pid), process)) continue;
+        children[process.parent_pid].push_back(process.pid);
+        processes.emplace(process.pid, std::move(process));
+    }
+    closedir(proc_dir);
+
+    const pid_t game_pid = getpid();
+    if (processes.find(game_pid) == processes.end()) {
+        if (scan_status) *scan_status = "unavailable: game process was absent from /proc";
+        return;
+    }
+
+    struct RelatedProcess {
+        pid_t pid;
+        const char* relation;
+    };
+    std::vector<RelatedProcess> related;
+    std::set<pid_t> selected;
+    for (pid_t pid = game_pid; pid > 0;) {
+        auto process = processes.find(pid);
+        if (process == processes.end() || !selected.insert(pid).second) {
+            if (scan_status && *scan_status == "complete")
+                *scan_status = "partial: ancestor chain could not be completed";
+            break;
+        }
+        related.push_back({ pid, pid == game_pid ? "game" : "ancestor" });
+        pid = process->second.parent_pid;
+        if (related.size() >= max_related_processes) {
+            if (scan_status) *scan_status = "partial: related process limit reached";
+            break;
+        }
+    }
+
+    std::queue<std::pair<pid_t, int>> pending;
+    pending.push({ game_pid, 0 });
+    bool truncated = false;
+    while (!pending.empty() && related.size() < max_related_processes) {
+        const auto [parent_pid, depth] = pending.front();
+        pending.pop();
+        auto child_list = children.find(parent_pid);
+        if (child_list == children.end()) continue;
+        for (pid_t pid : child_list->second) {
+            if (!selected.insert(pid).second) continue;
+            const int child_depth = depth + 1;
+            if (child_depth > max_descendant_depth) {
+                truncated = true;
+                continue;
+            }
+            related.push_back({ pid, child_depth == 1 ? "child" : "descendant" });
+            pending.push({ pid, child_depth });
+            if (related.size() >= max_related_processes) {
+                truncated = true;
+                break;
+            }
+        }
+    }
+    if (truncated && scan_status) *scan_status = "partial: related process limit reached";
+
+    bool metadata_incomplete = false;
+    std::set<std::string> seen;
+    for (const auto& ref : related) {
+        const auto& process = processes.at(ref.pid);
+        const ProcessEntry* match = nullptr;
+        for (const auto& signature : kProcessEntries) {
+            if (process_name_matches(process.name, signature)) {
+                match = &signature;
+                break;
+            }
+        }
+        if (!match) continue;
+
+        const std::string path = process_executable_path(ref.pid);
+        std::string executable = process.name;
+        if (!path.empty()) {
+            const size_t separator = path.find_last_of('/');
+            executable = separator == std::string::npos ? path : path.substr(separator + 1);
+        } else {
+            metadata_incomplete = true;
+        }
+        const std::string architecture = process_architecture(ref.pid);
+        if (architecture == "unknown") metadata_incomplete = true;
+        const std::string key = std::to_string(ref.pid) + ":" + match->label;
+        if (!seen.insert(key).second) continue;
+        RelatedProcessTool tool;
+        tool.label = match->label;
+        tool.type = match->type;
+        tool.executable = executable;
+        tool.path = path;
+        tool.architecture = architecture;
+        tool.relation = ref.relation;
+        tool.pid = static_cast<int64_t>(ref.pid);
+        out.push_back(std::move(tool));
+    }
+    if (metadata_incomplete && scan_status && *scan_status == "complete")
+        *scan_status = "partial: some related process metadata was inaccessible";
 }
 
 #endif // __WINDOWS__

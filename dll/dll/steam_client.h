@@ -470,11 +470,13 @@ public:
     bool specialk_proxy_detected = false;
     bool reshade_proxy_detected = false;
     std::string cached_detected_overlays;
+    std::string cached_related_process_details;
     // documented incompatibilities between the detected tools; kept as text so
     // that no known_tools type has to leak into this header
     std::string cached_conflicts;          // one-line summary, goes to the report
     std::string cached_conflict_details;   // full detail, goes to the report
     std::string cached_conflict_alert;     // warning/blocking only, goes in the pop-up
+    std::string related_process_scan_status;
     bool overlays_scanned = false;
     unsigned missing_interface_count = 0;
     void detect_thirdparty_injectors();
