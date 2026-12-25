@@ -921,16 +921,10 @@ void Steam_Overlay::create_fonts()
         font_builder.AddText(translationHistoryAutoInvite[i]);
         font_builder.AddText(translationHistoryScreenshot[i]);
         font_builder.AddText(translationAchievementWindow[i]);
-        font_builder.AddText(translationListOfAchievements[i]);
         font_builder.AddText(translationAchievements[i]);
         font_builder.AddText(translationHiddenAchievement[i]);
-        font_builder.AddText(translationShow[i]);
-        font_builder.AddText(translationAchievedOn[i]);
         font_builder.AddText(translationUnlocked[i]);
-        font_builder.AddText(translationNoUnlockedAchievements[i]);
         font_builder.AddText(translationLocked[i]);
-        font_builder.AddText(translationAllAchievementsUnlocked[i]);
-        font_builder.AddText(translationNotAchieved[i]);
         font_builder.AddText(translationGlobalAchievementPercent[i]);
         font_builder.AddText(translationGlobalSettingsWindow[i]);
         font_builder.AddText(translationGlobalSettingsWindowDescription[i]);
@@ -1714,8 +1708,8 @@ void Steam_Overlay::poll_lobby_join_requests()
 
         const char *name = steamFriends->GetFriendPersonaName(req.requester_id);
         char msg_buf[TRANSLATION_BUFFER_SIZE]{};
-        snprintf(msg_buf, sizeof(msg_buf), translation_get(translationAutoJoinRequestFormat, current_language),
-            name ? name : translation_get(translationUnknownValue, current_language),
+        snprintf(msg_buf, sizeof(msg_buf), translation_get(translationAutoJoinRequestFormat, current_language, "Auto join request from %s\nLobby: %llu"),
+            name ? name : translation_get(translationUnknownValue, current_language, "Unknown"),
             (unsigned long long)req.lobby_id.ConvertToUint64());
         std::string msg = msg_buf;
 
@@ -1745,9 +1739,9 @@ void Steam_Overlay::add_lobby_join_request_response_notification(uint64 lobby_id
     std::lock_guard<std::recursive_mutex> lock(overlay_mutex);
 
     char msg_buf[TRANSLATION_BUFFER_SIZE]{};
-    snprintf(msg_buf, sizeof(msg_buf), translation_get(translationJoinRequestResultFormat, current_language),
-        accepted ? translation_get(translationJoinRequestAccepted, current_language)
-                 : translation_get(translationJoinRequestDenied, current_language),
+    snprintf(msg_buf, sizeof(msg_buf), translation_get(translationJoinRequestResultFormat, current_language, "Your join request was %s by %s\nLobby: %llu"),
+        accepted ? translation_get(translationJoinRequestAccepted, current_language, "accepted")
+                 : translation_get(translationJoinRequestDenied, current_language, "denied"),
         owner_name.c_str(), (unsigned long long)lobby_id);
     std::string msg = msg_buf;
 
@@ -1773,7 +1767,7 @@ void Steam_Overlay::add_lobby_kicked_notification(uint64 lobby_id, const std::st
     std::lock_guard<std::recursive_mutex> lock(overlay_mutex);
 
     char msg_buf[TRANSLATION_BUFFER_SIZE]{};
-    snprintf(msg_buf, sizeof(msg_buf), translation_get(translationRemovedFromLobbyFormat, current_language),
+    snprintf(msg_buf, sizeof(msg_buf), translation_get(translationRemovedFromLobbyFormat, current_language, "You were removed from lobby by %s\nLobby: %llu"),
         kicker_name.c_str(), (unsigned long long)lobby_id);
     std::string msg = msg_buf;
 
@@ -1797,7 +1791,7 @@ void Steam_Overlay::show_test_achievement()
 {
     PRINT_DEBUG_ENTRY();
     Overlay_Achievement ach{};
-    ach.title = translation_get(translationTestAchievement, current_language);
+    ach.title = translation_get(translationTestAchievement, current_language, "Test achievement");
     ach.description = "~~~ " + ach.title + " ~~~";
     ach.achieved = true;
 
@@ -1842,18 +1836,18 @@ void Steam_Overlay::build_friend_context_menu(Friend const& frd, friend_window_s
         bool close_popup = false;
 
         // user clicked on "chat"
-        if (ImGui::Button(translation_get(translationChat, current_language))) {
+        if (ImGui::Button(translation_get(translationChat, current_language, "Chat"))) {
             close_popup = true;
             state.window_state |= window_state_show;
         }
         // user clicked on "copy id" on a friend
-        if (ImGui::Button(translation_get(translationCopyId, current_language))) {
+        if (ImGui::Button(translation_get(translationCopyId, current_language, "Copy ID"))) {
             close_popup = true;
             auto friend_id_str = std::to_string(frd.id());
             ImGui::SetClipboardText(friend_id_str.c_str());
         }
         // user clicked on "copy lobby id" on a friend (if they're in a lobby)
-        if (frd.lobby_id() != 0 && ImGui::Button(translation_label(translation_get(translationCopyLobbyId, current_language), "##PopupCopyLobbyId").c_str())) {
+        if (frd.lobby_id() != 0 && ImGui::Button(translation_label(translation_get(translationCopyLobbyId, current_language, "Copy Lobby ID"), "##PopupCopyLobbyId").c_str())) {
             close_popup = true;
             auto lobby_id_str = std::to_string(frd.lobby_id());
             ImGui::SetClipboardText(lobby_id_str.c_str());
@@ -1878,7 +1872,7 @@ void Steam_Overlay::build_friend_context_menu(Friend const& frd, friend_window_s
         // If we have the same appid, activate the invite button
         if (settings->get_local_game_id().AppID() == frd.appid()) {
             // user clicked on "invite to game" (hide if friend already in our lobby)
-            std::string translationInvite_tmp(translation_get(translationInvite, current_language));
+            std::string translationInvite_tmp(translation_get(translationInvite, current_language, "Invite to Game"));
             translationInvite_tmp.append("##PopupInviteToGame");
             if (i_have_lobby && !friend_in_my_lobby && ImGui::Button(translationInvite_tmp.c_str())) {
                 close_popup = true;
@@ -1888,7 +1882,7 @@ void Steam_Overlay::build_friend_context_menu(Friend const& frd, friend_window_s
         }
         // user clicked on "join lobby" (same app only, hide if already in same lobby)
         if (settings->get_local_game_id().AppID() == frd.appid() && state.joinable && !friend_in_my_lobby) {
-            std::string translationJoin_tmp(translation_get(translationJoin, current_language));
+            std::string translationJoin_tmp(translation_get(translationJoin, current_language, "Join Lobby"));
             translationJoin_tmp.append("##PopupJoinLobby");
             if (ImGui::Button(translationJoin_tmp.c_str())) {
                 close_popup = true;
@@ -1900,7 +1894,7 @@ void Steam_Overlay::build_friend_context_menu(Friend const& frd, friend_window_s
         }
         // Show Accept Invite if this friend sent us a pending invite we haven't accepted yet
         if (state.window_state & (window_state_lobby_invite | window_state_rich_invite)) {
-            if (ImGui::Button(translation_label(translation_get(translationAcceptInvite, current_language), "##PopupAcceptInvite").c_str())) {
+            if (ImGui::Button(translation_label(translation_get(translationAcceptInvite, current_language, "Accept Invite"), "##PopupAcceptInvite").c_str())) {
                 close_popup = true;
                 state.window_state |= window_state_join;
                 has_friend_action.push(frd);
@@ -1942,7 +1936,7 @@ void Steam_Overlay::build_chat_window()
     ImGui::SetNextWindowBgAlpha(1.0f);
 
     char chat_title[128];
-    snprintf(chat_title, sizeof(chat_title), "%s##gse_chat_tabbed", translation_get(translationChat, current_language));
+    snprintf(chat_title, sizeof(chat_title), "%s##gse_chat_tabbed", translation_get(translationChat, current_language, "Chat"));
     if (ImGui::Begin(chat_title, &show_chat, ImGuiWindowFlags_NoCollapse)) {
         if (ImGui::BeginTabBar("##chat_tabs")) {
             for (auto &tab : open_tabs) {
@@ -1980,16 +1974,16 @@ void Steam_Overlay::build_chat_window()
                         ImGui::SetCursorPos(text_start);
                         ImGui::TextColored(TC(ImVec4(0.9f, 0.9f, 0.2f, 1.0f)), "%s", frd.name().c_str());
                         ImGui::SameLine();
-                        ImGui::TextColored(TC(ImVec4(0.6f, 0.6f, 0.6f, 1.0f)), translation_get(translationIdFormat, current_language), (unsigned long long)frd.id());
+                        ImGui::TextColored(TC(ImVec4(0.6f, 0.6f, 0.6f, 1.0f)), translation_get(translationIdFormat, current_language, "(ID: %llu)"), (unsigned long long)frd.id());
 
                         // Line 2: Playing AppID
                         ImGui::SetCursorPosX(text_start.x);
                         if (frd.appid() != 0) {
                             auto it = steam_preowned_app_ids.find(frd.appid());
                             std::string app_name = (it != steam_preowned_app_ids.end()) ? it->second : std::to_string(frd.appid());
-                            ImGui::TextColored(TC(ImVec4(0.5f, 0.8f, 0.5f, 1.0f)), translation_get(translationPlayingAppFormat, current_language), app_name.c_str(), frd.appid());
+                            ImGui::TextColored(TC(ImVec4(0.5f, 0.8f, 0.5f, 1.0f)), translation_get(translationPlayingAppFormat, current_language, "Playing %s (AppID %u)"), app_name.c_str(), frd.appid());
                         } else {
-                            ImGui::TextColored(TC(ImVec4(0.5f, 0.7f, 0.5f, 1.0f)), translation_get(translationOnline, current_language));
+                            ImGui::TextColored(TC(ImVec4(0.5f, 0.7f, 0.5f, 1.0f)), translation_get(translationOnline, current_language, "Online"));
                         }
 
                         // Line 3: Status
@@ -1997,14 +1991,14 @@ void Steam_Overlay::build_chat_window()
                         bool same_app = (local_appid == frd.appid());
                         if (frd.lobby_id() != 0) {
                             bool frd_is_owner = (frd.lobby_owner_name().size() > 0 && frd.lobby_owner_name() == frd.name());
-                            ImGui::TextColored(TC(ImVec4(0.4f, 0.8f, 0.4f, 1.0f)), translation_get(translationUserStatusShortFormat, current_language),
-                                frd_is_owner ? translation_get(translationHasLobby, current_language) : translation_get(translationInLobby, current_language), (unsigned long long)frd.lobby_id());
+                            ImGui::TextColored(TC(ImVec4(0.4f, 0.8f, 0.4f, 1.0f)), translation_get(translationUserStatusShortFormat, current_language, "%s - %llu"),
+                                frd_is_owner ? translation_get(translationHasLobby, current_language, "Has Lobby") : translation_get(translationInLobby, current_language, "In Lobby"), (unsigned long long)frd.lobby_id());
                         } else if (same_app) {
-                            ImGui::TextColored(TC(ImVec4(0.5f, 0.7f, 0.5f, 1.0f)), translation_get(translationInGame, current_language));
+                            ImGui::TextColored(TC(ImVec4(0.5f, 0.7f, 0.5f, 1.0f)), translation_get(translationInGame, current_language, "In Game"));
                         } else if (frd.appid() != 0) {
-                            ImGui::TextColored(TC(ImVec4(0.6f, 0.6f, 0.6f, 1.0f)), translation_get(translationInAnotherGame, current_language));
+                            ImGui::TextColored(TC(ImVec4(0.6f, 0.6f, 0.6f, 1.0f)), translation_get(translationInAnotherGame, current_language, "In another game"));
                         } else {
-                            ImGui::TextColored(TC(ImVec4(0.5f, 0.7f, 0.5f, 1.0f)), translation_get(translationOnline, current_language));
+                            ImGui::TextColored(TC(ImVec4(0.5f, 0.7f, 0.5f, 1.0f)), translation_get(translationOnline, current_language, "Online"));
                         }
                     }
                     ImGui::Separator();
@@ -2013,25 +2007,25 @@ void Steam_Overlay::build_chat_window()
                     if (state.window_state & (window_state_lobby_invite | window_state_rich_invite)) {
                         bool same_app = (settings->get_local_game_id().AppID() == frd.appid());
                         ImGui::PushStyleColor(ImGuiCol_Text, TC(ImVec4(1.0f, 0.8f, 0.2f, 1.0f)));
-                        ImGui::LabelText("##label", translation_get(translationInvitedYouToJoinTheGame, current_language), frd.name().c_str(), frd.appid());
+                        ImGui::LabelText("##label", translation_get(translationInvitedYouToJoinTheGame, current_language, "%s has invited you to play %llu"), frd.name().c_str(), frd.appid());
                         ImGui::PopStyleColor();
                         if (same_app) {
                             ImGui::SameLine();
-                            if (ImGui::Button(translation_get(translationAccept, current_language))) {
+                            if (ImGui::Button(translation_get(translationAccept, current_language, "Accept"))) {
                                 state.window_state |= window_state_join;
                                 this->has_friend_action.push(frd);
                                 state.chat_history.append("[INVITE ACCEPTED] You accepted the invite\n");
                             }
                             ImGui::SameLine();
-                            if (ImGui::Button(translation_get(translationRefuse, current_language))) {
+                            if (ImGui::Button(translation_get(translationRefuse, current_language, "Ignore"))) {
                                 state.window_state &= ~(window_state_lobby_invite | window_state_rich_invite);
                                 state.chat_history.append("[INVITE REFUSED] You declined the invite\n");
                             }
                         } else {
                             ImGui::SameLine();
-                            ImGui::TextColored(TC(ImVec4(0.6f, 0.6f, 0.6f, 1.0f)), translation_get(translationDifferentGame, current_language));
+                            ImGui::TextColored(TC(ImVec4(0.6f, 0.6f, 0.6f, 1.0f)), translation_get(translationDifferentGame, current_language, "(different game)"));
                             ImGui::SameLine();
-                            if (ImGui::Button(translation_get(translationRefuse, current_language))) {
+                            if (ImGui::Button(translation_get(translationRefuse, current_language, "Ignore"))) {
                                 state.window_state &= ~(window_state_lobby_invite | window_state_rich_invite);
                                 state.chat_history.append("[INVITE REFUSED] You declined the invite\n");
                             }
@@ -2046,7 +2040,7 @@ void Steam_Overlay::build_chat_window()
                     // Input bar: [____chat line______] [send]
                     float wnd_width = ImGui::GetContentRegionAvail().x;
                     ImGuiStyle &style = ImGui::GetStyle();
-                    wnd_width -= ImGui::CalcTextSize(translation_get(translationSend, current_language)).x + style.FramePadding.x * 2 + style.ItemSpacing.x + 1;
+                    wnd_width -= ImGui::CalcTextSize(translation_get(translationSend, current_language, "Send Message")).x + style.FramePadding.x * 2 + style.ItemSpacing.x + 1;
 
                     uint64_t frd_id = frd.id();
                     ImGui::PushID((const char *)&frd_id, (const char *)&frd_id + sizeof(frd_id));
@@ -2062,7 +2056,7 @@ void Steam_Overlay::build_chat_window()
                     ImGui::PopID();
 
                     ImGui::SameLine();
-                    if (ImGui::Button(translation_get(translationSend, current_language))) {
+                    if (ImGui::Button(translation_get(translationSend, current_language, "Send Message"))) {
                         send_chat_msg = true;
                     }
 
@@ -2410,16 +2404,16 @@ void Steam_Overlay::build_notifications(float width, float height)
         ImGui::SetCursorPos(text_start);
         ImGui::TextColored(TC(ImVec4(0.9f, 0.9f, 0.2f, 1.0f)), "%s", frd_ptr->name().c_str());
         ImGui::SameLine();
-        ImGui::TextColored(TC(ImVec4(0.6f, 0.6f, 0.6f, 1.0f)), translation_get(translationIdFormat, current_language), (unsigned long long)frd_ptr->id());
+        ImGui::TextColored(TC(ImVec4(0.6f, 0.6f, 0.6f, 1.0f)), translation_get(translationIdFormat, current_language, "(ID: %llu)"), (unsigned long long)frd_ptr->id());
 
         // Line 2: Playing AppName (AppID XXXX)
         ImGui::SetCursorPosX(text_start.x);
         if (frd_ptr->appid() != 0) {
             auto it2 = steam_preowned_app_ids.find(frd_ptr->appid());
             std::string game = (it2 != steam_preowned_app_ids.end()) ? it2->second : std::to_string(frd_ptr->appid());
-            ImGui::TextColored(TC(ImVec4(0.5f, 0.8f, 0.5f, 1.0f)), translation_get(translationPlayingAppFormat, current_language), game.c_str(), frd_ptr->appid());
+            ImGui::TextColored(TC(ImVec4(0.5f, 0.8f, 0.5f, 1.0f)), translation_get(translationPlayingAppFormat, current_language, "Playing %s (AppID %u)"), game.c_str(), frd_ptr->appid());
         } else {
-            ImGui::TextColored(TC(ImVec4(0.5f, 0.5f, 0.5f, 1.0f)), translation_get(translationOnline, current_language));
+            ImGui::TextColored(TC(ImVec4(0.5f, 0.5f, 0.5f, 1.0f)), translation_get(translationOnline, current_language, "Online"));
         }
 
         // Line 3: Lobby info (only if same app)
@@ -2443,8 +2437,8 @@ void Steam_Overlay::build_notifications(float width, float height)
                     else
                         owner_name = std::to_string(owner.ConvertToUint64());
                 }
-                ImGui::TextColored(TC(ImVec4(0.4f, 0.8f, 0.4f, 1.0f)), translation_get(translationUserStatusFormat, current_language),
-                    (owner_name == frd_ptr->name()) ? translation_get(translationHasLobby, current_language) : translation_get(translationInLobby, current_language),
+                ImGui::TextColored(TC(ImVec4(0.4f, 0.8f, 0.4f, 1.0f)), translation_get(translationUserStatusFormat, current_language, "%s - %llu (%d/%d - %s)"),
+                    (owner_name == frd_ptr->name()) ? translation_get(translationHasLobby, current_language, "Has Lobby") : translation_get(translationInLobby, current_language, "In Lobby"),
                     (unsigned long long)frd_ptr->lobby_id(), mc, ml, owner_name.c_str());
             }
         }
@@ -2498,7 +2492,7 @@ void Steam_Overlay::build_notifications(float width, float height)
             break;
 
             case notification_type::message:
-                // If we have a friend pointer, make the notification interactive for translation_get(translationOpenChat, current_language) button
+                // If we have a friend pointer, make the notification interactive for translation_get(translationOpenChat, current_language, "Open Chat") button
                 if (it->frd)
                     extra_flags |= ImGuiWindowFlags_NoBringToFrontOnFocus;
                 else
@@ -2587,7 +2581,7 @@ void Steam_Overlay::build_notifications(float width, float height)
                     render_notif_friend_header(it->source_friend_id);
                     ImGui::TextWrapped("%s", it->message.c_str());
                     if (it->frd) {
-                        if (ImGui::Button(translation_get(translationJoin, current_language))) {
+                        if (ImGui::Button(translation_get(translationJoin, current_language, "Join Lobby"))) {
                             it->frd->second.window_state |= window_state_join;
                             friend_actions_temp.push(it->frd->first);
                             // when we click "accept game invite" from someone else, we want to remove this notification immediately since it's no longer relevant
@@ -2595,7 +2589,7 @@ void Steam_Overlay::build_notifications(float width, float height)
                             it->start_time = {};
                         }
                         ImGui::SameLine();
-                        if (ImGui::Button(translation_get(translationRefuse, current_language))) {
+                        if (ImGui::Button(translation_get(translationRefuse, current_language, "Ignore"))) {
                             it->frd->second.window_state &= ~(window_state_lobby_invite | window_state_rich_invite);
                             it->frd->second.chat_history.append("[INVITE REFUSED] You declined the invite\n");
                             it->start_time = {};
@@ -2608,7 +2602,7 @@ void Steam_Overlay::build_notifications(float width, float height)
                     render_notif_friend_header(it->source_friend_id);
                     ImGui::TextWrapped("%s", it->message.c_str());
                     if (it->frd) {
-                        if (ImGui::Button(translation_get(translationOpenChat, current_language))) {
+                        if (ImGui::Button(translation_get(translationOpenChat, current_language, "Open Chat"))) {
                             it->frd->second.window_state |= window_state_show;
                             show_chat = true;
                             it->start_time = {}; // dismiss notification
@@ -2624,14 +2618,14 @@ void Steam_Overlay::build_notifications(float width, float height)
                 case notification_type::lobby_join_request: {
                     render_notif_friend_header(it->source_friend_id);
                     ImGui::TextWrapped("%s", it->message.c_str());
-                    if (ImGui::Button(translation_get(translationJoin, current_language))) {
+                    if (ImGui::Button(translation_get(translationJoin, current_language, "Join Lobby"))) {
                         Steam_Matchmaking *mm = get_steam_client()->steam_matchmaking;
                         mm->AcceptLobbyJoinRequest(it->join_request_lobby_id, it->join_request_requester_id);
                         notified_lobby_join_requests.erase({it->join_request_lobby_id, it->join_request_requester_id});
                         it->start_time = {};
                     }
                     ImGui::SameLine();
-                    if (ImGui::Button(translation_get(translationRefuse, current_language))) {
+                    if (ImGui::Button(translation_get(translationRefuse, current_language, "Ignore"))) {
                         Steam_Matchmaking *mm = get_steam_client()->steam_matchmaking;
                         mm->DeclineLobbyJoinRequest(it->join_request_lobby_id, it->join_request_requester_id);
                         notified_lobby_join_requests.erase({it->join_request_lobby_id, it->join_request_requester_id});
@@ -2643,7 +2637,7 @@ void Steam_Overlay::build_notifications(float width, float height)
                 case notification_type::lobby_join_request_response:
                     render_notif_friend_header(it->source_friend_id);
                     ImGui::TextWrapped("%s", it->message.c_str());
-                    if (ImGui::Button(translation_get(translationClose, current_language))) {
+                    if (ImGui::Button(translation_get(translationClose, current_language, "Close"))) {
                         it->start_time = {};
                     }
                 break;
@@ -2651,7 +2645,7 @@ void Steam_Overlay::build_notifications(float width, float height)
                 case notification_type::lobby_kicked:
                     render_notif_friend_header(it->source_friend_id);
                     ImGui::TextWrapped("%s", it->message.c_str());
-                    if (ImGui::Button(translation_get(translationClose, current_language))) {
+                    if (ImGui::Button(translation_get(translationClose, current_language, "Close"))) {
                         it->start_time = {};
                     }
                 break;
@@ -2659,14 +2653,14 @@ void Steam_Overlay::build_notifications(float width, float height)
                 case notification_type::friend_lobby_available: {
                     render_notif_friend_header(it->source_friend_id);
                     ImGui::TextWrapped("%s", it->message.c_str());
-                    if (ImGui::Button(translation_get(translationRequestToJoin, current_language))) {
+                    if (ImGui::Button(translation_get(translationRequestToJoin, current_language, "Request to Join"))) {
                         Steam_Matchmaking *mm = get_steam_client()->steam_matchmaking;
                         PRINT_DEBUG("user requesting join to lobby %" PRIu64 " (friend %" PRIu64 ")", it->join_request_lobby_id, it->source_friend_id);
                         mm->JoinLobby(CSteamID((uint64)it->join_request_lobby_id));
                         it->start_time = {};
                     }
                     ImGui::SameLine();
-                    if (ImGui::Button(translation_get(translationClose, current_language))) {
+                    if (ImGui::Button(translation_get(translationClose, current_language, "Close"))) {
                         it->start_time = {};
                     }
                 }
@@ -2855,7 +2849,7 @@ void Steam_Overlay::add_auto_accept_invite_notification()
     if (!Ready()) return;
 
     char tmp[TRANSLATION_BUFFER_SIZE]{};
-    snprintf(tmp, sizeof(tmp), "%s", translation_get(translationAutoAcceptFriendInvite, current_language));
+    snprintf(tmp, sizeof(tmp), "%s", translation_get(translationAutoAcceptFriendInvite, current_language, "Invitations are controlled by auto_accept_invite.txt!"));
 
     submit_notification(notification_type::auto_accept_invite, tmp);
     notify_sound_auto_accept_friend_invite();
@@ -2872,7 +2866,7 @@ void Steam_Overlay::add_invite_notification(std::pair<const Friend, friend_windo
     char tmp[TRANSLATION_BUFFER_SIZE]{};
     auto &first_friend = wnd_state.first;
     auto &name = first_friend.name();
-    snprintf(tmp, sizeof(tmp), translation_get(translationInvitedYouToJoinTheGame, current_language), name.c_str(), (uint64)first_friend.appid());
+    snprintf(tmp, sizeof(tmp), translation_get(translationInvitedYouToJoinTheGame, current_language, "%s has invited you to play %llu"), name.c_str(), (uint64)first_friend.appid());
 
     submit_notification(notification_type::invite, tmp, &wnd_state);
 }
@@ -3959,7 +3953,7 @@ uint32 Steam_Overlay::apply_global_style_color()
 void Steam_Overlay::render_main_window()
 {
     char tmp[TRANSLATION_BUFFER_SIZE]{};
-    snprintf(tmp, sizeof(tmp), translation_get(translationRenderer, current_language), (_renderer == nullptr ? "Unknown" : _renderer->GetLibraryName()));
+    snprintf(tmp, sizeof(tmp), translation_get(translationRenderer, current_language, "Renderer: %s"), (_renderer == nullptr ? "Unknown" : _renderer->GetLibraryName()));
     std::string windowTitle{};
     // Note: don't translate this, project and author names are nouns, they must be kept intact for proper referral
     // think of it as translating "Protobuf - Google"
@@ -3985,7 +3979,7 @@ void Steam_Overlay::render_main_window()
                 ImGui::Image(local_avatar_resource->GetResourceId(), ImVec2(avatar_size, avatar_size));
                 ImGui::SameLine();
             }
-            ImGui::LabelText("##playinglabel", translation_get(translationUserPlaying, current_language),
+            ImGui::LabelText("##playinglabel", translation_get(translationUserPlaying, current_language, "Username: %s (%llu) playing %u"),
                 settings->get_local_name(),
                 settings->get_local_steam_id().ConvertToUint64(),
                 settings->get_local_game_id().AppID());
@@ -4001,7 +3995,7 @@ void Steam_Overlay::render_main_window()
                     ImGui::TextColored(TC(ImVec4(0.5f, 0.7f, 0.9f, 1.0f)), "%s: %s", local_adapters[ai].name, ip_buf);
                     ImGui::SameLine();
                     char btn_id[64];
-                    snprintf(btn_id, sizeof(btn_id), "%s##lip%d", translation_get(translationCopy, current_language), ai);
+                    snprintf(btn_id, sizeof(btn_id), "%s##lip%d", translation_get(translationCopy, current_language, "Copy"), ai);
                     if (ImGui::SmallButton(btn_id)) {
                         ImGui::SetClipboardText(ip_buf);
                     }
@@ -4023,19 +4017,19 @@ void Steam_Overlay::render_main_window()
                         int member_count = matchmaking->GetNumLobbyMembers(lobby);
                         int member_limit = matchmaking->GetLobbyMemberLimit(lobby);
                         bool is_owner = (matchmaking->GetLobbyOwner(lobby) == settings->get_local_steam_id());
-                        ImGui::TextColored(TC(ImVec4(0.4f, 0.8f, 0.4f, 1.0f)), translation_get(translationInLobbyWithCountsFormat, current_language),
+                        ImGui::TextColored(TC(ImVec4(0.4f, 0.8f, 0.4f, 1.0f)), translation_get(translationInLobbyWithCountsFormat, current_language, "In Lobby (%d/%d) %s"),
                             member_count, member_limit,
-                            is_owner ? translation_get(translationOwnerTag, current_language) : "");
+                            is_owner ? translation_get(translationOwnerTag, current_language, "[Owner]") : "");
                         ImGui::SameLine();
                         char lobby_id_str[32];
                         snprintf(lobby_id_str, sizeof(lobby_id_str), "%llu", lobby.ConvertToUint64());
-                        if (ImGui::SmallButton(translation_get(translationCopyLobbyId, current_language))) {
+                        if (ImGui::SmallButton(translation_get(translationCopyLobbyId, current_language, "Copy Lobby ID"))) {
                             ImGui::SetClipboardText(lobby_id_str);
                         }
                     }
                 } else if (!connect_str.empty()) {
                     // Connect string only (no formal lobby)
-                    ImGui::TextColored(TC(ImVec4(0.4f, 0.8f, 0.4f, 1.0f)), translation_get(translationHostingGame, current_language));
+                    ImGui::TextColored(TC(ImVec4(0.4f, 0.8f, 0.4f, 1.0f)), translation_get(translationHostingGame, current_language, "Hosting Game"));
                 }
 
                 if (!connect_str.empty()) {
@@ -4045,9 +4039,9 @@ void Steam_Overlay::render_main_window()
                     std::string exe_name = (pos != std::string::npos) ? full_path.substr(pos + 1) : full_path;
                     
                     std::string launch_cmd = exe_name + " " + connect_str;
-                    ImGui::TextColored(TC(ImVec4(0.7f, 0.7f, 0.7f, 1.0f)), translation_get(translationLaunchFormat, current_language), launch_cmd.c_str());
+                    ImGui::TextColored(TC(ImVec4(0.7f, 0.7f, 0.7f, 1.0f)), translation_get(translationLaunchFormat, current_language, "Launch: %s"), launch_cmd.c_str());
                     ImGui::SameLine();
-                    if (ImGui::SmallButton(translation_label(translation_get(translationCopy, current_language), "##launch").c_str())) {
+                    if (ImGui::SmallButton(translation_label(translation_get(translationCopy, current_language, "Copy"), "##launch").c_str())) {
                         ImGui::SetClipboardText(launch_cmd.c_str());
                     }
                 }
@@ -4065,7 +4059,7 @@ void Steam_Overlay::render_main_window()
 
                     if (!sname.empty() || !mname.empty() || maxp > 0) {
                         // Build: "ServerName - MapName (players/max)"
-                        std::string server_line = translation_get(translationServerPrefix, current_language);
+                        std::string server_line = translation_get(translationServerPrefix, current_language, "Server: ");
                         if (!sname.empty()) {
                             server_line += sname;
                             if (!mname.empty()) server_line += " - " + mname;
@@ -4093,10 +4087,10 @@ void Steam_Overlay::render_main_window()
 
                 char total_buf[32]{};
                 char session_buf[32]{};
-                snprintf(total_buf, sizeof(total_buf), translation_get(translationTotalTime, current_language), total_h, total_m);
+                snprintf(total_buf, sizeof(total_buf), translation_get(translationTotalTime, current_language, "%uh %um"), total_h, total_m);
                 snprintf(session_buf, sizeof(session_buf), "%02u:%02u:%02u", hh, mm, ss);
 
-                ImGui::LabelText("##playtime", translation_get(translationTotalTimeText, current_language), total_buf, session_buf);
+                ImGui::LabelText("##playtime", translation_get(translationTotalTimeText, current_language, "Total: %s  Session: %s"), total_buf, session_buf);
             }
         }
 
@@ -4105,7 +4099,7 @@ void Steam_Overlay::render_main_window()
         if (settings->overlay_show_button_user_info) {
             ImGui::SameLine();
             // user clicked on "toggle user info"
-            if (ImGui::Button(translation_get(translationToggleUserInfo, current_language))) {
+            if (ImGui::Button(translation_get(translationToggleUserInfo, current_language, "Toggle User Info"))) {
                 show_user_info = !show_user_info;
             }
         }
@@ -4122,7 +4116,7 @@ void Steam_Overlay::render_main_window()
             }
             if (has_unread)
                 ImGui::PushStyleColor(ImGuiCol_Text, TC(ImVec4(1.0f, 0.8f, 0.2f, 1.0f)));
-            if (ImGui::Button(translation_get(translationFriends, current_language))) {
+            if (ImGui::Button(translation_get(translationFriends, current_language, "Friends"))) {
                 show_friends = !show_friends;
             }
             if (has_unread)
@@ -4131,14 +4125,14 @@ void Steam_Overlay::render_main_window()
 
         ImGui::SameLine();
         // user clicked on "show achievements"
-        if (ImGui::Button(translation_get(translationShowAchievements, current_language))) {
+        if (ImGui::Button(translation_get(translationShowAchievements, current_language, "Show Achievements"))) {
             show_achievements = !show_achievements;
         }
 
         if (settings->overlay_show_button_copy_id) {
             ImGui::SameLine();
             // user clicked on "copy id" on themselves
-            if (ImGui::Button(translation_get(translationCopyId, current_language))) {
+            if (ImGui::Button(translation_get(translationCopyId, current_language, "Copy ID"))) {
                 auto friend_id_str = std::to_string(settings->get_local_steam_id().ConvertToUint64());
                 ImGui::SetClipboardText(friend_id_str.c_str());
             }
@@ -4147,7 +4141,7 @@ void Steam_Overlay::render_main_window()
         if (settings->overlay_show_button_screenshots) {
             ImGui::SameLine();
             // user clicked on "Screenshots"
-            if (ImGui::Button(translation_get(translationScreenshots, current_language))) {
+            if (ImGui::Button(translation_get(translationScreenshots, current_language, "Screenshots"))) {
                 show_screenshots_window = !show_screenshots_window;
             }
 		}
@@ -4155,7 +4149,7 @@ void Steam_Overlay::render_main_window()
         if (settings->overlay_show_button_history) {
             ImGui::SameLine();
             // user clicked on "notification history"
-            if (ImGui::Button(translation_get(translationHistory, current_language))) {
+            if (ImGui::Button(translation_get(translationHistory, current_language, "History"))) {
                 show_notification_history = !show_notification_history;
             }
         }
@@ -4163,7 +4157,7 @@ void Steam_Overlay::render_main_window()
         if (settings->overlay_show_button_settings) {
             ImGui::SameLine();
             // user clicked on "settings"
-            if (ImGui::Button(translation_get(translationSettings, current_language))) {
+            if (ImGui::Button(translation_get(translationSettings, current_language, "Settings"))) {
                 show_settings = !show_settings;
             }
         }
@@ -4173,14 +4167,14 @@ void Steam_Overlay::render_main_window()
         // user clicked on "FPS"
         ImGui::SameLine();
         // user clicked on "networks"
-        if (ImGui::Button(translation_get(translationNetworks, current_language))) {
+        if (ImGui::Button(translation_get(translationNetworks, current_language, "Networks"))) {
             show_networks = !show_networks;
         }
 
         // Lobby Chat button — only shown when in a lobby
         if (i_have_lobby) {
             ImGui::SameLine();
-            if (ImGui::Button(translation_get(translationLobbyChat, current_language))) {
+            if (ImGui::Button(translation_get(translationLobbyChat, current_language, "Lobby Chat"))) {
                 show_lobby_chat = !show_lobby_chat;
             }
         }
@@ -4189,7 +4183,7 @@ void Steam_Overlay::render_main_window()
 
         // --- Notification history panel ---
         if (show_notification_history) {
-            if (ImGui::Button(translation_get(translationClearAll, current_language))) {
+            if (ImGui::Button(translation_get(translationClearAll, current_language, "Clear All"))) {
                 notification_history.clear();
                 notification_history_cache.clear();
                 notification_history_cache_dirty = false;
@@ -4200,7 +4194,7 @@ void Steam_Overlay::render_main_window()
                 // first argument as a printf format. None of the translations contain a
                 // specifier today, but a translator adding one would turn this into a
                 // read of a nonexistent vararg.
-                ImGui::TextDisabled("%s", translation_get(translationNoNotification, current_language));
+                ImGui::TextDisabled("%s", translation_get(translationNoNotification, current_language, "No notifications yet"));
             } else {
                 ImGui::BeginChild("##history_scroll", ImVec2(0, ImGui::GetTextLineHeightWithSpacing() * 10), true);
 
@@ -4225,12 +4219,12 @@ void Steam_Overlay::render_main_window()
                         // Type label
                         const char *type_label = "?";
                         switch ((notification_type)it->type) {
-                            case notification_type::message: type_label = translation_get(translationHistoryChat, current_language); break;
-                            case notification_type::invite: type_label = translation_get(translationHistoryInvite, current_language); break;
-                            case notification_type::achievement: type_label = translation_get(translationHistoryAchievement, current_language); break;
-                            case notification_type::achievement_progress: type_label = translation_get(translationHistoryProgress, current_language); break;
-                            case notification_type::auto_accept_invite: type_label = translation_get(translationHistoryAutoInvite, current_language); break;
-                            case notification_type::screenshot: type_label = translation_get(translationHistoryScreenshot, current_language); break;
+                            case notification_type::message: type_label = translation_get(translationHistoryChat, current_language, "Chat"); break;
+                            case notification_type::invite: type_label = translation_get(translationHistoryInvite, current_language, "Invite"); break;
+                            case notification_type::achievement: type_label = translation_get(translationHistoryAchievement, current_language, "Achievement"); break;
+                            case notification_type::achievement_progress: type_label = translation_get(translationHistoryProgress, current_language, "Progress"); break;
+                            case notification_type::auto_accept_invite: type_label = translation_get(translationHistoryAutoInvite, current_language, "Auto-Invite"); break;
+                            case notification_type::screenshot: type_label = translation_get(translationHistoryScreenshot, current_language, "Screenshot"); break;
                         }
 
                         // For achievements the message contains "title\ndescription"
@@ -4265,7 +4259,7 @@ void Steam_Overlay::render_main_window()
             }
         }
 
-        ImGui::LabelText("##label", "%s", translation_get(translationFriends, current_language));
+        ImGui::LabelText("##label", "%s", translation_get(translationFriends, current_language, "Friends"));
 
         // SCE buttons — only shown when SCE catalog data is present
         {
@@ -4274,15 +4268,15 @@ void Steam_Overlay::render_main_window()
                 ImGui::SameLine();
                 bool downloading = user_stats->sce_assets_downloading.load();
                 if (!downloading) {
-                    if (ImGui::Button(translation_get(translationDownloadSceAssets, current_language))) {
+                    if (ImGui::Button(translation_get(translationDownloadSceAssets, current_language, "Download SCE Assets"))) {
                         user_stats->RequestSceAssetDownload();
                     }
                     ImGui::SameLine();
-                    if (ImGui::Button(show_sce_browser ? translation_get(translationSceAssetsBracket, current_language) : translation_get(translationBrowseSceAssets, current_language)))
+                    if (ImGui::Button(show_sce_browser ? translation_get(translationSceAssetsBracket, current_language, "[SCE Assets]") : translation_get(translationBrowseSceAssets, current_language, "Browse SCE Assets")))
                         show_sce_browser = !show_sce_browser;
                 } else {
                     ImGui::BeginDisabled();
-                    ImGui::Button(translation_get(translationDownloadingSceAssets, current_language));
+                    ImGui::Button(translation_get(translationDownloadingSceAssets, current_language, "Downloading SCE Assets..."));
                     ImGui::EndDisabled();
                 }
 
@@ -4300,7 +4294,7 @@ void Steam_Overlay::render_main_window()
                         ImGuiCond_Always);
                     ImGui::SetNextWindowBgAlpha(0.92f);
                     char sce_dl_title[128];
-                    snprintf(sce_dl_title, sizeof(sce_dl_title), "%s##sce_dl", translation_get(translationSceDownloadProgress, current_language));
+                    snprintf(sce_dl_title, sizeof(sce_dl_title), "%s##sce_dl", translation_get(translationSceDownloadProgress, current_language, "SCE Download Progress"));
                     ImGui::Begin(sce_dl_title, nullptr,
                         ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
                         ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings |
@@ -4309,12 +4303,12 @@ void Steam_Overlay::render_main_window()
                     if (grand_total > 0) {
                         char total_lbl[128]{};
                         snprintf(total_lbl, sizeof(total_lbl),
-                            translation_get(translationSceTotalFormat, current_language),
+                            translation_get(translationSceTotalFormat, current_language, "Total: %u downloaded, %u cached of %u"),
                             grand_dl, grand_skip, grand_total);
                         float frac = (float)grand_done / (float)grand_total;
                         ImGui::ProgressBar(frac, ImVec2(-1.0f, 0.0f), total_lbl);
                     } else {
-                        ImGui::TextUnformatted(translation_get(translationCollectingAssetUrls, current_language));
+                        ImGui::TextUnformatted(translation_get(translationCollectingAssetUrls, current_language, "Collecting asset URLs..."));
                     }
 
                     ImGui::Spacing();
@@ -4324,7 +4318,7 @@ void Steam_Overlay::render_main_window()
                         uint32_t cur = user_stats->sce_type_progress[i].current.load();
                         uint32_t dl  = user_stats->sce_type_progress[i].downloaded.load();
                         char lbl[128]{};
-                        snprintf(lbl, sizeof(lbl), translation_get(translationSceTypeProgressFormat, current_language),
+                        snprintf(lbl, sizeof(lbl), translation_get(translationSceTypeProgressFormat, current_language, "%s: %u of %u (%u new)"),
                             Steam_User_Stats::SCE_TYPE_LABELS[i], cur, tot, dl);
                         ImGui::ProgressBar((float)cur / (float)tot, ImVec2(-1.0f, 0.0f), lbl);
                     }
@@ -4338,7 +4332,7 @@ void Steam_Overlay::render_main_window()
                 sce_asset_progress.pending_notification = false;
                 char msg[256]{};
                 snprintf(msg, sizeof(msg),
-                    translation_get(translationSceAssetsReadyFormat, current_language),
+                    translation_get(translationSceAssetsReadyFormat, current_language, "SCE assets ready: %u downloaded, %u already cached (%u total)"),
                     sce_asset_progress.downloaded,
                     sce_asset_progress.skipped,
                     sce_asset_progress.total);
@@ -4351,7 +4345,7 @@ void Steam_Overlay::render_main_window()
         ImGui::Spacing();
         // Stats settings button (replaces individual FPS/Frametime/Playtime checkboxes)
         ImGui::SameLine();
-        if (ImGui::Button(translation_get(translationStatsSettings, current_language))) {
+        if (ImGui::Button(translation_get(translationStatsSettings, current_language, "Stats Settings"))) {
             stats.show_stats_settings = !stats.show_stats_settings;
         }
         ImGui::SameLine();
@@ -4389,18 +4383,18 @@ void Steam_Overlay::render_main_window()
                     default: break;
                 }
             }
-            ImGui::TextDisabled(translation_get(translationApiFormat, current_language),
+            ImGui::TextDisabled(translation_get(translationApiFormat, current_language, "API        : %s  (%s)"),
                 api_name, _renderer ? _renderer->GetLibraryName() : "None");
 
-            ImGui::TextDisabled(translation_get(translationEmuBuildFormat, current_language), EMU_BUILD_STRING);
-            ImGui::TextDisabled(translation_get(translationBuildDateFormat, current_language), EMU_BUILD_DATE_STRING);
+            ImGui::TextDisabled(translation_get(translationEmuBuildFormat, current_language, "Emu build  : %s"), EMU_BUILD_STRING);
+            ImGui::TextDisabled(translation_get(translationBuildDateFormat, current_language, "Build date : %s"), EMU_BUILD_DATE_STRING);
 
             // -- Game swapchain --
             if (_renderer) {
-                ImGui::TextDisabled(translation_get(translationSwapchainFormat, current_language), s_swapchain_fmt_str);
-                ImGui::TextDisabled(translation_get(translationDetailFormat, current_language), s_swapchain_type_str);
+                ImGui::TextDisabled(translation_get(translationSwapchainFormat, current_language, "Swapchain  : %s"), s_swapchain_fmt_str);
+                ImGui::TextDisabled(translation_get(translationDetailFormat, current_language, "           : %s"), s_swapchain_type_str);
             } else {
-                ImGui::TextDisabled(translation_get(translationSwapchainNA, current_language));
+                ImGui::TextDisabled(translation_get(translationSwapchainNA, current_language, "Swapchain  : N/A"));
             }
 
             // -- sRGB correction --
@@ -4442,13 +4436,13 @@ void Steam_Overlay::render_main_window()
                         break;
                 }
             }
-            ImGui::TextDisabled(translation_get(translationSrgbCorrectionFormat, current_language), corr_str, corr_reason);
+            ImGui::TextDisabled(translation_get(translationSrgbCorrectionFormat, current_language, u8"sRGB corr. : %s  — %s"), corr_str, corr_reason);
             {
                 int so = static_cast<int>(settings->overlay_appearance.swapchain_override);
                 if (so > 0) {
                     static const char* ov_names[] = { "auto", "linear_hdr", "hdr10_pq", "srgb_rtv", "sdr", "hlg" };
                     const char* ov_name = (so >= 1 && so <= 5) ? ov_names[so] : "?";
-                    ImGui::TextDisabled(translation_get(translationSwapchainOverrideFormat, current_language), ov_name);
+                    ImGui::TextDisabled(translation_get(translationSwapchainOverrideFormat, current_language, "           : Swapchain_Override=%s (user config)"), ov_name);
                 }
             }
 
@@ -4460,29 +4454,29 @@ void Steam_Overlay::render_main_window()
                 displays_queried = true;
             }
             if (displays.empty()) {
-                ImGui::TextDisabled(translation_get(translationDisplayNA, current_language));
+                ImGui::TextDisabled(translation_get(translationDisplayNA, current_language, "Display    : N/A"));
             } else {
                 for (int di = 0; di < (int)displays.size() && di < 4; ++di) {
                     const auto& d = displays[di];
                     const char* hdr_st;
-                    if      (!d.hdr_supported)  hdr_st = translation_get(translationHdrStatusSdrOnly, current_language);
-                    else if (d.force_disabled)  hdr_st = translation_get(translationHdrStatusSuppressed, current_language);
-                    else if (d.wide_color && !d.hdr_enabled) hdr_st = translation_get(translationHdrStatusWcgNoHdr, current_language);
-                    else if (d.hdr_enabled)     hdr_st = translation_get(translationHdrStatusOn, current_language);
-                    else                        hdr_st = translation_get(translationHdrStatusOffSupported, current_language);
+                    if      (!d.hdr_supported)  hdr_st = translation_get(translationHdrStatusSdrOnly, current_language, "SDR only");
+                    else if (d.force_disabled)  hdr_st = translation_get(translationHdrStatusSuppressed, current_language, "HDR suppressed");
+                    else if (d.wide_color && !d.hdr_enabled) hdr_st = translation_get(translationHdrStatusWcgNoHdr, current_language, "WCG (no HDR)");
+                    else if (d.hdr_enabled)     hdr_st = translation_get(translationHdrStatusOn, current_language, "HDR ON");
+                    else                        hdr_st = translation_get(translationHdrStatusOffSupported, current_language, "HDR OFF (supported)");
                     char bpc_buf[16] = "?";
                     if (d.bpc > 0) snprintf(bpc_buf, sizeof(bpc_buf), "%d", d.bpc);
                     char white_buf[24] = "?";
                     if (d.sdr_white_nits >= 0)
-                        snprintf(white_buf, sizeof(white_buf), translation_get(translationNitsFormat, current_language), d.sdr_white_nits);
-                    ImGui::TextDisabled(translation_get(translationDisplayDetailFormat, current_language),
+                        snprintf(white_buf, sizeof(white_buf), translation_get(translationNitsFormat, current_language, "%d nits"), d.sdr_white_nits);
+                    ImGui::TextDisabled(translation_get(translationDisplayDetailFormat, current_language, "Display %d  : %s  |  %s  |  %sbpc  |  SDR white: %s"),
                         di+1, d.name, hdr_st, bpc_buf, white_buf);
-                    ImGui::TextDisabled(translation_get(translationDisplayGamutFormat, current_language),
+                    ImGui::TextDisabled(translation_get(translationDisplayGamutFormat, current_language, "           : gamut: %s  |  TF: %s  |  range: %s  |  enc: %s"),
                         d.gamut, d.transfer, d.range, d.encoding);
                 }
             }
 
-            if (ImGui::SmallButton(translation_label(translation_get(translationRefresh, current_language), "##hdr_info").c_str())) {
+            if (ImGui::SmallButton(translation_label(translation_get(translationRefresh, current_language, "Refresh"), "##hdr_info").c_str())) {
                 displays = refresh_sdr_white_scale();
                 displays_queried = true;
                 if (_renderer)
@@ -4490,7 +4484,7 @@ void Steam_Overlay::render_main_window()
             }
             { const auto ecs = effective_swapchain_cs();
             if (ecs == SCS_LINEAR_HDR || ecs == SCS_HDR10_PQ || ecs == SCS_HLG)
-                ImGui::TextDisabled(translation_get(translationHdrScaleFormat, current_language),
+                ImGui::TextDisabled(translation_get(translationHdrScaleFormat, current_language, "HDR scale  : %.2fx  (SDR white = %d nits)"),
                     s_sdr_white_scale, (int)(s_sdr_white_scale * 80.f + 0.5f));
             }
 
@@ -4501,7 +4495,7 @@ void Steam_Overlay::render_main_window()
                     "Auto", "scRGB / Linear", "HDR10 PQ", "sRGB RTV", "SDR UNORM", "HLG"
                 };
                 int output_mode = static_cast<int>(appearance.swapchain_override);
-                if (ImGui::Combo(translation_label(translation_get(translationOutputColorSpace, current_language), "##hdr").c_str(), &output_mode,
+                if (ImGui::Combo(translation_label(translation_get(translationOutputColorSpace, current_language, "Output color space"), "##hdr").c_str(), &output_mode,
                         output_modes, IM_ARRAYSIZE(output_modes))) {
                     appearance.swapchain_override =
                         static_cast<Overlay_Appearance::SwapchainOverride>(output_mode);
@@ -4509,30 +4503,30 @@ void Steam_Overlay::render_main_window()
                 }
 
                 bool use_auto_white = appearance.sdr_white_nits == 0;
-                if (ImGui::Checkbox(translation_label(translation_get(translationUseOsSdrWhite, current_language), "##hdr").c_str(), &use_auto_white)) {
+                if (ImGui::Checkbox(translation_label(translation_get(translationUseOsSdrWhite, current_language, "Use OS SDR reference white"), "##hdr").c_str(), &use_auto_white)) {
                     appearance.sdr_white_nits = use_auto_white ? 0 : 80;
                     displays = refresh_sdr_white_scale();
                     displays_queried = true;
                     save_settings = true;
                 }
                 if (!use_auto_white) {
-                    if (ImGui::SliderInt(translation_label(translation_get(translationSdrReferenceWhite, current_language), "##hdr").c_str(),
+                    if (ImGui::SliderInt(translation_label(translation_get(translationSdrReferenceWhite, current_language, "SDR reference white (nits)"), "##hdr").c_str(),
                             &appearance.sdr_white_nits, 80, 1000)) {
                         s_sdr_white_scale = appearance.sdr_white_nits / 80.0f;
                     }
                     if (ImGui::IsItemDeactivatedAfterEdit())
                         save_settings = true;
                 }
-                ImGui::SliderInt(translation_label(translation_get(translationHlgTargetPeak, current_language), "##hdr").c_str(),
+                ImGui::SliderInt(translation_label(translation_get(translationHlgTargetPeak, current_language, "HLG target peak (nits)"), "##hdr").c_str(),
                     &appearance.hlg_peak_nits, 400, 10000);
                 if (ImGui::IsItemDeactivatedAfterEdit())
                     save_settings = true;
-                ImGui::TextDisabled(translation_get(translationHlgStaticTransfer, current_language));
+                ImGui::TextDisabled(translation_get(translationHlgStaticTransfer, current_language, "HLG is a static transfer; HDR10+ and Dolby Vision metadata are not inferred."));
             }
 
             // -- Image adjustments (live sliders) --
             ImGui::Spacing();
-            ImGui::TextDisabled("%s:", translation_get(translationImageAdjustments, current_language));
+            ImGui::TextDisabled("%s:", translation_get(translationImageAdjustments, current_language, "Image Adjustments"));
             {
                 static bool s_adj_slider_active = false;
                 bool any_active = false;
@@ -4542,22 +4536,22 @@ void Steam_Overlay::render_main_window()
                 float &ct = settings->overlay_appearance.image_contrast;
                 float &ga = settings->overlay_appearance.image_gamma_adjust;
 
-                ImGui::SliderFloat(translation_label(translation_get(translationBrightness, current_language), "##img").c_str(), &br, 0.5f, 2.0f, "%.2f");
+                ImGui::SliderFloat(translation_label(translation_get(translationBrightness, current_language, "Brightness"), "##img").c_str(), &br, 0.5f, 2.0f, "%.2f");
                 if (ImGui::IsItemActive()) any_active = true;
                 if (ImGui::IsItemDeactivatedAfterEdit()) released = true;
 
-                ImGui::SliderFloat(translation_label(translation_get(translationContrast, current_language), "##img").c_str(),   &ct, 0.5f, 2.0f, "%.2f");
+                ImGui::SliderFloat(translation_label(translation_get(translationContrast, current_language, "Contrast"), "##img").c_str(),   &ct, 0.5f, 2.0f, "%.2f");
                 if (ImGui::IsItemActive()) any_active = true;
                 if (ImGui::IsItemDeactivatedAfterEdit()) released = true;
 
-                ImGui::SliderFloat(translation_label(translation_get(translationGamma, current_language), "##img").c_str(),      &ga, 0.5f, 2.0f, "%.2f");
+                ImGui::SliderFloat(translation_label(translation_get(translationGamma, current_language, "Gamma"), "##img").c_str(),      &ga, 0.5f, 2.0f, "%.2f");
                 if (ImGui::IsItemActive()) any_active = true;
                 if (ImGui::IsItemDeactivatedAfterEdit()) released = true;
 
                 if (any_active) s_adj_slider_active = true;
                 if (released)   s_adj_slider_active = false;
 
-                if (ImGui::SmallButton(translation_label(translation_get(translationReset, current_language), "##img_adj").c_str())) {
+                if (ImGui::SmallButton(translation_label(translation_get(translationReset, current_language, "Reset"), "##img_adj").c_str())) {
                     br = 1.0f; ct = 1.0f; ga = 1.0f;
                     released = true;
                 }
@@ -4583,7 +4577,7 @@ void Steam_Overlay::render_main_window()
             const float min_w = io.DisplaySize.x * 0.25f;
             ImGui::SetNextWindowSizeConstraints(ImVec2(min_w, ImGui::GetFontSize() * 16), ImVec2(8192, 8192));
             ImGui::SetNextWindowBgAlpha(1.0f);
-            if (ImGui::Begin(translation_get(translationFriends, current_language), &show_friends)) {
+            if (ImGui::Begin(translation_get(translationFriends, current_language, "Friends"), &show_friends)) {
 
                 // ---- Local user header: 64px avatar + 3 info lines ----
                 {
@@ -4612,13 +4606,13 @@ void Steam_Overlay::render_main_window()
                     ImGui::SetCursorPos(text_start);
                     ImGui::TextColored(TC(ImVec4(0.9f, 0.9f, 0.2f, 1.0f)), "%s", settings->get_local_name());
                     ImGui::SameLine();
-                    ImGui::TextColored(TC(ImVec4(0.6f, 0.6f, 0.6f, 1.0f)), translation_get(translationIdFormat, current_language),
+                    ImGui::TextColored(TC(ImVec4(0.6f, 0.6f, 0.6f, 1.0f)), translation_get(translationIdFormat, current_language, "(ID: %llu)"),
                         settings->get_local_steam_id().ConvertToUint64());
 
                     // Line 2: Playing AppName (AppID XXXX)
                     ImGui::SetCursorPosX(text_start.x);
                     std::string app_name = resolve_app_name(local_appid);
-                    ImGui::TextColored(TC(ImVec4(0.5f, 0.8f, 0.5f, 1.0f)), translation_get(translationPlayingAppFormat, current_language), app_name.c_str(), local_appid);
+                    ImGui::TextColored(TC(ImVec4(0.5f, 0.8f, 0.5f, 1.0f)), translation_get(translationPlayingAppFormat, current_language, "Playing %s (AppID %u)"), app_name.c_str(), local_appid);
 
                     // Line 3: In Lobby / In Server / In Game
                     ImGui::SetCursorPosX(text_start.x);
@@ -4647,19 +4641,19 @@ void Steam_Overlay::render_main_window()
                                     owner_name = std::to_string(owner.ConvertToUint64());
                             }
                             bool local_is_owner = (owner == settings->get_local_steam_id());
-                            ImGui::TextColored(TC(ImVec4(0.4f, 0.8f, 0.4f, 1.0f)), translation_get(translationUserStatusFormat, current_language),
-                                local_is_owner ? translation_get(translationHasLobby, current_language) : translation_get(translationInLobby, current_language),
+                            ImGui::TextColored(TC(ImVec4(0.4f, 0.8f, 0.4f, 1.0f)), translation_get(translationUserStatusFormat, current_language, "%s - %llu (%d/%d - %s)"),
+                                local_is_owner ? translation_get(translationHasLobby, current_language, "Has Lobby") : translation_get(translationInLobby, current_language, "In Lobby"),
                                 lobby.ConvertToUint64(), member_count, member_limit, owner_name.c_str());
                         }
                     } else if (in_server) {
                         const auto &sd = gs->get_server_data();
                         std::string sname = sd.server_name();
                         if (!sname.empty())
-                            ImGui::TextColored(TC(ImVec4(0.6f, 0.8f, 1.0f, 1.0f)), translation_get(translationInServerFormat, current_language), sname.c_str());
+                            ImGui::TextColored(TC(ImVec4(0.6f, 0.8f, 1.0f, 1.0f)), translation_get(translationInServerFormat, current_language, "In Server - %s"), sname.c_str());
                         else
-                            ImGui::TextColored(TC(ImVec4(0.6f, 0.8f, 1.0f, 1.0f)), translation_get(translationInServer, current_language));
+                            ImGui::TextColored(TC(ImVec4(0.6f, 0.8f, 1.0f, 1.0f)), translation_get(translationInServer, current_language, "In Server"));
                     } else {
-                        ImGui::TextColored(TC(ImVec4(0.5f, 0.7f, 0.5f, 1.0f)), translation_get(translationInGame, current_language));
+                        ImGui::TextColored(TC(ImVec4(0.5f, 0.7f, 0.5f, 1.0f)), translation_get(translationInGame, current_language, "In Game"));
                     }
                 }
 
@@ -4672,7 +4666,7 @@ void Steam_Overlay::render_main_window()
                         if (mm_chk) is_lobby_owner = (mm_chk->GetLobbyOwner(lobby) == settings->get_local_steam_id());
                     }
                     if (i_have_lobby && is_lobby_owner && !friends.empty()) {
-                        std::string inviteAll(translation_get(translationInviteAll, current_language));
+                        std::string inviteAll(translation_get(translationInviteAll, current_language, "Invite all"));
                         inviteAll.append("##PopupInviteAllFriends");
                         if (ImGui::Button(inviteAll.c_str())) {
                             invite_all_friends_clicked = true;
@@ -4680,7 +4674,7 @@ void Steam_Overlay::render_main_window()
                         ImGui::SameLine();
                     }
                     if (lobby.IsValid()) {
-                        if (ImGui::Button(translation_label(translation_get(translationCopyLobbyId, current_language), "##fl").c_str())) {
+                        if (ImGui::Button(translation_label(translation_get(translationCopyLobbyId, current_language, "Copy Lobby ID"), "##fl").c_str())) {
                             ImGui::SetClipboardText(std::to_string(lobby.ConvertToUint64()).c_str());
                         }
                         ImGui::SameLine();
@@ -4688,19 +4682,19 @@ void Steam_Overlay::render_main_window()
                         Steam_Matchmaking *mm_btns = get_steam_client()->steam_matchmaking;
                         if (mm_btns && mm_btns->GetLobbyOwner(lobby) == settings->get_local_steam_id()) {
                             if (mm_btns->GetNumLobbyMembers(lobby) > 1) {
-                                if (ImGui::Button(translation_label(translation_get(translationRemoveAllFromLobby, current_language), "##fl").c_str())) {
+                                if (ImGui::Button(translation_label(translation_get(translationRemoveAllFromLobby, current_language, "Remove All from Lobby"), "##fl").c_str())) {
                                     mm_btns->KickAllLobbyMembers(lobby.ConvertToUint64());
                                 }
                                 ImGui::SameLine();
                             }
                         } else {
-                            if (ImGui::Button(translation_label(translation_get(translationLeaveLobby, current_language), "##fl").c_str())) {
+                            if (ImGui::Button(translation_label(translation_get(translationLeaveLobby, current_language, "Leave Lobby"), "##fl").c_str())) {
                                 mm_btns->LeaveLobby(lobby);
                             }
                             ImGui::SameLine();
                         }
                     }
-                    if (ImGui::Button(translation_get(translationCopyId, current_language))) {
+                    if (ImGui::Button(translation_get(translationCopyId, current_language, "Copy ID"))) {
                         ImGui::SetClipboardText(std::to_string(settings->get_local_steam_id().ConvertToUint64()).c_str());
                     }
                 }
@@ -4765,7 +4759,7 @@ void Steam_Overlay::render_main_window()
                         else
                             ImGui::TextColored(TC(ImVec4(0.9f, 0.9f, 0.2f, 1.0f)), "%s", frd.name().c_str());
                         ImGui::SameLine();
-                        ImGui::TextColored(TC(ImVec4(0.6f, 0.6f, 0.6f, 1.0f)), translation_get(translationIdFormat, current_language), (unsigned long long)frd.id());
+                        ImGui::TextColored(TC(ImVec4(0.6f, 0.6f, 0.6f, 1.0f)), translation_get(translationIdFormat, current_language, "(ID: %llu)"), (unsigned long long)frd.id());
                         // Show detected IPs if available
                         if (network) {
                             uint32 frd_ips[16];
@@ -4783,9 +4777,9 @@ void Steam_Overlay::render_main_window()
                         ImGui::SetCursorPosX(text_start.x);
                         if (frd.appid() != 0) {
                             std::string game = resolve_app_name(frd.appid());
-                            ImGui::TextColored(TC(ImVec4(0.5f, 0.8f, 0.5f, 1.0f)), translation_get(translationPlayingAppFormat, current_language), game.c_str(), frd.appid());
+                            ImGui::TextColored(TC(ImVec4(0.5f, 0.8f, 0.5f, 1.0f)), translation_get(translationPlayingAppFormat, current_language, "Playing %s (AppID %u)"), game.c_str(), frd.appid());
                         } else {
-                            ImGui::TextColored(TC(ImVec4(0.5f, 0.5f, 0.5f, 1.0f)), translation_get(translationOnline, current_language));
+                            ImGui::TextColored(TC(ImVec4(0.5f, 0.5f, 0.5f, 1.0f)), translation_get(translationOnline, current_language, "Online"));
                         }
 
                         // Line 3: Lobby info (if friend has a lobby)
@@ -4826,17 +4820,17 @@ void Steam_Overlay::render_main_window()
                             bool friend_is_owner = (!frd_owner_name.empty() && frd_owner_name == frd.name());
 
                             if (!frd_owner_name.empty())
-                                ImGui::TextColored(TC(ImVec4(0.4f, 0.8f, 0.4f, 1.0f)), translation_get(translationUserStatusFormat, current_language),
-                                    friend_is_owner ? translation_get(translationHasLobby, current_language) : translation_get(translationInLobby, current_language),
+                                ImGui::TextColored(TC(ImVec4(0.4f, 0.8f, 0.4f, 1.0f)), translation_get(translationUserStatusFormat, current_language, "%s - %llu (%d/%d - %s)"),
+                                    friend_is_owner ? translation_get(translationHasLobby, current_language, "Has Lobby") : translation_get(translationInLobby, current_language, "In Lobby"),
                                     (unsigned long long)frd.lobby_id(), frd_mc, frd_ml, frd_owner_name.c_str());
                             else
-                                ImGui::TextColored(TC(ImVec4(0.4f, 0.8f, 0.4f, 1.0f)), translation_get(translationInLobbyFormat, current_language),
+                                ImGui::TextColored(TC(ImVec4(0.4f, 0.8f, 0.4f, 1.0f)), translation_get(translationInLobbyFormat, current_language, "In Lobby - %llu (%d/%d)"),
                                     (unsigned long long)frd.lobby_id(), frd_mc, frd_ml);
                         }
 
                         // Right-click context menu (opened from selectable above)
                         if (ImGui::BeginPopup("##ctx_friend")) {
-                            if (ImGui::MenuItem(translation_get(translationChat, current_language))) {
+                            if (ImGui::MenuItem(translation_get(translationChat, current_language, "Chat"))) {
                                 state.window_state |= window_state_show;
                                 show_chat = true;
                             }
@@ -4860,25 +4854,25 @@ void Steam_Overlay::render_main_window()
                                 }
                             }
                             if (same_app && i_have_lobby && is_my_lobby_owner && !friend_in_my_lobby) {
-                                if (ImGui::MenuItem(translation_get(translationInvite, current_language))) {
+                                if (ImGui::MenuItem(translation_get(translationInvite, current_language, "Invite to Game"))) {
                                     state.window_state |= window_state_invite;
                                     has_friend_action.push(frd);
                                 }
                             }
                             if (same_app && state.joinable && frd.lobby_id() != 0 && !friend_in_my_lobby) {
-                                if (ImGui::MenuItem(translation_get(translationJoin, current_language))) {
+                                if (ImGui::MenuItem(translation_get(translationJoin, current_language, "Join Lobby"))) {
                                     state.window_state |= window_state_join;
                                     has_friend_action.push(frd);
                                 }
                             }
                             // Show Accept Invite if this friend sent us a pending invite we haven't accepted yet
                             if (state.window_state & (window_state_lobby_invite | window_state_rich_invite)) {
-                                if (ImGui::MenuItem(translation_get(translationAcceptInvite, current_language))) {
+                                if (ImGui::MenuItem(translation_get(translationAcceptInvite, current_language, "Accept Invite"))) {
                                     state.window_state |= window_state_join;
                                     has_friend_action.push(frd);
                                 }
                             }
-                            if (ImGui::MenuItem(translation_get(translationCopyId, current_language))) {
+                            if (ImGui::MenuItem(translation_get(translationCopyId, current_language, "Copy ID"))) {
                                 ImGui::SetClipboardText(std::to_string(frd.id()).c_str());
                             }
                             if (network) {
@@ -4887,11 +4881,11 @@ void Steam_Overlay::render_main_window()
                                 if (frd_ip_count == 1 && frd_ips[0] != 0) {
                                     char ip_buf[24];
                                     format_ip_address(frd_ips[0], ip_buf, sizeof(ip_buf));
-                                    if (ImGui::MenuItem(translation_get(translationCopyIp, current_language))) {
+                                    if (ImGui::MenuItem(translation_get(translationCopyIp, current_language, "Copy IP"))) {
                                         ImGui::SetClipboardText(ip_buf);
                                     }
                                 } else if (frd_ip_count > 1) {
-                                    if (ImGui::BeginMenu(translation_get(translationCopyIp, current_language))) {
+                                    if (ImGui::BeginMenu(translation_get(translationCopyIp, current_language, "Copy IP"))) {
                                         for (int ipi = 0; ipi < frd_ip_count; ++ipi) {
                                             if (frd_ips[ipi] == 0) continue;
                                             char ip_buf[24];
@@ -4905,7 +4899,7 @@ void Steam_Overlay::render_main_window()
                                 }
                             }
                             if (frd.lobby_id() != 0) {
-                                if (ImGui::MenuItem(translation_get(translationCopyLobbyId, current_language))) {
+                                if (ImGui::MenuItem(translation_get(translationCopyLobbyId, current_language, "Copy Lobby ID"))) {
                                     ImGui::SetClipboardText(std::to_string(frd.lobby_id()).c_str());
                                 }
                             }
@@ -4927,7 +4921,7 @@ void Steam_Overlay::render_main_window()
                                         }
                                         if (friend_in_my_lobby) {
                                             ImGui::Separator();
-                                            if (ImGui::MenuItem(translation_get(translationKickFromLobby, current_language))) {
+                                            if (ImGui::MenuItem(translation_get(translationKickFromLobby, current_language, "Kick from Lobby"))) {
                                                 mm->KickLobbyMember(my_lobby.ConvertToUint64(), frd.id());
                                             }
                                         }
@@ -4946,7 +4940,7 @@ void Steam_Overlay::render_main_window()
                     // In Game section
                     if (!in_game_friends.empty()) {
                         char hdr[64];
-                        snprintf(hdr, sizeof(hdr), "%s (%d)##frd_ingame", translation_get(translationInGame, current_language), (int)in_game_friends.size());
+                        snprintf(hdr, sizeof(hdr), "%s (%d)##frd_ingame", translation_get(translationInGame, current_language, "In Game"), (int)in_game_friends.size());
                         ImGui::PushStyleColor(ImGuiCol_Header, TC(ImVec4(0.15f, 0.35f, 0.15f, 0.80f)));
                         ImGui::PushStyleColor(ImGuiCol_HeaderHovered, TC(ImVec4(0.20f, 0.45f, 0.20f, 0.90f)));
                         ImGui::PushStyleColor(ImGuiCol_HeaderActive, TC(ImVec4(0.25f, 0.55f, 0.25f, 1.00f)));
@@ -4960,7 +4954,7 @@ void Steam_Overlay::render_main_window()
                     // Online section
                     if (!online_friends.empty()) {
                         char hdr[64];
-                        snprintf(hdr, sizeof(hdr), "%s (%d)##frd_online", translation_get(translationOnline, current_language), (int)online_friends.size());
+                        snprintf(hdr, sizeof(hdr), "%s (%d)##frd_online", translation_get(translationOnline, current_language, "Online"), (int)online_friends.size());
                         ImGui::PushStyleColor(ImGuiCol_Header, TC(ImVec4(0.20f, 0.30f, 0.45f, 0.80f)));
                         ImGui::PushStyleColor(ImGuiCol_HeaderHovered, TC(ImVec4(0.25f, 0.38f, 0.55f, 0.90f)));
                         ImGui::PushStyleColor(ImGuiCol_HeaderActive, TC(ImVec4(0.30f, 0.45f, 0.65f, 1.00f)));
@@ -4986,7 +4980,7 @@ void Steam_Overlay::render_main_window()
             const float min_w = std::max(ImGui::GetFontSize() * 32, noti_w);
             ImGui::SetNextWindowSizeConstraints(ImVec2(min_w, ImGui::GetFontSize() * 32), ImVec2(8192, 8192));
             ImGui::SetNextWindowBgAlpha(1.0f);
-            if (ImGui::Begin(translation_get(translationAchievementWindow, current_language), &show_achievements)) {
+            if (ImGui::Begin(translation_get(translationAchievementWindow, current_language, "Achievement Window"), &show_achievements)) {
                 // --- total completion progress bar ---
                 {
                     int total = (int)achievements.size();
@@ -5025,7 +5019,7 @@ void Steam_Overlay::render_main_window()
                 }
 
                 // --- Reset / Simulate buttons ---
-                if (ImGui::Button(translation_label(translation_get(translationReset, current_language), "##ach_reset").c_str()) && !achievements_snapshot.empty()) {
+                if (ImGui::Button(translation_label(translation_get(translationReset, current_language, "Reset"), "##ach_reset").c_str()) && !achievements_snapshot.empty()) {
                     for (auto &ax : achievements) {
                         for (const auto &snap : achievements_snapshot) {
                             if (snap.name == ax.name) {
@@ -5039,11 +5033,11 @@ void Steam_Overlay::render_main_window()
                     ach_global_percentages = ach_global_percentages_snapshot;
                 }
                 ImGui::SameLine();
-                if (ImGui::Button(translation_get(translationTestAchievement, current_language))) {
+                if (ImGui::Button(translation_get(translationTestAchievement, current_language, "Test achievement"))) {
                     show_test_achievement();
                 }
                 ImGui::SameLine();
-                if (ImGui::Button(translation_label(translation_get(translationSimulate, current_language), "##ach_simulate").c_str())) {
+                if (ImGui::Button(translation_label(translation_get(translationSimulate, current_language, "Simulate"), "##ach_simulate").c_str())) {
                     // random seed based on current time
                     static std::mt19937 rng(std::random_device{}());
                     std::uniform_int_distribution<uint32_t> percent_dist(0, 100);
@@ -5104,21 +5098,21 @@ void Steam_Overlay::render_main_window()
                 Steam_User_Stats *steamUserStats_sh = get_steam_client()->steam_user_stats;
                 bool has_ach_groups = steamUserStats_sh && steamUserStats_sh->HasAchievementGroups();
                 if (ImGui::BeginTabBar("##ach_tabs")) {
-                    if (ImGui::BeginTabItem(translation_label(translation_get(translationInProgress, current_language), "##ach_tab0").c_str())) {
+                    if (ImGui::BeginTabItem(translation_label(translation_get(translationInProgress, current_language, "In Progress"), "##ach_tab0").c_str())) {
                         ach_current_tab = 0;
                         ImGui::EndTabItem();
                     }
-                    if (ImGui::BeginTabItem(translation_label(translation_get(translationMyAchievements, current_language), "##ach_tab1").c_str())) {
+                    if (ImGui::BeginTabItem(translation_label(translation_get(translationMyAchievements, current_language, "My Achievements"), "##ach_tab1").c_str())) {
                         ach_current_tab = 1;
                         ImGui::EndTabItem();
                     }
                     if (has_ach_groups) {
-                        if (ImGui::BeginTabItem(translation_label(translation_get(translationGroups, current_language), "##ach_tab2").c_str())) {
+                        if (ImGui::BeginTabItem(translation_label(translation_get(translationGroups, current_language, "Groups"), "##ach_tab2").c_str())) {
                             ach_current_tab = 2;
                             ImGui::EndTabItem();
                         }
                     }
-                    if (ImGui::BeginTabItem(translation_label(translation_get(translationGlobalStats, current_language), "##ach_tab3").c_str())) {
+                    if (ImGui::BeginTabItem(translation_label(translation_get(translationGlobalStats, current_language, "Global Stats"), "##ach_tab3").c_str())) {
                         ach_current_tab = 3;
                         ImGui::EndTabItem();
                     }
@@ -5132,9 +5126,9 @@ void Steam_Overlay::render_main_window()
                 const auto &style = ImGui::GetStyle();
                 float btn_w = 0.0f;
                 float spacing = style.ItemSpacing.x;
-                std::string sort_global = translation_label(translation_get(translationSortGlobalPercent, current_language), "##ach_srt");
-                std::string sort_schema = translation_label(translation_get(translationSortSchemaOrder, current_language), "##ach_srt");
-                std::string sort_az = translation_label(translation_get(translationSortAZ, current_language), "##ach_srt");
+                std::string sort_global = translation_label(translation_get(translationSortGlobalPercent, current_language, "Sort: Global %"), "##ach_srt");
+                std::string sort_schema = translation_label(translation_get(translationSortSchemaOrder, current_language, "Sort: Schema Order"), "##ach_srt");
+                std::string sort_az = translation_label(translation_get(translationSortAZ, current_language, "Sort: A-Z"), "##ach_srt");
                 const char *sort_labels[] = { sort_global.c_str(), sort_schema.c_str(), sort_az.c_str() };
                 const char *srt_lbl = sort_labels[ach_sort_mode % 3];
                 btn_w += ImGui::CalcTextSize(srt_lbl).x + style.FramePadding.x * 2.0f + spacing;
@@ -5143,7 +5137,7 @@ void Steam_Overlay::render_main_window()
                 if (search_w < ImGui::GetFontSize() * 6.0f) search_w = ImGui::GetFontSize() * 6.0f;
 
                 ImGui::SetNextItemWidth(search_w);
-                ImGui::InputTextWithHint("##ach_search", translation_get(translationSearchAchievements, current_language), ach_search_buf, sizeof(ach_search_buf));
+                ImGui::InputTextWithHint("##ach_search", translation_get(translationSearchAchievements, current_language, "Search achievements..."), ach_search_buf, sizeof(ach_search_buf));
 
                 ImGui::SameLine();
                 if (ImGui::Button(sort_labels[ach_sort_mode % 3]))
@@ -5151,7 +5145,7 @@ void Steam_Overlay::render_main_window()
 
                 ImGui::Separator();
 
-                ImGui::BeginChild(translation_get(translationAchievements, current_language));
+                ImGui::BeginChild(translation_get(translationAchievements, current_language, "Achievements"));
 
                 // ---- search filter (case-insensitive substring) ----
                 std::string search_lower;
@@ -5252,7 +5246,7 @@ void Steam_Overlay::render_main_window()
                         float title_x_offset = (icon_col_w - sym_w) * 0.5f;
                         if (title_x_offset > 0.0f) ImGui::SetCursorPosX(ImGui::GetCursorPosX() + title_x_offset);
                     }
-                    if (hidden) ImGui::Text("%s", translation_get(translationHiddenAchievement, current_language));
+                    if (hidden) ImGui::Text("%s", translation_get(translationHiddenAchievement, current_language, "Hidden Achievement"));
                     else        ImGui::Text("%s", x.title.c_str());
 
                     // Obtainability badges (SteamHunters)
@@ -5261,10 +5255,10 @@ void Steam_Overlay::render_main_window()
                         if (sit != steamUserStats_sh->steamhunters_achievement_data.end() && sit->second.obtainability > 0) {
                             ImGui::SameLine();
                             switch (sit->second.obtainability) {
-                                case 1: ImGui::TextColored(TC(ImVec4(1.0f, 0.85f, 0.0f, 1.0f)), translation_get(translationAchievementFlagMissable, current_language)); break;
-                                case 2: ImGui::TextColored(TC(ImVec4(0.9f, 0.2f, 0.2f, 1.0f)), translation_get(translationAchievementFlagBugged, current_language)); break;
-                                case 3: ImGui::TextColored(TC(ImVec4(1.0f, 0.6f, 0.0f, 1.0f)), translation_get(translationAchievementFlagOnlineOnly, current_language)); break;
-                                default: ImGui::TextColored(TC(ImVec4(0.7f, 0.7f, 0.7f, 1.0f)), translation_get(translationAchievementFlagSpecial, current_language)); break;
+                                case 1: ImGui::TextColored(TC(ImVec4(1.0f, 0.85f, 0.0f, 1.0f)), translation_get(translationAchievementFlagMissable, current_language, "[Missable]")); break;
+                                case 2: ImGui::TextColored(TC(ImVec4(0.9f, 0.2f, 0.2f, 1.0f)), translation_get(translationAchievementFlagBugged, current_language, "[Bugged]")); break;
+                                case 3: ImGui::TextColored(TC(ImVec4(1.0f, 0.6f, 0.0f, 1.0f)), translation_get(translationAchievementFlagOnlineOnly, current_language, "[Online Only]")); break;
+                                default: ImGui::TextColored(TC(ImVec4(0.7f, 0.7f, 0.7f, 1.0f)), translation_get(translationAchievementFlagSpecial, current_language, "[Special]")); break;
                             }
                         }
                     }
@@ -5361,13 +5355,13 @@ void Steam_Overlay::render_main_window()
                     {
                         auto it = ach_global_percentages.find(x.name);
                         if (it != ach_global_percentages.end()) {
-                            ImGui::TextDisabled(translation_get(translationGlobalAchievementPercent, current_language), it->second);
+                            ImGui::TextDisabled(translation_get(translationGlobalAchievementPercent, current_language, "%.1f%% of all players have this achievement"), it->second);
                             // Show SteamHunters community % alongside if available
                             if (has_sh_data) {
                                 auto sit = steamUserStats_sh->steamhunters_achievement_data.find(x.name);
                                 if (sit != steamUserStats_sh->steamhunters_achievement_data.end() && sit->second.localPercentage >= 0.0f) {
                                     ImGui::SameLine();
-                                    ImGui::TextDisabled(translation_get(translationHuntersPercentFormat, current_language), sit->second.localPercentage);
+                                    ImGui::TextDisabled(translation_get(translationHuntersPercentFormat, current_language, "| %.1f%% of hunters"), sit->second.localPercentage);
                                 }
                             }
                         }
@@ -5402,8 +5396,8 @@ void Steam_Overlay::render_main_window()
                     std::stable_sort(unlocked.begin(), unlocked.end(), ach_compare);
                     std::stable_sort(locked.begin(), locked.end(), ach_compare);
 
-                    char hdr_u[64]; snprintf(hdr_u, sizeof(hdr_u), "%s (%d)##ach_unlocked", translation_get(translationUnlocked, current_language), (int)unlocked.size());
-                    char hdr_l[64]; snprintf(hdr_l, sizeof(hdr_l), "%s (%d)##ach_locked", translation_get(translationLocked, current_language), (int)locked.size());
+                    char hdr_u[64]; snprintf(hdr_u, sizeof(hdr_u), "%s (%d)##ach_unlocked", translation_get(translationUnlocked, current_language, "Unlocked"), (int)unlocked.size());
+                    char hdr_l[64]; snprintf(hdr_l, sizeof(hdr_l), "%s (%d)##ach_locked", translation_get(translationLocked, current_language, "Locked"), (int)locked.size());
 
                     ImGui::PushStyleColor(ImGuiCol_Header, TC(ImVec4(0.15f, 0.35f, 0.15f, 0.80f)));
                     ImGui::PushStyleColor(ImGuiCol_HeaderHovered, TC(ImVec4(0.20f, 0.45f, 0.20f, 0.90f)));
@@ -5455,17 +5449,17 @@ void Steam_Overlay::render_main_window()
                         char native_base[160]{};
                         char sh_base[160]{};
                         snprintf(native_base, sizeof(native_base),
-                                 translation_get(translationAchievementGroupNativeFormat, current_language),
+                                 translation_get(translationAchievementGroupNativeFormat, current_language, "Native sets (%zu groups, %zu assigned)"),
                                  native_groups.size(), count_assigned(native_groups));
                         snprintf(sh_base, sizeof(sh_base),
-                                 translation_get(translationAchievementGroupSteamHuntersFormat, current_language),
+                                 translation_get(translationAchievementGroupSteamHuntersFormat, current_language, "SteamHunters (%zu groups, %zu assigned)"),
                                  sh_groups.size(), count_assigned(sh_groups));
                         snprintf(native_label, sizeof(native_label), "%s###ach_group_native", native_base);
                         snprintf(sh_label, sizeof(sh_label), "%s###ach_group_sh", sh_base);
 
                         const auto current_source = steamUserStats_sh->GetAchievementGroupSource();
                         const bool using_sh = current_source == Steam_User_Stats::AchievementGroupSource::SteamHunters;
-                        if (ImGui::BeginCombo(translation_label(translation_get(translationGroupSource, current_language), "##ach_group_src").c_str(), using_sh ? sh_label : native_label)) {
+                        if (ImGui::BeginCombo(translation_label(translation_get(translationGroupSource, current_language, "Group source"), "##ach_group_src").c_str(), using_sh ? sh_label : native_label)) {
                             if (ImGui::Selectable(native_label, !using_sh)) {
                                 steamUserStats_sh->SetAchievementGroupSource(
                                     Steam_User_Stats::AchievementGroupSource::NativeSets);
@@ -5478,7 +5472,7 @@ void Steam_Overlay::render_main_window()
                         }
                         if (groups_differ) {
                             ImGui::SameLine();
-                            ImGui::TextDisabled(translation_get(translationGroupAssignmentsDiffer, current_language));
+                            ImGui::TextDisabled(translation_get(translationGroupAssignmentsDiffer, current_language, "group assignments differ"));
                         }
                         ImGui::Separator();
                     }
@@ -5507,7 +5501,7 @@ void Steam_Overlay::render_main_window()
                         else if (!grp.name.empty())
                             hdr = grp.name;
                         else
-                            hdr = translation_get(translationBaseGame, current_language);
+                            hdr = translation_get(translationBaseGame, current_language, "Base Game");
 
                         // count achieved in group
                         int grp_done = 0;
@@ -5533,7 +5527,7 @@ void Steam_Overlay::render_main_window()
                         std::stable_sort(ungrouped.begin(), ungrouped.end(), ach_compare);
                         int ug_done = 0;
                         for (size_t gi : ungrouped) if (achievements[gi].achieved) ++ug_done;
-                        char ug_hdr[64]; snprintf(ug_hdr, sizeof(ug_hdr), "%s (%d/%d)##ach_base", translation_get(translationBaseGame, current_language), ug_done, (int)ungrouped.size());
+                        char ug_hdr[64]; snprintf(ug_hdr, sizeof(ug_hdr), "%s (%d/%d)##ach_base", translation_get(translationBaseGame, current_language, "Base Game"), ug_done, (int)ungrouped.size());
                         ImGui::PushStyleColor(ImGuiCol_Header, TC(ImVec4(0.20f, 0.30f, 0.45f, 0.80f)));
                         ImGui::PushStyleColor(ImGuiCol_HeaderHovered, TC(ImVec4(0.25f, 0.38f, 0.55f, 0.90f)));
                         ImGui::PushStyleColor(ImGuiCol_HeaderActive, TC(ImVec4(0.30f, 0.45f, 0.65f, 1.00f)));
@@ -5551,9 +5545,9 @@ void Steam_Overlay::render_main_window()
 
                 if (filtered_idx.empty()) {
                     if (ach_current_tab == 0)
-                        ImGui::TextDisabled(translation_get(translationNoAchievementsActive, current_language));
+                        ImGui::TextDisabled(translation_get(translationNoAchievementsActive, current_language, "No achievements with active progress."));
                     else if (has_search)
-                        ImGui::TextDisabled(translation_get(translationNoAchievementsSearch, current_language));
+                        ImGui::TextDisabled(translation_get(translationNoAchievementsSearch, current_language, "No achievements match your search."));
                 }
 
                 ImGui::EndChild();
@@ -5642,9 +5636,9 @@ void Steam_Overlay::render_main_window()
                 ImGui::SetNextWindowBgAlpha(1.0f);
                 bool browser_open = show_sce_browser;
                 char sce_browser_title[128];
-                snprintf(sce_browser_title, sizeof(sce_browser_title), "%s##sce_browser", translation_get(translationSceAssets, current_language));
+                snprintf(sce_browser_title, sizeof(sce_browser_title), "%s##sce_browser", translation_get(translationSceAssets, current_language, "SCE Assets"));
                 if (ImGui::Begin(sce_browser_title, &browser_open)) {
-                    ImGui::TextDisabled(translation_get(translationAssetsFolderNativeFormat, current_language),
+                    ImGui::TextDisabled(translation_get(translationAssetsFolderNativeFormat, current_language, "Assets folder: GSE Saves/%u/%s"),
                         user_stats->sce_game_data.appid,
                         Steam_User_Stats::sce_assets_folder);
                     ImGui::Separator();
@@ -5665,9 +5659,9 @@ void Steam_Overlay::render_main_window()
                         char ser_label[128]{};
                         if (!series.series_name.empty())
                             snprintf(ser_label, sizeof(ser_label),
-                                translation_get(translationSeriesFormat, current_language), series.series_number, series.series_name.c_str());
+                                translation_get(translationSeriesFormat, current_language, "Series %d - %s"), series.series_number, series.series_name.c_str());
                         else
-                            snprintf(ser_label, sizeof(ser_label), translation_get(translationSeriesNumberFormat, current_language), series.series_number);
+                            snprintf(ser_label, sizeof(ser_label), translation_get(translationSeriesNumberFormat, current_language, "Series %d"), series.series_number);
 
                         char ser_num_str[8]{};
                         snprintf(ser_num_str, sizeof(ser_num_str), "%02d", series.series_number);
@@ -5893,11 +5887,11 @@ void Steam_Overlay::render_main_window()
                                         // Badge level / XP (types 3 + 4)
                                         if ((tidx == 3 || tidx == 4) && (item->badge_level > 0 || item->badge_xp > 0)) {
                                             if (item->badge_level > 0 && item->badge_xp > 0)
-                                                ImGui::TextDisabled(translation_get(translationLvXpFormat, current_language), item->badge_level, item->badge_xp);
+                                                ImGui::TextDisabled(translation_get(translationLvXpFormat, current_language, "Lv.%d  %d XP"), item->badge_level, item->badge_xp);
                                             else if (item->badge_level > 0)
-                                                ImGui::TextDisabled(translation_get(translationLvFormat, current_language), item->badge_level);
+                                                ImGui::TextDisabled(translation_get(translationLvFormat, current_language, "Lv.%d"), item->badge_level);
                                             else
-                                                ImGui::TextDisabled(translation_get(translationXpFormat, current_language), item->badge_xp);
+                                                ImGui::TextDisabled(translation_get(translationXpFormat, current_language, "%d XP"), item->badge_xp);
                                         }
 
                                         // Emoticon shortcode (type 5)
@@ -5906,7 +5900,7 @@ void Steam_Overlay::render_main_window()
 
                                         // Steam Points cost (profiles, avatar frames, animated avatars, stickers)
                                         if (!item->points_price.empty())
-                                            ImGui::TextDisabled(translation_get(translationPtsFormat, current_language), item->points_price.c_str());
+                                            ImGui::TextDisabled(translation_get(translationPtsFormat, current_language, "Pts: %s"), item->points_price.c_str());
 
                                         ImGui::EndGroup();
                                     }
@@ -5991,8 +5985,8 @@ void Steam_Overlay::render_main_window()
                             ImGui::Image(ftex.resource->GetResourceId(), ImVec2(dw, dh));
                         } else {
                             ImGui::SetCursorPosY(img_avail_h * 0.45f);
-                            ImGui::SetCursorPosX((pw - ImGui::CalcTextSize(translation_get(translationLoading, current_language)).x) * 0.5f);
-                            ImGui::TextDisabled(translation_get(translationLoading, current_language));
+                            ImGui::SetCursorPosX((pw - ImGui::CalcTextSize(translation_get(translationLoading, current_language, "Loading...")).x) * 0.5f);
+                            ImGui::TextDisabled(translation_get(translationLoading, current_language, "Loading..."));
                         }
                         // --- Navigation buttons ---
                         int nav_cur = -1;
@@ -6017,7 +6011,7 @@ void Steam_Overlay::render_main_window()
 
                         ImGui::SetCursorScreenPos(ImVec2(cpos.x + 6.f, by));
                         ImGui::BeginDisabled(!can_prev);
-                        if (ImGui::Button(translation_get(translationPrev, current_language), ImVec2(BTN_W, BTN_H)) && can_prev) nav_to(nav_cur - 1);
+                        if (ImGui::Button(translation_get(translationPrev, current_language, "< Prev"), ImVec2(BTN_W, BTN_H)) && can_prev) nav_to(nav_cur - 1);
                         ImGui::EndDisabled();
 
                         // Counter label centred
@@ -6034,7 +6028,7 @@ void Steam_Overlay::render_main_window()
 
                         ImGui::SetCursorScreenPos(ImVec2(cpos.x + csz.x - BTN_W - 6.f, by));
                         ImGui::BeginDisabled(!can_next);
-                        if (ImGui::Button(translation_get(translationNext, current_language), ImVec2(BTN_W, BTN_H)) && can_next) nav_to(nav_cur + 1);
+                        if (ImGui::Button(translation_get(translationNext, current_language, "Next >"), ImVec2(BTN_W, BTN_H)) && can_next) nav_to(nav_cur + 1);
                         ImGui::EndDisabled();
 
                         if (ImGui::IsKeyPressed(ImGuiKey_Escape) ||
@@ -6061,27 +6055,27 @@ void Steam_Overlay::render_main_window()
         // user clicked on "settings" button
         if (show_settings) {
             ImGui::SetNextWindowBgAlpha(1.0f);
-            if (ImGui::Begin(translation_get(translationGlobalSettingsWindow, current_language), &show_settings)) {
-                ImGui::Text("%s", translation_get(translationGlobalSettingsWindowDescription, current_language));
+            if (ImGui::Begin(translation_get(translationGlobalSettingsWindow, current_language, "Global Settings Window"), &show_settings)) {
+                ImGui::Text("%s", translation_get(translationGlobalSettingsWindowDescription, current_language, "These are global emulator settings and will apply to all games."));
 
                 ImGui::Separator();
 
-                ImGui::Text("%s", translation_get(translationUsername, current_language));
+                ImGui::Text("%s", translation_get(translationUsername, current_language, "Username:"));
                 ImGui::SameLine();
                 ImGui::InputText("##username", username_text, sizeof(username_text), 0);
 
                 ImGui::Separator();
 
-                ImGui::Text("%s", translation_get(translationOverlayLanguage, current_language));
+                ImGui::Text("%s", translation_get(translationOverlayLanguage, current_language, "Overlay language:"));
                 int selected_language = current_language;
                 if (ImGui::ListBox("##language", &selected_language, valid_languages, sizeof(valid_languages) / sizeof(valid_languages[0]), 7))
                     set_overlay_language_index(selected_language);
-                ImGui::Text(translation_get(translationSelectedLanguage, current_language), valid_languages[current_language]);
+                ImGui::Text(translation_get(translationSelectedLanguage, current_language, "Selected Language: %s"), valid_languages[current_language]);
 
                 ImGui::Separator();
 
-                ImGui::Text("%s", translation_get(translationOverlayLanguageNote, current_language));
-                if (ImGui::Button(translation_get(translationSave, current_language))) {
+                ImGui::Text("%s", translation_get(translationOverlayLanguageNote, current_language, "Overlay language changes immediately; the game language is set via language in configs.user.ini and may require a restart."));
+                if (ImGui::Button(translation_get(translationSave, current_language, "Save"))) {
                     save_settings = true;
                     show_settings = false;
                 }
@@ -6094,12 +6088,12 @@ void Steam_Overlay::render_main_window()
         if (show_networks) {
             ImGui::SetNextWindowSizeConstraints(ImVec2(ImGui::GetFontSize() * 20, ImGui::GetFontSize() * 12), ImVec2(8192, 8192));
             ImGui::SetNextWindowBgAlpha(1.0f);
-            if (ImGui::Begin(translation_get(translationNetworks, current_language), &show_networks)) {
+            if (ImGui::Begin(translation_get(translationNetworks, current_language, "Networks"), &show_networks)) {
                 GSE_NetAdapter adapters[8];
                 int count = Bridge_GetNetworkInfo(adapters, 8);
 
                 if (count == 0) {
-                    ImGui::TextColored(TC(ImVec4(0.5f, 0.5f, 0.5f, 1.0f)), translation_get(translationNoNetworkAdapters, current_language));
+                    ImGui::TextColored(TC(ImVec4(0.5f, 0.5f, 0.5f, 1.0f)), translation_get(translationNoNetworkAdapters, current_language, "No network adapters detected"));
                 }
 
                 for (int ai = 0; ai < count; ++ai) {
@@ -6123,7 +6117,7 @@ void Steam_Overlay::render_main_window()
 
                     if (ImGui::CollapsingHeader(header, ImGuiTreeNodeFlags_DefaultOpen)) {
                         if (a.range_str[0]) {
-                            ImGui::TextColored(TC(ImVec4(0.6f, 0.6f, 0.6f, 1.0f)), translation_get(translationRangeFormat, current_language), a.range_str);
+                            ImGui::TextColored(TC(ImVec4(0.6f, 0.6f, 0.6f, 1.0f)), translation_get(translationRangeFormat, current_language, "  Range: %s"), a.range_str);
                         }
                         for (int ui = 0; ui < a.user_count; ++ui) {
                             auto &u = a.users[ui];
@@ -6134,7 +6128,7 @@ void Steam_Overlay::render_main_window()
                                 ImGui::SameLine();
                                 ImGui::TextColored(TC(ImVec4(0.5f, 0.7f, 0.9f, 1.0f)), "(%s)", u.ip_str);
                                 ImGui::SameLine();
-                                ImGui::TextColored(TC(ImVec4(0.6f, 0.6f, 0.6f, 1.0f)), translation_get(translationYouTag, current_language));
+                                ImGui::TextColored(TC(ImVec4(0.6f, 0.6f, 0.6f, 1.0f)), translation_get(translationYouTag, current_language, "[You]"));
                             } else {
                                 ImGui::TextColored(TC(ImVec4(0.9f, 0.9f, 0.2f, 1.0f)), u8"  \u25CF %s", u.name);
                                 ImGui::SameLine();
@@ -6144,15 +6138,15 @@ void Steam_Overlay::render_main_window()
                             if (ImGui::IsItemHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Right))
                                 ImGui::OpenPopup("##net_ctx");
                             if (ImGui::BeginPopup("##net_ctx")) {
-                                if (ImGui::MenuItem(translation_get(translationCopyIp, current_language))) {
+                                if (ImGui::MenuItem(translation_get(translationCopyIp, current_language, "Copy IP"))) {
                                     ImGui::SetClipboardText(u.ip_str);
                                 }
-                                if (ImGui::MenuItem(translation_get(translationCopyName, current_language))) {
+                                if (ImGui::MenuItem(translation_get(translationCopyName, current_language, "Copy Name"))) {
                                     ImGui::SetClipboardText(u.name);
                                 }
                                 char id_str[32];
                                 snprintf(id_str, sizeof(id_str), "%llu", (unsigned long long)u.steam_id);
-                                if (ImGui::MenuItem(translation_get(translationCopySteamId, current_language))) {
+                                if (ImGui::MenuItem(translation_get(translationCopySteamId, current_language, "Copy Steam ID"))) {
                                     ImGui::SetClipboardText(id_str);
                                 }
                                 ImGui::EndPopup();
@@ -6161,7 +6155,7 @@ void Steam_Overlay::render_main_window()
                             ImGui::PopID();
                         }
                         if (a.user_count == 0) {
-                            ImGui::TextColored(TC(ImVec4(0.5f, 0.5f, 0.5f, 1.0f)), translation_get(translationNoUsersDetected, current_language));
+                            ImGui::TextColored(TC(ImVec4(0.5f, 0.5f, 0.5f, 1.0f)), translation_get(translationNoUsersDetected, current_language, "  (no users detected)"));
                         }
                     }
                 }
@@ -6173,13 +6167,13 @@ void Steam_Overlay::render_main_window()
         if (show_lobby_chat && i_have_lobby) {
             ImGui::SetNextWindowSizeConstraints(ImVec2(ImGui::GetFontSize() * 22, ImGui::GetFontSize() * 16), ImVec2(8192, 8192));
             ImGui::SetNextWindowBgAlpha(1.0f);
-            if (ImGui::Begin(translation_get(translationLobbyChat, current_language), &show_lobby_chat)) {
+            if (ImGui::Begin(translation_get(translationLobbyChat, current_language, "Lobby Chat"), &show_lobby_chat)) {
                 GSE_LobbyChatState lcs{};
                 bool got_state = Bridge_GetLobbyChatState(&lcs) != 0;
 
                 if (got_state) {
                     // Header: member list
-                    ImGui::TextColored(TC(ImVec4(0.5f, 0.7f, 0.9f, 1.0f)), translation_get(translationMembersFormat, current_language), lcs.member_count);
+                    ImGui::TextColored(TC(ImVec4(0.5f, 0.7f, 0.9f, 1.0f)), translation_get(translationMembersFormat, current_language, "Members (%d):"), lcs.member_count);
                     ImGui::SameLine();
                     for (int i = 0; i < lcs.member_count; ++i) {
                         if (i > 0) ImGui::SameLine();
@@ -6217,7 +6211,7 @@ void Steam_Overlay::render_main_window()
                             line = end + 1;
                         }
                     } else {
-                        ImGui::TextDisabled(translation_get(translationNoMessagesYet, current_language));
+                        ImGui::TextDisabled(translation_get(translationNoMessagesYet, current_language, "No messages yet."));
                     }
 
                     // Auto-scroll to bottom when new messages arrive
@@ -6231,7 +6225,7 @@ void Steam_Overlay::render_main_window()
                     ImGui::EndChild();
 
                     // Input bar
-                    float send_btn_w = ImGui::CalcTextSize(translation_get(translationSendShort, current_language)).x + ImGui::GetStyle().FramePadding.x * 2 + 8;
+                    float send_btn_w = ImGui::CalcTextSize(translation_get(translationSendShort, current_language, "Send")).x + ImGui::GetStyle().FramePadding.x * 2 + 8;
                     ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - send_btn_w - 8);
 
                     bool send_msg = false;
@@ -6240,14 +6234,14 @@ void Steam_Overlay::render_main_window()
                         send_msg = true;
                     }
                     ImGui::SameLine();
-                    if (ImGui::Button(translation_label(translation_get(translationSendShort, current_language), "##lobby_send").c_str()) || send_msg) {
+                    if (ImGui::Button(translation_label(translation_get(translationSendShort, current_language, "Send"), "##lobby_send").c_str()) || send_msg) {
                         if (lobby_chat_input[0]) {
                             Bridge_SendLobbyChatMsg(lobby_chat_input);
                             lobby_chat_input[0] = '\0';
                         }
                     }
                 } else {
-                    ImGui::TextColored(TC(ImVec4(0.5f, 0.5f, 0.5f, 1.0f)), translation_get(translationNotInLobby, current_language));
+                    ImGui::TextColored(TC(ImVec4(0.5f, 0.5f, 0.5f, 1.0f)), translation_get(translationNotInLobby, current_language, "Not in a lobby."));
                 }
             }
             ImGui::End();
@@ -6261,7 +6255,7 @@ void Steam_Overlay::render_main_window()
             bool show = true;
             ImGui::SetNextWindowBgAlpha(1.0f);
             if (ImGui::Begin(URL_WINDOW_NAME, &show)) {
-                ImGui::Text("%s", translation_get(translationSteamOverlayURL, current_language));
+                ImGui::Text("%s", translation_get(translationSteamOverlayURL, current_language, "The game tried to get the steam overlay to open this url:"));
                 ImGui::Spacing();
 
                 ImGui::PushItemWidth(ImGui::CalcTextSize(url.c_str()).x + 20);
@@ -6269,7 +6263,7 @@ void Steam_Overlay::render_main_window()
                 ImGui::PopItemWidth();
 
                 ImGui::Spacing();
-                if (ImGui::Button(translation_get(translationClose, current_language)) || !show)
+                if (ImGui::Button(translation_get(translationClose, current_language, "Close")) || !show)
                     show_url = "";
                 // ImGui::SetWindowSize(ImVec2(ImGui::CalcTextSize(url.c_str()).x + 10, 0));
             }
@@ -6282,24 +6276,24 @@ void Steam_Overlay::render_main_window()
             ImGui::SetNextWindowSizeConstraints(ImVec2(ImGui::GetFontSize() * 32, ImGui::GetFontSize() * 32), ImVec2(8192, 8192));
             ImGui::SetNextWindowFocus();
             ImGui::SetNextWindowBgAlpha(1.0f);
-            if (ImGui::Begin(translation_get(translationWarning, current_language), &show_warning)) {
+            if (ImGui::Begin(translation_get(translationWarning, current_language, "WARNING"), &show_warning)) {
                 if (warn_bad_appid) {
                     ImGui::TextColored(TC(ImVec4(255, 0, 0, 255)),
                         "%s %s %s",
-                        translation_get(translationWarning, current_language), translation_get(translationWarning, current_language), translation_get(translationWarning, current_language));
-                    ImGui::TextWrapped("%s", translation_get(translationWarningDescription_badAppid, current_language));
+                        translation_get(translationWarning, current_language, "WARNING"), translation_get(translationWarning, current_language, "WARNING"), translation_get(translationWarning, current_language, "WARNING"));
+                    ImGui::TextWrapped("%s", translation_get(translationWarningDescription_badAppid, current_language, "AppID is 0, please create a steam_appid.txt with the right appid and restart the game."));
                     ImGui::TextColored(TC(ImVec4(255, 0, 0, 255)),
                         "%s %s %s",
-                        translation_get(translationWarning, current_language), translation_get(translationWarning, current_language), translation_get(translationWarning, current_language));
+                        translation_get(translationWarning, current_language, "WARNING"), translation_get(translationWarning, current_language, "WARNING"), translation_get(translationWarning, current_language, "WARNING"));
                 }
                 if (warn_local_save) {
                     ImGui::TextColored(TC(ImVec4(255, 0, 0, 255)),
                         "%s %s %s",
-                        translation_get(translationWarning, current_language), translation_get(translationWarning, current_language), translation_get(translationWarning, current_language));
-                    ImGui::TextWrapped("%s", translation_get(translationWarningDescription_localSave, current_language));
+                        translation_get(translationWarning, current_language, "WARNING"), translation_get(translationWarning, current_language, "WARNING"), translation_get(translationWarning, current_language, "WARNING"));
+                    ImGui::TextWrapped("%s", translation_get(translationWarningDescription_localSave, current_language, "local_save_path detected, the emu is saving locally to the game folder. Please delete it if you don't want this."));
                     ImGui::TextColored(TC(ImVec4(255, 0, 0, 255)),
                         "%s %s %s",
-                        translation_get(translationWarning, current_language), translation_get(translationWarning, current_language), translation_get(translationWarning, current_language));
+                        translation_get(translationWarning, current_language, "WARNING"), translation_get(translationWarning, current_language, "WARNING"), translation_get(translationWarning, current_language, "WARNING"));
                 }
             }
 
@@ -6596,7 +6590,7 @@ void Steam_Overlay::SetLobbyInvite(Friend friendId, uint64 lobbyId)
         
         // Add invite to chat history
         char invite_text[TRANSLATION_BUFFER_SIZE]{};
-        snprintf(invite_text, sizeof(invite_text), translation_get(translationInvitedToLobbyFormat, current_language), i->first.name());
+        snprintf(invite_text, sizeof(invite_text), translation_get(translationInvitedToLobbyFormat, current_language, "%s invited you to join their lobby"), i->first.name());
         std::string invite_msg = std::string("[INVITE] ") + invite_text;
         frd.chat_history.append(invite_msg).append("\n", 1);
         
@@ -6625,7 +6619,7 @@ void Steam_Overlay::SetRichInvite(Friend friendId, const char* connect_str)
         
         // Add invite to chat history
         char invite_text[TRANSLATION_BUFFER_SIZE]{};
-        snprintf(invite_text, sizeof(invite_text), translation_get(translationInvitedToGameFormat, current_language), i->first.name());
+        snprintf(invite_text, sizeof(invite_text), translation_get(translationInvitedToGameFormat, current_language, "%s invited you to join their game"), i->first.name());
         std::string invite_msg = std::string("[INVITE] ") + invite_text;
         frd.chat_history.append(invite_msg).append("\n", 1);
         
@@ -6648,7 +6642,7 @@ void Steam_Overlay::FriendConnect(Friend _friend)
     int id = find_free_friend_id(friends);
     if (id != 0) {
         auto& item = friends[_friend];
-        item.window_title = std::move(_friend.name() + " " + translation_get(translationPlaying, current_language) + " " + std::to_string(_friend.appid()));
+        item.window_title = std::move(_friend.name() + " " + translation_get(translationPlaying, current_language, "playing") + " " + std::to_string(_friend.appid()));
         item.window_state = window_state_none;
         item.id = id;
         memset(item.chat_input, 0, max_chat_len);
@@ -6700,7 +6694,7 @@ void Steam_Overlay::FriendUpdate(Friend _friend)
             Friend &frd_ref = const_cast<Friend&>(it->first);
             frd_ref = _friend;
             // Update window title with new appid
-            it->second.window_title = _friend.name() + " " + translation_get(translationPlaying, current_language) + " " + std::to_string(_friend.appid());
+            it->second.window_title = _friend.name() + " " + translation_get(translationPlaying, current_language, "playing") + " " + std::to_string(_friend.appid());
             updated_frd = &(*it);
             break;
         }
@@ -6722,7 +6716,7 @@ void Steam_Overlay::FriendUpdate(Friend _friend)
             // New lobby or different lobby — show notification
             notified_friend_lobbies[friend_id] = friend_lobby;
             char msg_buf[TRANSLATION_BUFFER_SIZE]{};
-            snprintf(msg_buf, sizeof(msg_buf), translation_get(translationIsInLobbyFormat, current_language), _friend.name());
+            snprintf(msg_buf, sizeof(msg_buf), translation_get(translationIsInLobbyFormat, current_language, "%s is in a lobby"), _friend.name());
             std::string msg = msg_buf;
             Notification notif{};
             notif.start_time = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch());
@@ -6809,7 +6803,7 @@ void Steam_Overlay::steam_run_callback_update_my_lobby()
             get_steam_client()->steam_matchmaking->GetLobbyOwner(lobby) == settings->get_local_steam_id();
         if (is_owner) {
             char msg_buf[TRANSLATION_BUFFER_SIZE]{};
-            snprintf(msg_buf, sizeof(msg_buf), translation_get(translationLobbyCreatedFormat, current_language),
+            snprintf(msg_buf, sizeof(msg_buf), translation_get(translationLobbyCreatedFormat, current_language, "Lobby created (%llu)"),
                 (unsigned long long)lobby.ConvertToUint64());
             std::string msg = msg_buf;
             if (submit_notification(notification_type::lobby_status, msg)) {
@@ -6819,10 +6813,10 @@ void Steam_Overlay::steam_run_callback_update_my_lobby()
             }
         }
     } else if (had_lobby && !i_have_lobby) {
-        if (submit_notification(notification_type::lobby_status, translation_get(translationLobbyClosed, current_language))) {
+        if (submit_notification(notification_type::lobby_status, translation_get(translationLobbyClosed, current_language, "Lobby closed"))) {
             notify_sound_lobby_status();
         } else {
-            pending_lobby_notifications.push_back(translation_get(translationLobbyClosed, current_language));
+            pending_lobby_notifications.push_back(translation_get(translationLobbyClosed, current_language, "Lobby closed"));
         }
         // Clear lobby chat history
         lobby_chat_history.clear();
@@ -6838,7 +6832,7 @@ void Steam_Overlay::steam_run_callback_update_my_lobby()
     if (!had_server && have_server) {
         const auto &sd = gs->get_server_data();
         std::string sname = sd.server_name();
-        std::string msg = translation_get(translationGameServerStarted, current_language);
+        std::string msg = translation_get(translationGameServerStarted, current_language, "Game server started");
         if (!sname.empty()) msg += " (" + sname + ")";
         if (submit_notification(notification_type::lobby_status, msg)) {
             notify_sound_lobby_status();
@@ -6846,10 +6840,10 @@ void Steam_Overlay::steam_run_callback_update_my_lobby()
             pending_lobby_notifications.push_back(msg);
         }
     } else if (had_server && !have_server) {
-        if (submit_notification(notification_type::lobby_status, translation_get(translationGameServerStopped, current_language))) {
+        if (submit_notification(notification_type::lobby_status, translation_get(translationGameServerStopped, current_language, "Game server stopped"))) {
             notify_sound_lobby_status();
         } else {
-            pending_lobby_notifications.push_back(translation_get(translationGameServerStopped, current_language));
+            pending_lobby_notifications.push_back(translation_get(translationGameServerStopped, current_language, "Game server stopped"));
         }
     }
 }
@@ -7188,7 +7182,7 @@ void Steam_Overlay::process_captured_screenshots()
 
         if (local_storage->save_screenshot(filename, item.pixels_rgb.data(), item.width, item.height, 4)) {
             PRINT_DEBUG("Screenshot saved: %s", filename.c_str());
-            submit_notification(notification_type::screenshot, translation_get(translationScreenshotSaved, current_language) + filename);
+            submit_notification(notification_type::screenshot, translation_get(translationScreenshotSaved, current_language, "Screenshot saved: ") + filename);
         } else {
             PRINT_DEBUG("Failed to save screenshot!");
         }
@@ -7291,7 +7285,7 @@ void Steam_Overlay::render_gallery_window()
     ImGui::SetNextWindowSizeConstraints(ImVec2(400, 300), ImVec2(8192, 8192));
     ImGui::SetNextWindowSize(ImVec2(700, 500), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowBgAlpha(1.0f);
-    if (ImGui::Begin(translation_get(translationScreenshots, current_language), &show_screenshots_window)) {
+    if (ImGui::Begin(translation_get(translationScreenshots, current_language, "Screenshots"), &show_screenshots_window)) {
         // Delete/Unpin toolbar
         bool has_selection = false;
         for (auto& item : screenshot_items) {
@@ -7299,14 +7293,14 @@ void Steam_Overlay::render_gallery_window()
         }
 
         if (!pinned_screenshots.empty()) {
-            if (ImGui::Button(translation_get(translationUnpinAll, current_language))) {
+            if (ImGui::Button(translation_get(translationUnpinAll, current_language, "Unpin all"))) {
                 unpin_all_screenshots();
             }
             ImGui::SameLine();
         }
 
         if (has_selection) {
-            if (ImGui::Button(translation_get(translationDeleteSelected, current_language))) {
+            if (ImGui::Button(translation_get(translationDeleteSelected, current_language, "Delete selected"))) {
                 delete_all_selected = true;
                 show_delete_confirmation = true;
                 delete_confirm_open_active = true;
@@ -7315,7 +7309,7 @@ void Steam_Overlay::render_gallery_window()
         }
 
         if (!screenshot_items.empty()) {
-            if (ImGui::Button(translation_get(translationOpenFolder, current_language))) {
+            if (ImGui::Button(translation_get(translationOpenFolder, current_language, "Open Folder"))) {
                 std::string path = local_storage->get_path(Local_Storage::screenshots_folder);
 #ifdef __WINDOWS__
                 auto wpath = common_helpers::to_wstr(path);
@@ -7342,7 +7336,7 @@ void Steam_Overlay::render_gallery_window()
             if (!screenshots_loaded)
                 refresh_screenshots_list();
             if (screenshot_items.empty()) {
-                ImGui::TextDisabled("%s", translation_get(translationNoScreenshotsYet, current_language));
+                ImGui::TextDisabled("%s", translation_get(translationNoScreenshotsYet, current_language, "No screenshots yet"));
             }
         }
 
@@ -7400,7 +7394,7 @@ void Steam_Overlay::render_gallery_window()
 
                 // Right-click context menu
                 if (ImGui::BeginPopupContextItem("##screenshot_ctx")) {
-                    if (ImGui::Selectable(translation_get(translationPin, current_language))) {
+                    if (ImGui::Selectable(translation_get(translationPin, current_language, "Pin"))) {
                         PinnedScreenshot pin;
                         pin.id = next_pin_id++;
                         pin.path = item.full_path;
@@ -7427,7 +7421,7 @@ void Steam_Overlay::render_gallery_window()
                         pin.focus_requested = true;
                         pinned_screenshots.push_back(std::move(pin));
                     }
-                    if (ImGui::Selectable(translation_get(translationDelete, current_language))) {
+                    if (ImGui::Selectable(translation_get(translationDelete, current_language, "Delete"))) {
                         single_delete_path = item.full_path;
                         delete_all_selected = false;
                         show_delete_confirmation = true;
@@ -7461,7 +7455,7 @@ void Steam_Overlay::render_gallery_window()
         if (!preview_screenshot_path.empty() || preview_open_active) {
             // Open the popup on the first frame only (not while navigating via Prev/Next)
             if (!preview_screenshot_path.empty() && !preview_open_active) {
-                ImGui::OpenPopup(translation_get(translationScreenshotPreview, current_language));
+                ImGui::OpenPopup(translation_get(translationScreenshotPreview, current_language, "Screenshot Preview"));
                 preview_open_active = true;
 
                 // Find the index for Prev/Next navigation
@@ -7489,7 +7483,7 @@ void Steam_Overlay::render_gallery_window()
                 preview_flags |= ImGuiWindowFlags_NoMove;
             }
             bool preview_modal_open = true;
-            if (ImGui::BeginPopupModal(translation_get(translationScreenshotPreview, current_language), &preview_modal_open, preview_flags)) {
+            if (ImGui::BeginPopupModal(translation_get(translationScreenshotPreview, current_language, "Screenshot Preview"), &preview_modal_open, preview_flags)) {
                 // Navigate to a different screenshot
                 // (path changed via Prev/Next → unload current texture so it reloads next frame)
                 if (preview_texture && preview_index >= 0 && preview_index < (int)screenshot_items.size() &&
@@ -7635,7 +7629,7 @@ void Steam_Overlay::render_gallery_window()
                         ImGui::BeginGroup();
 
                         // Prev — always visible, wraps to last
-                        if (ImGui::Button(translation_get(translationPrev, current_language))) {
+                        if (ImGui::Button(translation_get(translationPrev, current_language, "< Prev"))) {
                             if (preview_index <= 0)
                                 preview_index = (int)screenshot_items.size() - 1;
                             else
@@ -7646,7 +7640,7 @@ void Steam_Overlay::render_gallery_window()
                         ImGui::Text("|");
                         ImGui::SameLine();
 
-                        if (ImGui::Button(translation_get(translationPin, current_language))) {
+                        if (ImGui::Button(translation_get(translationPin, current_language, "Pin"))) {
                             PinnedScreenshot pin;
                             pin.id = next_pin_id++;
                             pin.path = screenshot_items[preview_index].full_path;
@@ -7688,13 +7682,13 @@ void Steam_Overlay::render_gallery_window()
                         }
                         ImGui::SameLine();
 
-                        if (ImGui::Button(translation_get(translationCrop, current_language))) {
+                        if (ImGui::Button(translation_get(translationCrop, current_language, "Crop"))) {
                             preview_crop_rect_prev = preview_crop_rect;
                             preview_crop_mode = true;
                         }
                         ImGui::SameLine();
 
-                        if (!preview_delete_pending && ImGui::Button(translation_get(translationDelete, current_language))) {
+                        if (!preview_delete_pending && ImGui::Button(translation_get(translationDelete, current_language, "Delete"))) {
                             preview_delete_pending = true;
                         }
                         ImGui::SameLine();
@@ -7703,7 +7697,7 @@ void Steam_Overlay::render_gallery_window()
                         ImGui::SameLine();
 
                         // Next — always visible, wraps to first
-                        if (ImGui::Button(translation_get(translationNext, current_language))) {
+                        if (ImGui::Button(translation_get(translationNext, current_language, "Next >"))) {
                             if (preview_index >= (int)screenshot_items.size() - 1)
                                 preview_index = 0;
                             else
@@ -7716,9 +7710,9 @@ void Steam_Overlay::render_gallery_window()
                     // Inline delete confirmation (avoids stacking modals which closes the preview)
                     if (preview_delete_pending) {
                         ImGui::Separator();
-                        ImGui::Text("%s", translation_get(translationDeleteThisScreenshot, current_language));
+                        ImGui::Text("%s", translation_get(translationDeleteThisScreenshot, current_language, "Delete this screenshot?"));
                         ImGui::SameLine();
-                        if (ImGui::Button(translation_get(translationYes, current_language))) {
+                        if (ImGui::Button(translation_get(translationYes, current_language, "Yes"))) {
                             preview_delete_pending = false;
                             // Perform the delete inline
                             auto& del_item = screenshot_items[preview_index];
@@ -7769,7 +7763,7 @@ void Steam_Overlay::render_gallery_window()
                             }
                         }
                         ImGui::SameLine();
-                        if (ImGui::Button(translation_get(translationNo, current_language))) {
+                        if (ImGui::Button(translation_get(translationNo, current_language, "No"))) {
                             preview_delete_pending = false;
                         }
                     }
@@ -7779,7 +7773,7 @@ void Steam_Overlay::render_gallery_window()
             } else {
                 // BeginPopupModal returned false. Only clear state if the popup is
                 // truly closed (X/Escape), not just covered by another window like a new pin.
-                if (preview_open_active && !ImGui::IsPopupOpen(translation_get(translationScreenshotPreview, current_language))) {
+                if (preview_open_active && !ImGui::IsPopupOpen(translation_get(translationScreenshotPreview, current_language, "Screenshot Preview"))) {
                     clear_preview_state();
                 }
             }
@@ -7792,18 +7786,18 @@ void Steam_Overlay::render_gallery_window()
         // -- Delete confirmation modal --
         if (show_delete_confirmation || delete_confirm_open_active) {
             if (show_delete_confirmation) {
-                ImGui::OpenPopup(translation_get(translationConfirmDelete, current_language));
+                ImGui::OpenPopup(translation_get(translationConfirmDelete, current_language, "Confirm Delete"));
                 delete_confirm_open_active = true;
                 show_delete_confirmation = false; // consumed - the active flag carries the state
             }
-            if (ImGui::BeginPopupModal(translation_get(translationConfirmDelete, current_language), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+            if (ImGui::BeginPopupModal(translation_get(translationConfirmDelete, current_language, "Confirm Delete"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
                 if (delete_all_selected) {
-                    ImGui::Text("%s", translation_get(translationDeleteAllScelectedScreenshots, current_language));
+                    ImGui::Text("%s", translation_get(translationDeleteAllScelectedScreenshots, current_language, "Delete all selected screenshots?"));
                 } else {
-                    ImGui::Text("%s", translation_get(translationDeleteThisScreenshot, current_language));
+                    ImGui::Text("%s", translation_get(translationDeleteThisScreenshot, current_language, "Delete this screenshot?"));
                 }
                 ImGui::Separator();
-                if (ImGui::Button(translation_get(translationYes, current_language))) {
+                if (ImGui::Button(translation_get(translationYes, current_language, "Yes"))) {
                     if (delete_all_selected) {
                         // Delete all selected
                         for (auto& item : screenshot_items) {
@@ -7866,7 +7860,7 @@ void Steam_Overlay::render_gallery_window()
                     ImGui::CloseCurrentPopup();
                 }
                 ImGui::SameLine();
-                if (ImGui::Button(translation_get(translationNo, current_language))) {
+                if (ImGui::Button(translation_get(translationNo, current_language, "No"))) {
                     ImGui::CloseCurrentPopup();
                 }
                 ImGui::EndPopup();
@@ -8044,8 +8038,8 @@ Steam_Overlay::CropAction Steam_Overlay::render_crop_editor(
     //    (via the draw list) so the buttons render on top of it.
     const float tb_fp_x = 6.0f, tb_fp_y = 4.0f;
     const float tb_gap = ImGui::GetStyle().ItemSpacing.x;
-    const ImVec2 confirm_sz = ImGui::CalcTextSize(translation_get(translationConfirm, current_language));
-    const ImVec2 cancel_sz  = ImGui::CalcTextSize(translation_get(translationCancel, current_language));
+    const ImVec2 confirm_sz = ImGui::CalcTextSize(translation_get(translationConfirm, current_language, "Confirm"));
+    const ImVec2 cancel_sz  = ImGui::CalcTextSize(translation_get(translationCancel, current_language, "Cancel"));
     const float tb_w = (confirm_sz.x + tb_fp_x * 2) + tb_gap
                      + (cancel_sz.x  + tb_fp_x * 2);
     const float tb_h = std::max(confirm_sz.y, cancel_sz.y) + tb_fp_y * 2;
@@ -8064,11 +8058,11 @@ Steam_Overlay::CropAction Steam_Overlay::render_crop_editor(
     ImGui::PushStyleColor(ImGuiCol_Text,          ImVec4(1, 1, 1, 1));
 
     CropAction action = CropAction::Active;
-    if (ImGui::Button(translation_get(translationConfirm, current_language))) {
+    if (ImGui::Button(translation_get(translationConfirm, current_language, "Confirm"))) {
         action = CropAction::Confirm;
     }
     ImGui::SameLine();
-    if (ImGui::Button(translation_get(translationCancel, current_language))) {
+    if (ImGui::Button(translation_get(translationCancel, current_language, "Cancel"))) {
         action = CropAction::Cancel;
     }
 
@@ -8243,7 +8237,7 @@ void Steam_Overlay::render_pinned_screenshot()
             continue;
 
         char wnd_id[64];
-        snprintf(wnd_id, sizeof(wnd_id), translation_get(translationPinnedScreenshots, current_language),
+        snprintf(wnd_id, sizeof(wnd_id), translation_get(translationPinnedScreenshots, current_language, "Pinned Screenshot###pinned_ss_%llu"),
                  (unsigned long long)pin.id);
 
         // Position (deferred until first manual move)
@@ -8418,9 +8412,9 @@ void Steam_Overlay::render_pinned_screenshot()
                 }
             } else if (show_overlay) {
                 ImGui::Separator();
-                ImGui::SliderFloat(translation_get(translationOpacity, current_language), &pin.opacity, 0.1f, 1.0f, "%.2f");
+                ImGui::SliderFloat(translation_get(translationOpacity, current_language, "Opacity"), &pin.opacity, 0.1f, 1.0f, "%.2f");
                 ImGui::SameLine();
-                if (ImGui::Button(translation_get(translationCrop, current_language))) {
+                if (ImGui::Button(translation_get(translationCrop, current_language, "Crop"))) {
                     pin.crop_rect_prev = pin.crop_rect;
                     pin.crop_mode = true;
                 }

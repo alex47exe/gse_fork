@@ -184,7 +184,7 @@ void Steam_Overlay_Stats::render_stats(int current_language)
     // Build the main stats text line
     std::stringstream stats_txt_buff{};
     if (show_fps) {
-        stats_txt_buff << translation_get(translationFpsDisplay, current_language)
+        stats_txt_buff << translation_get(translationFpsDisplay, current_language, "FPS: ")
                        << std::left << std::setw(4) << std::fixed << std::setprecision(1)
                        << display_fps
                        << std::defaultfloat << std::right << std::setw(0);
@@ -193,18 +193,18 @@ void Steam_Overlay_Stats::render_stats(int current_language)
         if (stats_txt_buff.tellp() > 0) {
             stats_txt_buff << " | ";
         }
-        stats_txt_buff << translation_get(translationFrametimeDisplay, current_language)
+        stats_txt_buff << translation_get(translationFrametimeDisplay, current_language, "FRT: ")
                        << std::left << std::setw(5) << std::fixed << std::setprecision(1)
                        << display_frametime_ms
                        << std::defaultfloat << std::right << std::setw(0)
-                       << translation_get(translationFrametimeUnitDisplay, current_language);
+                       << translation_get(translationFrametimeUnitDisplay, current_language, " ms");
     }
     if (show_playtime) {
         if (stats_txt_buff.tellp() > 0) {
             stats_txt_buff << " | ";
         }
         const auto org_fill = stats_txt_buff.fill();
-        stats_txt_buff << translation_get(translationPlaytimeDisplay, current_language)
+        stats_txt_buff << translation_get(translationPlaytimeDisplay, current_language, "PLT: ")
                        << std::setw(2) << std::setfill('0')
                        << active_playtime_hr << ':'
                        << std::setw(2) << std::setfill('0')
@@ -286,7 +286,7 @@ void Steam_Overlay_Stats::render_stats(int current_language)
         if (show_frametime && vis_count > 1) {
             if (show_frametime_graph) {
                 ImGui::Spacing();
-                ImGui::TextColored(tc(ImVec4(0.8f, 0.8f, 0.4f, 1.0f)), "%s", translation_get(translationFrametimeCheckbox, current_language));
+                ImGui::TextColored(tc(ImVec4(0.8f, 0.8f, 0.4f, 1.0f)), "%s", translation_get(translationFrametimeCheckbox, current_language, "Frametime"));
 
                 float ft_scale_max = max_frametime_ms * 1.2f;
                 if (ft_scale_max < 1.0f) ft_scale_max = 1.0f;
@@ -300,7 +300,7 @@ void Steam_Overlay_Stats::render_stats(int current_language)
 
             if (show_min_max_avg) {
                 ImGui::TextColored(tc(ImVec4(0.7f, 0.7f, 0.7f, 1.0f)),
-                    translation_get(translationStatsFrametimeMinMaxAvgFormat, current_language),
+                    translation_get(translationStatsFrametimeMinMaxAvgFormat, current_language, "Min: %.1fms  Avg: %.1fms  Max: %.1fms"),
                     display_min_ft, display_avg_ft, display_max_ft);
             }
 
@@ -308,17 +308,17 @@ void Steam_Overlay_Stats::render_stats(int current_language)
             if (any_pct) {
                 std::string pct_line;
                 if (show_percentile_01) {
-                    char buf[32]; snprintf(buf, sizeof(buf), translation_get(translationStatsFrametimeP01HighFormat, current_language), ft_percentile(0.999f));
+                    char buf[32]; snprintf(buf, sizeof(buf), translation_get(translationStatsFrametimeP01HighFormat, current_language, "0.1%% high: %.1fms"), ft_percentile(0.999f));
                     pct_line += buf;
                 }
                 if (show_percentile_1) {
                     if (!pct_line.empty()) pct_line += "  ";
-                    char buf[32]; snprintf(buf, sizeof(buf), translation_get(translationStatsFrametimeP1HighFormat, current_language), ft_percentile(0.99f));
+                    char buf[32]; snprintf(buf, sizeof(buf), translation_get(translationStatsFrametimeP1HighFormat, current_language, "1%% high: %.1fms"), ft_percentile(0.99f));
                     pct_line += buf;
                 }
                 if (show_percentile_5) {
                     if (!pct_line.empty()) pct_line += "  ";
-                    char buf[32]; snprintf(buf, sizeof(buf), translation_get(translationStatsFrametimeP5HighFormat, current_language), ft_percentile(0.95f));
+                    char buf[32]; snprintf(buf, sizeof(buf), translation_get(translationStatsFrametimeP5HighFormat, current_language, "5%% high: %.1fms"), ft_percentile(0.95f));
                     pct_line += buf;
                 }
                 ImGui::TextColored(tc(ImVec4(0.7f, 0.7f, 0.7f, 1.0f)), "%s", pct_line.c_str());
@@ -333,7 +333,7 @@ void Steam_Overlay_Stats::render_stats(int current_language)
 
             if (show_fps_graph) {
                 ImGui::Spacing();
-                ImGui::TextColored(tc(ImVec4(0.8f, 0.8f, 0.4f, 1.0f)), "%s", translation_get(translationFpsCheckbox, current_language));
+                ImGui::TextColored(tc(ImVec4(0.8f, 0.8f, 0.4f, 1.0f)), "%s", translation_get(translationFpsCheckbox, current_language, "FPS"));
 
                 float fps_scale_max = fps_max * 1.2f;
                 if (fps_scale_max < 1.0f) fps_scale_max = 1.0f;
@@ -347,7 +347,7 @@ void Steam_Overlay_Stats::render_stats(int current_language)
 
             if (show_min_max_avg) {
                 ImGui::TextColored(tc(ImVec4(0.7f, 0.7f, 0.7f, 1.0f)),
-                    translation_get(translationStatsFpsMinMaxAvgFormat, current_language),
+                    translation_get(translationStatsFpsMinMaxAvgFormat, current_language, "Min: %.0f  Avg: %.0f  Max: %.0f"),
                     fps_min, fps_avg, fps_max);
             }
 
@@ -355,17 +355,17 @@ void Steam_Overlay_Stats::render_stats(int current_language)
             if (any_pct) {
                 std::string pct_line;
                 if (show_percentile_01) {
-                    char buf[32]; snprintf(buf, sizeof(buf), translation_get(translationStatsFpsP01LowFormat, current_language), fps_low(0.001f));
+                    char buf[32]; snprintf(buf, sizeof(buf), translation_get(translationStatsFpsP01LowFormat, current_language, "0.1%% Low: %.0f"), fps_low(0.001f));
                     pct_line += buf;
                 }
                 if (show_percentile_1) {
                     if (!pct_line.empty()) pct_line += "  ";
-                    char buf[32]; snprintf(buf, sizeof(buf), translation_get(translationStatsFpsP1LowFormat, current_language), fps_low(0.01f));
+                    char buf[32]; snprintf(buf, sizeof(buf), translation_get(translationStatsFpsP1LowFormat, current_language, "1%% Low: %.0f"), fps_low(0.01f));
                     pct_line += buf;
                 }
                 if (show_percentile_5) {
                     if (!pct_line.empty()) pct_line += "  ";
-                    char buf[32]; snprintf(buf, sizeof(buf), translation_get(translationStatsFpsP5LowFormat, current_language), fps_low(0.05f));
+                    char buf[32]; snprintf(buf, sizeof(buf), translation_get(translationStatsFpsP5LowFormat, current_language, "5%% Low: %.0f"), fps_low(0.05f));
                     pct_line += buf;
                 }
                 ImGui::TextColored(tc(ImVec4(0.7f, 0.7f, 0.7f, 1.0f)), "%s", pct_line.c_str());
@@ -385,46 +385,46 @@ void Steam_Overlay_Stats::render_stats_settings(int current_language)
 
     ImGui::SetNextWindowSize(ImVec2(310.0f, 0.0f), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowBgAlpha(0.95f);
-    if (ImGui::Begin(translation_get(translationPerfStatsSettings, current_language), &show_stats_settings,
+    if (ImGui::Begin(translation_get(translationPerfStatsSettings, current_language, "Performance Stats Settings"), &show_stats_settings,
             ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings |
             ImGuiWindowFlags_AlwaysAutoResize)) {
 
         // --- Master toggles ---
-        ImGui::TextColored(ImVec4(0.8f, 0.8f, 0.4f, 1.0f), "%s", translation_get(translationStatsDisplay, current_language));
+        ImGui::TextColored(ImVec4(0.8f, 0.8f, 0.4f, 1.0f), "%s", translation_get(translationStatsDisplay, current_language, "Display"));
         ImGui::Separator();
-        ImGui::Checkbox(translation_get(translationFpsCheckbox, current_language), &show_fps);
+        ImGui::Checkbox(translation_get(translationFpsCheckbox, current_language, "FPS"), &show_fps);
         ImGui::SameLine();
-        ImGui::Checkbox(translation_get(translationFrametimeCheckbox, current_language), &show_frametime);
+        ImGui::Checkbox(translation_get(translationFrametimeCheckbox, current_language, "Frametime"), &show_frametime);
         ImGui::SameLine();
-        ImGui::Checkbox(translation_get(translationPlaytimeCheckbox, current_language), &show_playtime);
+        ImGui::Checkbox(translation_get(translationPlaytimeCheckbox, current_language, "Playtime"), &show_playtime);
 
         ImGui::Spacing();
 
         // --- Graph toggles ---
-        ImGui::TextColored(ImVec4(0.8f, 0.8f, 0.4f, 1.0f), "%s", translation_get(translationStatsGraphs, current_language));
+        ImGui::TextColored(ImVec4(0.8f, 0.8f, 0.4f, 1.0f), "%s", translation_get(translationStatsGraphs, current_language, "Graphs"));
         ImGui::Separator();
-        ImGui::Checkbox(translation_get(translationStatsFpsGraph, current_language), &show_fps_graph);
+        ImGui::Checkbox(translation_get(translationStatsFpsGraph, current_language, "FPS Graph"), &show_fps_graph);
         ImGui::SameLine();
-        ImGui::Checkbox(translation_get(translationStatsFrametimeGraph, current_language), &show_frametime_graph);
+        ImGui::Checkbox(translation_get(translationStatsFrametimeGraph, current_language, "Frametime Graph"), &show_frametime_graph);
 
         ImGui::Spacing();
 
         // --- Graph timeframe ---
-        ImGui::TextColored(ImVec4(0.8f, 0.8f, 0.4f, 1.0f), "%s", translation_get(translationStatsGraphTimeframe, current_language));
+        ImGui::TextColored(ImVec4(0.8f, 0.8f, 0.4f, 1.0f), "%s", translation_get(translationStatsGraphTimeframe, current_language, "Graph Timeframe"));
         ImGui::Separator();
-        ImGui::SliderInt("##timeframe", &graph_timeframe_sec, 1, 30, translation_get(translationStatsSecondsFormat, current_language));
+        ImGui::SliderInt("##timeframe", &graph_timeframe_sec, 1, 30, translation_get(translationStatsSecondsFormat, current_language, "%d sec"));
 
         ImGui::Spacing();
 
         // --- Statistics toggles ---
-        ImGui::TextColored(ImVec4(0.8f, 0.8f, 0.4f, 1.0f), "%s", translation_get(translationStatsStatistics, current_language));
+        ImGui::TextColored(ImVec4(0.8f, 0.8f, 0.4f, 1.0f), "%s", translation_get(translationStatsStatistics, current_language, "Statistics"));
         ImGui::Separator();
-        ImGui::Checkbox(translation_get(translationStatsMinMaxAvg, current_language), &show_min_max_avg);
-        ImGui::Checkbox(translation_get(translationStatsP01Low, current_language), &show_percentile_01);
+        ImGui::Checkbox(translation_get(translationStatsMinMaxAvg, current_language, "Min / Max / Avg"), &show_min_max_avg);
+        ImGui::Checkbox(translation_get(translationStatsP01Low, current_language, "0.1% Low"), &show_percentile_01);
         ImGui::SameLine();
-        ImGui::Checkbox(translation_get(translationStatsP1Low, current_language), &show_percentile_1);
+        ImGui::Checkbox(translation_get(translationStatsP1Low, current_language, "1% Low"), &show_percentile_1);
         ImGui::SameLine();
-        ImGui::Checkbox(translation_get(translationStatsP5Low, current_language), &show_percentile_5);
+        ImGui::Checkbox(translation_get(translationStatsP5Low, current_language, "5% Low"), &show_percentile_5);
     }
     ImGui::End();
 }

@@ -45,6 +45,10 @@ REFERENCE_RE = re.compile(
     r"\btranslation_get\(\s*(translation[A-Z][A-Za-z0-9_]*)"
     r"|\b(translation[A-Z][A-Za-z0-9_]*)\s*\["
 )
+FALLBACK_CALL_RE = re.compile(
+    r"\btranslation_get\(\s*(translation[A-Z][A-Za-z0-9_]*)\s*,\s*"
+    r"[A-Za-z_][A-Za-z0-9_]*\s*,\s*(?:u8)?\"((?:[^\"\\]|\\.)*)\"\s*\)"
+)
 PLACEHOLDER_RE = re.compile(
     r"%(?:\d+\$)?(?:%|[-+#0]*\d*(?:\.\d+)?(?:hh|h|ll|l|z|j|t)?[diuoxXfFeEgGaAcsp])"
 )
@@ -244,6 +248,8 @@ def main() -> int:
         if len(entries) != len(languages):
             continue
         english = entries[0] if entries else ""
+        if not english.strip():
+            errors.append(f"{name}: English fallback entry is empty")
         for i, value in enumerate(entries):
             if not value.strip():
                 empty_by_language[i].append(name)
@@ -257,6 +263,27 @@ def main() -> int:
     referenced_tables = find_referenced_tables(root)
     missing_tables = sorted(referenced_tables - defined_tables)
     unused_tables = sorted(defined_tables - referenced_tables)
+    fallback_tables: set[str] = set()
+    for source in REFERENCE_SOURCES:
+        source_path = root / source.relative_to(REPO_ROOT)
+        if not source_path.exists():
+            continue
+        source_text = source_path.read_text(encoding="utf-8")
+        total_calls = len(re.findall(r"\btranslation_get\s*\(", source_text))
+        fallback_calls = list(FALLBACK_CALL_RE.finditer(source_text))
+        if len(fallback_calls) != total_calls:
+            errors.append(
+                f"{source_path.name}: {total_calls - len(fallback_calls)} "
+                "translation_get call(s) missing inline English fallback"
+            )
+        for fallback_call in fallback_calls:
+            table_name, fallback = fallback_call.group(1), fallback_call.group(2)
+            fallback_tables.add(table_name)
+            entries = arrays.get(table_name)
+            if entries and decode_c_string(fallback) != decode_c_string(entries[0]):
+                errors.append(f"{source_path.name}: {table_name} inline English fallback mismatch")
+    unwired_tables = sorted(defined_tables - fallback_tables)
+
     font_body = extract_function_body(overlay_text, "void Steam_Overlay::create_fonts()")
     if font_body is None:
         unregistered_font_tables = sorted(defined_tables)
@@ -274,6 +301,11 @@ def main() -> int:
         errors.append("referenced translation symbols not defined: " + ", ".join(missing_tables))
     if unused_tables:
         errors.append("translation tables not referenced by overlay UI: " + ", ".join(unused_tables))
+    if unwired_tables:
+        errors.append(
+            "translation tables not used via translation_get() with inline English fallback: "
+            + ", ".join(unwired_tables)
+        )
     if unregistered_font_tables:
         errors.append(
             "translation tables not registered in create_fonts(): "
@@ -305,6 +337,7 @@ def main() -> int:
             "errors": errors,
             "missing_tables": missing_tables,
             "unused_tables": unused_tables,
+            "unwired_tables": unwired_tables,
             "unregistered_font_tables": unregistered_font_tables,
         }
         if args.details:
@@ -340,6 +373,7 @@ def main() -> int:
             print("\nerrors:", file=sys.stderr)
             for message in errors:
                 print(f"  - {message}", file=sys.stderr)
+
 
     return 1 if errors else 0
 
