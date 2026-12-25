@@ -3673,8 +3673,8 @@ void Steam_Overlay::overlay_render_proc()
     {
         for (ImGuiWindow* window : context->Windows)
             transform_native_draw_list_colors(window->DrawList);
-        transform_native_draw_list_colors(context->BackgroundDrawList);
-        transform_native_draw_list_colors(context->ForegroundDrawList);
+        transform_native_draw_list_colors(ImGui::GetBackgroundDrawList());
+        transform_native_draw_list_colors(ImGui::GetForegroundDrawList());
     }
 }
 
@@ -6161,9 +6161,7 @@ void Steam_Overlay::UnSetupOverlay()
             }
             unpin_all_screenshots();
 
-            // manually calling this dtor looks bad, but it actually prevents a lot of crashes on exit, don't remove it!
-            // many DX12 games will crash on exit if the hook wasn't manually removed (ex appid 2933080, 1583230)
-            _renderer->~RendererHook_t();
+            _renderer->Release();
             _renderer = nullptr;
         }
 
