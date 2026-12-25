@@ -1350,10 +1350,10 @@ void Steam_Client::detect_thirdparty_injectors()
         for (const auto& tool : related_tools) {
             cached_related_process_details +=
                 "  " + tool.label + " [" + tool.type + "]"
-                " | relation=" + tool.relation
-                " | executable=" + tool.executable
-                " | architecture=" + tool.architecture
-                " | pid=" + std::to_string(tool.pid);
+                + " | relation=" + tool.relation
+                + " | executable=" + tool.executable
+                + " | architecture=" + tool.architecture
+                + " | pid=" + std::to_string(tool.pid);
             cached_related_process_details += " | path=";
             cached_related_process_details += tool.path.empty()
                 ? "<unavailable>"
