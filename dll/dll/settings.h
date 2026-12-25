@@ -443,7 +443,7 @@ public:
     bool enable_overlay_bridge = false; // allow ReShade addon bridge even when disable_overlay is true
     bool disable_overlay_activated_callback = false; // suppress GameOverlayActivated_t so the game doesn't pause
     int overlay_hook_delay_sec = 0; // "Saints Row (2022)" needs a lot of time to initialize, otherwise detection will fail
-    int overlay_renderer_detector_timeout_sec = 15; // "Saints Row (2022)" takes almost ~8 sec to detect renderer (DX12)
+    int overlay_renderer_detector_timeout_sec = 30; // slow-starting games (e.g. A Hat in Time DX9) can take ~17 sec to present the first frame
     bool disable_overlay_achievement_notification = false;
     bool disable_overlay_friend_notification = false;
     bool disable_overlay_achievement_progress = true;

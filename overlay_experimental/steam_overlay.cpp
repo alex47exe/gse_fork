@@ -747,24 +747,26 @@ void Steam_Overlay::cleanup_renderer_hook()
 
 bool Steam_Overlay::renderer_hook_proc()
 {
-    // Drive the detection. It returns false while it still needs to run, and true once it
-    // has finished, whether or not a renderer was found.
-    const bool detection_done = InGameOverlay::DetectRenderer(/*restart*/ false);
+    // DetectRenderer() returns true while it still wants to be polled, and false once
+    // detection has finished, whether or not a renderer was found.
+    const bool detection_in_progress = InGameOverlay::DetectRenderer(/*restart*/ false);
 
-    if (renderer_hook_timeout_ctr > 0 && !detection_done) {
+    if (detection_in_progress && renderer_hook_timeout_ctr > 0) {
+        --renderer_hook_timeout_ctr;
         return false;
     }
 
-    // Fetch the hook before releasing the detector: FreeDetector() destroys the detector
-    // (and its hooks), so GetDetectedRenderer() has to be queried while it is still alive.
+    // Fetch the hook before releasing the detector: FreeDetector() destroys the detector.
     InGameOverlay::RendererHook_t* detected_renderer =
-        detection_done ? InGameOverlay::GetDetectedRenderer() : nullptr;
+        (!detection_in_progress && renderer_hook_timeout_ctr > 0)
+            ? InGameOverlay::GetDetectedRenderer()
+            : nullptr;
 
     // free detector resources and check for failure
     cleanup_renderer_hook();
     // exit on failure
     // again check for 'setup_overlay_called' to be extra sure that the overlay wasn't deinitialized
-    if (!setup_overlay_called || !detection_done || renderer_hook_timeout_ctr <= 0) {
+    if (!setup_overlay_called || !detected_renderer) {
         PRINT_DEBUG("failed to detect renderer, ctr=%i, overlay was set up=%i",
             renderer_hook_timeout_ctr, (int)setup_overlay_called
         );
@@ -774,10 +776,6 @@ bool Steam_Overlay::renderer_hook_proc()
     // do a one time initialization
     // std::lock_guard<std::recursive_mutex> lock(overlay_mutex);
     _renderer = detected_renderer;
-    if (!_renderer) { // is this even possible?
-        PRINT_DEBUG("renderer hook was null!");
-        return true;
-    }
     PRINT_DEBUG("got renderer hook %p for '%s'", _renderer, _renderer->GetLibraryName());
 
     // note: make sure to load all relevant strings before creating the font(s), otherwise some glyphs ranges will be missing
@@ -1672,6 +1670,10 @@ bool Steam_Overlay::submit_notification(
             // non-interactive, no input stealing
         break;
 
+        case notification_type::lobby_status:
+            // non-interactive, no input stealing
+        break;
+
         case notification_type::friend_lobby_available:
             obscure_game_input(true);
         break;
@@ -2227,6 +2229,10 @@ void Steam_Overlay::set_next_notification_pos(std::pair<float, float> scrn_size,
         noti_height = friend_header_height + lk_msg_height + settings->overlay_appearance.font_size + global_style.WindowPadding.y;
     }
     break;
+    case notification_type::lobby_status:
+        pos = settings->overlay_appearance.chat_msg_pos;
+        noti_height += friend_header_height;
+    break;
     default: PRINT_DEBUG("ERROR: unhandled notification type %i", (int)noti.type); break;
     }
     // add some y padding for niceness
@@ -2612,6 +2618,7 @@ void Steam_Overlay::build_notifications(float width, float height)
 
                 case notification_type::auto_accept_invite:
                 case notification_type::screenshot:
+                case notification_type::lobby_status:
                     ImGui::TextWrapped("%s", it->message.c_str());
                 break;
 
@@ -2799,6 +2806,7 @@ void Steam_Overlay::build_notifications(float width, float height)
                 case notification_type::message:
                 case notification_type::lobby_join_request_response:
                 case notification_type::lobby_kicked:
+                case notification_type::lobby_status:
                 case notification_type::screenshot:
                     // nothing
                 break;
@@ -4074,6 +4082,7 @@ void Steam_Overlay::render_main_window()
                         ImGui::TextColored(TC(ImVec4(0.6f, 0.8f, 1.0f, 1.0f)), "%s", server_line.c_str());
                     }
                 }
+            }
 
             if (settings->record_playtime && playtime_counter && settings->overlay_appearance.show_playtime_in_user_info) {
                 uint64_t session_sec = playtime_counter->session_seconds();
@@ -6314,8 +6323,6 @@ void Steam_Overlay::render_main_window()
     if (!show) {
         ShowOverlay(false);
     }
-
-}
 
 }
 
