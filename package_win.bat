@@ -85,7 +85,7 @@ if exist "%ACHIVE_DIR%\" (
 )
 
 for %%A in ("%ACHIVE_DIR%") do (
-  md "%%~dpA"
+  if not exist "%%~dpA" md "%%~dpA"
 )
 
 set "ACHIVE_FILE="
