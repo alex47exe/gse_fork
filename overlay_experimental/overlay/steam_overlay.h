@@ -678,6 +678,7 @@ public:
     int  Bridge_GetLanguageName(int index, char *out, int out_size) const;
     int  Bridge_SetLanguageIndex(int index);
     int  Bridge_SetUsername(const char *name);
+    void set_overlay_language_index(int language);
 
     // Color-space controls (ABI v18).
     int  Bridge_GetColorSpaceSettings(int *override_mode, int *sdr_white_nits, int *hlg_peak_nits) const;

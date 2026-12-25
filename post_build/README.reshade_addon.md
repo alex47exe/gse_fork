@@ -22,7 +22,8 @@ ReShade's loader (`source/addon_manager.cpp`) accepts only `.addon` on **any** a
 - **Shift+Tab** by default — toggles the main overlay. The combination is configurable: set `key_combo` in `configs.overlay.ini` (see the example file for the accepted syntax).
 - Screenshots use `screenshot_combo` (default `f12`).
 - The addon renders notifications, achievement icons, stats HUD, friends list, settings, the screenshot gallery, and the SCE asset browser — all through ReShade's ImGui integration.
-- A settings tab ("GSE Overlay Settings") also appears inside ReShade's own overlay panel. Username and overlay language can be edited there, and `SaveSettings` writes them back.
+- A settings tab ("GSE Overlay Settings") also appears inside ReShade's own overlay panel. Username and overlay language can be edited there, and `SaveSettings` writes them back. The overlay language is independent from the game language in `configs.user.ini`, changes from either overlay's settings are picked up immediately by both overlays, and it is persisted under `[overlay::general] language` in `configs.overlay.ini`.
+- Localized labels are rendered with ReShade's ImGui font. For non-Latin languages (especially CJK, Thai, or Arabic), make sure ReShade's `Font` setting points to a font that contains those glyphs.
 
 ## How it talks to the emu
 

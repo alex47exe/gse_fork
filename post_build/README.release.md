@@ -294,6 +294,7 @@ This is made possible using the amazing third-party library `Ingame Overlay proj
 The overlay can be enabled by modifying `configs.overlay.ini` and setting `enable_experimental_overlay=1`  
 Use `SHIFT-TAB` to open the overlay, or set a different combination with `key_combo` in the same file  
 Screenshots use `screenshot_combo` (default `f12`)  
+The overlay UI language is configured independently with `language` in `[overlay::general]` of `configs.overlay.ini` and changes from the overlay settings window refresh immediately; if not set, it inherits the game language from `configs.user.ini`, which may require a game restart to apply
 
 This feature is **highly experimental** and might cause crashes or other problems 
 

@@ -2126,6 +2126,18 @@ static void parse_overlay_general_config(class Settings *settings_client, class 
     settings_client->enable_overlay_bridge = ini.GetBoolValue("overlay::reshade", "enable_experimental_bridge", settings_client->enable_overlay_bridge);
     settings_server->enable_overlay_bridge = ini.GetBoolValue("overlay::reshade", "enable_experimental_bridge", settings_server->enable_overlay_bridge);
 
+    {
+        const char *overlay_lang_raw = ini.GetValue("overlay::general", "language", "");
+        if (overlay_lang_raw && overlay_lang_raw[0]) {
+            std::string overlay_lang = common_helpers::to_lower(common_helpers::string_strip(overlay_lang_raw));
+            if (!overlay_lang.empty()) {
+                settings_client->set_overlay_language(overlay_lang.c_str());
+                settings_server->set_overlay_language(overlay_lang.c_str());
+                PRINT_DEBUG("Setting overlay language to '%s'", overlay_lang.c_str());
+            }
+        }
+    }
+
     settings_client->disable_overlay_activated_callback = ini.GetBoolValue("overlay::general", "disable_overlay_activated_callback", settings_client->disable_overlay_activated_callback);
     settings_server->disable_overlay_activated_callback = ini.GetBoolValue("overlay::general", "disable_overlay_activated_callback", settings_server->disable_overlay_activated_callback);
 
@@ -2769,7 +2781,7 @@ uint32 create_localstorage_settings(Settings **settings_client_out, Settings **s
     // listen port
     settings_client->set_port(port);
     settings_server->set_port(port);
-    // provide the original 'requested_language' value, which is not affected by the txt file, as the overlay language
+    // Default the overlay language to the original requested game language; configs.overlay.ini can override it later.
     settings_client->set_overlay_language(requested_language.c_str());
     settings_server->set_overlay_language(requested_language.c_str());
     // broadcasts list
@@ -2829,7 +2841,7 @@ uint32 create_localstorage_settings(Settings **settings_client_out, Settings **s
     return appid;
 }
 
-void save_global_settings(class Local_Storage *local_storage, const char *name, const char *language,
+void save_global_settings(class Local_Storage *local_storage, const char *name, const char *overlay_language,
     const Overlay_Appearance& overlay_appearance)
 {
     save_global_ini_value(
@@ -2838,12 +2850,12 @@ void save_global_settings(class Local_Storage *local_storage, const char *name, 
         "user::general", "account_name", IniValue(name),
         "user account name"
     );
-    
+
     save_global_ini_value(
         local_storage,
-        config_ini_user,
-        "user::general", "language", IniValue(language),
-        "the language reported to the game, default is 'english', check 'API language code' in https://partner.steamgames.com/doc/store/localization/languages"
+        config_ini_overlay,
+        "overlay::general", "language", IniValue(overlay_language),
+        "language used by the overlay UI only; the game language is 'language' in configs.user.ini"
     );
 
     static const char* swapchain_override_names[] = {

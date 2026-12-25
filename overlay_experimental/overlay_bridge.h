@@ -415,7 +415,7 @@ typedef int       (*pfn_GSE_OverlayBridge_GetExeName)(char *out, int out_size); 
 typedef int       (*pfn_GSE_OverlayBridge_GetGameServerInfo)(GSE_GameServerInfo *out);  /* returns 1 if game server active */
 
 /* Language */
-typedef int       (*pfn_GSE_OverlayBridge_GetLanguage)(void);  /* returns language index (0-30) for translations */
+typedef int       (*pfn_GSE_OverlayBridge_GetLanguage)(void);  /* returns 0-based translation language index; valid range is 0..GetLanguageCount()-1 */
 
 /* Settings read/write (key-value string pairs) */
 typedef int       (*pfn_GSE_OverlayBridge_GetOption)(int option_id);
