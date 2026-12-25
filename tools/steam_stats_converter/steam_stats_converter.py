@@ -25,6 +25,7 @@ GSE SAVE LAYOUT expected by --gse2st:
   <gse-dir>/achievements.json    {"ACH_NAME": {"earned": true/false, "earned_time": 1234567}}
   <gse-dir>/stats.json           [{"name": "stat", "type": "int|float|avgrate", "value": 42}, ...]
   <gse-dir>/stats/<stat_name>    legacy: raw 4-byte little-endian int32 or float32 (fallback only)
+  <gse-dir>/achievements.sets.json  optional native Steam groups (written by --st2gse when present)
 """
 
 import argparse
@@ -120,10 +121,11 @@ def _write_vdf_root(root_key: str, d: dict) -> bytes:
 
 class AchievementDef:
     __slots__ = ("api", "name", "desc", "hidden", "icon", "icon_gray",
-                 "prog_stat_name", "prog_min", "prog_max", "_group", "_bit")
+                 "prog_stat_name", "prog_min", "prog_max", "_group", "_bit",
+                 "groupid")
 
     def __init__(self, api, name, desc, hidden, icon, icon_gray,
-                 prog_stat_name, prog_min, prog_max, group, bit):
+                 prog_stat_name, prog_min, prog_max, group, bit, groupid=None):
         self.api            = api
         self.name           = name
         self.desc           = desc
@@ -135,6 +137,7 @@ class AchievementDef:
         self.prog_max       = prog_max
         self._group         = group    # str  (VDF group id)
         self._bit           = bit      # str  (bit index within group)
+        self.groupid        = groupid  # str  (native Steam achievement group id or None)
 
 
 class StatDef:
@@ -146,6 +149,33 @@ class StatDef:
         self.default = default
         self.max_val = max_val
         self._group  = group     # str
+
+
+# Steam's ESteamUserStatType numeric IDs (also stored as "type_int" in schemas)
+_SCHEMA_TYPE_BY_ID = {
+    1: "INT",
+    2: "FLOAT",
+    3: "AVGRATE",
+    4: "ACHIEVEMENTS",
+    5: "GROUPACHIEVEMENTS",
+}
+_KNOWN_SCHEMA_TYPES = set(_SCHEMA_TYPE_BY_ID.values())
+
+
+def _schema_stat_type(node: dict) -> str:
+    """Resolve a schema stat type from its string or numeric representation."""
+    for key in ("type", "type_int"):
+        raw = node.get(key)
+        if isinstance(raw, str):
+            value = raw.strip().upper()
+            if value in _KNOWN_SCHEMA_TYPES:
+                return value
+        elif isinstance(raw, int) and not isinstance(raw, bool):
+            mapped = _SCHEMA_TYPE_BY_ID.get(raw)
+            if mapped:
+                return mapped
+    raw = node.get("type", "")
+    return raw.strip().upper() if isinstance(raw, str) else ""
 
 
 def parse_schema(schema_path: str, lang: str = "english") -> tuple[int, list, list]:
@@ -175,9 +205,9 @@ def parse_schema(schema_path: str, lang: str = "english") -> tuple[int, list, li
     for gid, gval in stats_node.items():
         if not isinstance(gval, dict):
             continue
-        gtype = gval.get("type", "").upper()
+        gtype = _schema_stat_type(gval)
 
-        if gtype == "ACHIEVEMENTS":
+        if gtype in ("ACHIEVEMENTS", "GROUPACHIEVEMENTS"):
             bits = gval.get("bits", {})
             for bit, bval in bits.items():
                 if not isinstance(bval, dict):
@@ -210,6 +240,7 @@ def parse_schema(schema_path: str, lang: str = "english") -> tuple[int, list, li
                     prog_stat_name=prog_stat,
                     prog_min=prog_min, prog_max=prog_max,
                     group=gid, bit=bit,
+                    groupid=(str(bval["groupid"]) if "groupid" in bval else None),
                 ))
         else:
             name    = gval.get("name", "stat_%s" % gid)
@@ -219,6 +250,54 @@ def parse_schema(schema_path: str, lang: str = "english") -> tuple[int, list, li
                                  max_val=max_val, group=gid))
 
     return appid, achievements, stats
+
+
+def parse_schema_groups(schema_path: str,
+                        achievements: list[AchievementDef] | None = None) -> list[dict]:
+    """Read native Steam achievement group definitions and their members."""
+    data = Path(schema_path).read_bytes()
+    raw, _ = parse_vdf(data)
+    app_node = next(iter(raw.values()), {})
+    groups_node = app_node.get("groups", {}) if isinstance(app_node, dict) else {}
+    if not isinstance(groups_node, dict):
+        return []
+
+    if achievements is None:
+        _, achievements, _ = parse_schema(schema_path)
+
+    members: dict[str, list[str]] = {}
+    for ach in achievements:
+        if ach.groupid is not None:
+            members.setdefault(str(ach.groupid), []).append(ach.api)
+
+    groups: list[dict] = []
+    for gid, gval in groups_node.items():
+        if not isinstance(gval, dict):
+            continue
+        entry: dict = {
+            "groupid": str(gid),
+            "name": gval.get("name", ""),
+            "achievementApiNames": members.get(str(gid), []),
+        }
+        if "dlcappid" in gval:
+            try:
+                entry["dlcappid"] = int(gval["dlcappid"])
+            except (TypeError, ValueError):
+                pass
+        try:
+            entry["order"] = int(gval.get("order", int(gid)))
+        except (TypeError, ValueError):
+            entry["order"] = 0
+        groups.append(entry)
+
+    def _sort_key(g: dict):
+        gid = g["groupid"]
+        if gid.isdigit():
+            return (g.get("order", 0), 0, int(gid))
+        return (g.get("order", 0), 1, gid)
+
+    groups.sort(key=_sort_key)
+    return groups
 
 
 # ---------------------------------------------------------------------------
@@ -231,30 +310,106 @@ class UGSData:
     def __init__(self):
         # (group_str, bit_str) -> unix timestamp
         self.ach_times: dict[tuple[str, str], int] = {}
+        # group_str -> achievement bitmask (data field)
+        self.ach_masks: dict[str, int] = {}
         # group_str -> raw int value (stat groups only)
         self.stat_vals: dict[str, int] = {}
+        # group_str -> raw "data" field for every group
+        self.group_data: dict[str, int] = {}
 
 
-def parse_ugs(ugs_path: str) -> UGSData:
+def parse_ugs(ugs_path: str, ach_groups: set[str] | None = None) -> UGSData:
     data = Path(ugs_path).read_bytes()
     raw, _ = parse_vdf(data)
     cache  = raw.get("cache", {})
+    schema_ach_groups = {str(g) for g in (ach_groups or ())}
 
     result = UGSData()
     for gid, gval in cache.items():
         if gid in ("crc", "PendingChanges") or not isinstance(gval, dict):
             continue
-        raw_data    = gval.get("data", 0)
-        ach_section = gval.get("AchievementTimes")
+        raw_data = gval.get("data", 0)
+        try:
+            raw_int = int(raw_data)
+        except (TypeError, ValueError):
+            raw_int = 0
+        result.group_data[gid] = raw_int
 
-        if ach_section is not None:
-            if isinstance(ach_section, dict):
-                for bit_str, ts in ach_section.items():
-                    result.ach_times[(gid, bit_str)] = int(ts)
+        ach_section = gval.get("AchievementTimes")
+        has_ach_times = isinstance(ach_section, dict)
+        if has_ach_times:
+            for bit_str, ts in ach_section.items():
+                try:
+                    result.ach_times[(gid, str(bit_str))] = int(ts)
+                except (TypeError, ValueError):
+                    pass
+
+        if gid in schema_ach_groups or has_ach_times:
+            result.ach_masks[gid] = raw_int
         else:
-            result.stat_vals[gid] = int(raw_data) if isinstance(raw_data, (int, float)) else 0
+            result.stat_vals[gid] = raw_int
 
     return result
+
+
+def schema_ach_group_ids(achievements: list[AchievementDef]) -> set[str]:
+    return {str(a._group) for a in achievements}
+
+
+def achievement_progress_state(ugs: UGSData | None, group: str, bit: str) -> tuple[bool, int | None]:
+    """Return (earned, timestamp or None) from a bin bitmask and/or AchievementTimes."""
+    if ugs is None:
+        return False, None
+    group = str(group)
+    bit = str(bit)
+    ts = ugs.ach_times.get((group, bit))
+    mask = ugs.ach_masks.get(group, 0)
+    try:
+        bit_index = int(bit)
+    except ValueError:
+        bit_index = -1
+    bit_set = bit_index >= 0 and ((mask >> bit_index) & 1) != 0
+    if bit_set or ts is not None:
+        return True, ts
+    return False, None
+
+
+def _decode_stat_raw(raw: int, gtype: str) -> int | float:
+    if gtype in ("FLOAT", "AVGRATE"):
+        return struct.unpack("<f", struct.pack("<I", raw & 0xFFFFFFFF))[0]
+    return raw if raw < 0x80000000 else raw - 0x100000000
+
+
+def _achievement_progress_from_ugs(
+        ach: AchievementDef,
+        stat_by_name: dict[str, StatDef],
+        ugs: UGSData | None,
+        earned: bool) -> tuple[int | float, int | float] | None:
+    """Derive GSE progress/max_progress from the achievement's linked stat in the UGS bin."""
+    if not ach.prog_stat_name or ach.prog_max is None:
+        return None
+    try:
+        min_v = float(ach.prog_min if ach.prog_min is not None else 0)
+        max_v = float(ach.prog_max)
+    except (TypeError, ValueError):
+        return None
+    if max_v <= min_v:
+        return None
+
+    current = max_v if earned else min_v
+    stat = stat_by_name.get(str(ach.prog_stat_name).lower())
+    if not earned and stat is not None and ugs is not None:
+        raw = ugs.stat_vals.get(stat._group)
+        if raw is not None:
+            try:
+                current = float(_decode_stat_raw(raw, stat.gtype))
+            except (struct.error, ValueError):
+                current = min_v
+    current = max(min_v, min(current, max_v))
+
+    if float(min_v).is_integer() and max_v.is_integer() and current.is_integer():
+        return int(current), int(max_v)
+    return current, max_v
 
 
 # ---------------------------------------------------------------------------
@@ -360,11 +515,12 @@ def cmd_info(appid: int, steamid64: int | None,
         sys.exit("[error] Schema file not found for appid %d" % appid)
 
     _, achievements, stats = parse_schema(str(schema_path), lang)
+    native_groups = parse_schema_groups(str(schema_path), achievements)
 
     ugs: UGSData | None = None
     ugs_path = find_ugs(appid, steamid64, steam_root)
     if ugs_path:
-        ugs = parse_ugs(str(ugs_path))
+        ugs = parse_ugs(str(ugs_path), schema_ach_group_ids(achievements))
 
     # stat API name -> current int value
     stat_val_by_name: dict[str, int] = {}
@@ -376,11 +532,13 @@ def cmd_info(appid: int, steamid64: int | None,
 
     total  = len(achievements)
     earned = sum(1 for a in achievements
-                 if ugs and (a._group, a._bit) in ugs.ach_times)
+                 if achievement_progress_state(ugs, a._group, a._bit)[0])
 
     print("App %d  |  %d / %d achievements (%.0f%%)" % (
         appid, earned, total, earned / total * 100 if total else 0))
     print("Schema   : %s" % schema_path)
+    if native_groups:
+        print("Groups   : %d native achievement group(s)" % len(native_groups))
     if ugs_path:
         print("User data: %s" % ugs_path)
     else:
@@ -393,12 +551,12 @@ def cmd_info(appid: int, steamid64: int | None,
     print("-" * 122)
 
     for a in achievements:
-        ts     = ugs.ach_times.get((a._group, a._bit)) if ugs else None
-        status = "EARNED" if ts else ("LOCKED[H]" if a.hidden else "LOCKED")
+        earned, ts = achievement_progress_state(ugs, a._group, a._bit)
+        status = "EARNED" if earned else ("LOCKED[H]" if a.hidden else "LOCKED")
         date   = datetime.datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M") if ts else ""
 
         prog_str = ""
-        if a.prog_stat_name and not ts and ugs:
+        if a.prog_stat_name and not earned and ugs:
             cur = stat_val_by_name.get(a.prog_stat_name, 0)
             try:
                 mx   = int(a.prog_max)
@@ -406,7 +564,7 @@ def cmd_info(appid: int, steamid64: int | None,
                 prog_str = "%d/%d [%s] %.0f%%" % (cur, mx, _bar(cur, mx), pct)
             except (TypeError, ValueError):
                 prog_str = "cur=%s" % cur
-        elif ts:
+        elif earned:
             prog_str = "100%"
 
         print("%-38s %-40s %-9s  %-24s  %s" % (
@@ -450,7 +608,8 @@ def cmd_st2gse(appid: int, steamid64: int | None,
             appid, steamid64))
 
     _, achievements, stats = parse_schema(str(schema_path), lang)
-    ugs = parse_ugs(str(ugs_path))
+    native_groups = parse_schema_groups(str(schema_path), achievements)
+    ugs = parse_ugs(str(ugs_path), schema_ach_group_ids(achievements))
 
     print("Schema  : %s" % schema_path)
     print("UGS     : %s" % ugs_path)
@@ -462,18 +621,25 @@ def cmd_st2gse(appid: int, steamid64: int | None,
     # achievements.json — complete manifest sorted by (_group int, _bit int)
     # all defined achievements present; earned ones get their timestamp, others get earned=false
     sorted_achs = sorted(achievements, key=lambda a: (int(a._group), int(a._bit)))
+    stat_by_name = {s.name.lower(): s for s in stats}
     user_achs: dict[str, dict] = {}
     earned_count = 0
     for a in sorted_achs:
-        ts = ugs.ach_times.get((a._group, a._bit))
-        if ts is not None:
-            user_achs[a.api] = {"earned": True, "earned_time": ts, "_group": a._group, "_bit": a._bit}
+        earned, ts = achievement_progress_state(ugs, a._group, a._bit)
+        entry = {"earned": False, "earned_time": 0, "_group": a._group, "_bit": a._bit}
+        progress = _achievement_progress_from_ugs(a, stat_by_name, ugs, earned)
+        if progress is not None:
+            entry["progress"], entry["max_progress"] = progress
+        if earned:
+            earned_time = ts if ts is not None else 0
+            entry["earned"] = True
+            entry["earned_time"] = earned_time
             earned_count += 1
             if verbose:
-                dt = datetime.datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S")
+                dt = (datetime.datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S")
+                      if ts else "(no timestamp)")
                 print("  [ach] %-35s  %s  %s" % (a.api, dt, ("(%s)" % a.name) if a.name else ""))
-        else:
-            user_achs[a.api] = {"earned": False, "earned_time": 0, "_group": a._group, "_bit": a._bit}
+        user_achs[a.api] = entry
 
     if sorted_achs:
         (out_dir / "achievements.json").write_text(
@@ -481,6 +647,13 @@ def cmd_st2gse(appid: int, steamid64: int | None,
         print("[+] achievements.json  ->  %d / %d earned" % (earned_count, len(sorted_achs)))
     else:
         print("[i] achievements.json  ->  skipped (no achievements in schema)")
+
+    groups_path = out_dir / "achievements.sets.json"
+    if native_groups:
+        groups_path.write_text(json.dumps(native_groups, indent=2), encoding="utf-8")
+        print("[+] achievements.sets.json -> %d native group(s)" % len(native_groups))
+    elif groups_path.exists():
+        groups_path.unlink()
 
     # stats.json — all stats sorted by integer group ID; avgrate includes count/sessionlength
     stats_arr = []
@@ -586,6 +759,7 @@ def cmd_gse2st(appid: int, steamid64: int,
 
     # Build groups from JSON data (schema + user saves)
     groups: dict[str, dict] = {}
+    ach_group_ids: set[str] = set()
 
     for api, ach_data in user_achs.items():
         if not ach_data.get("earned", False):
@@ -600,12 +774,17 @@ def cmd_gse2st(appid: int, steamid64: int,
                     print("  [warn] achievement '%s' not in schema/json, skipping" % api)
                 continue
             gid, bit_str = a._group, a._bit
-        ts  = int(ach_data.get("earned_time", 0))
+        try:
+            ts = int(ach_data.get("earned_time", 0) or 0)
+        except (TypeError, ValueError):
+            ts = 0
         bit = int(bit_str)
+        ach_group_ids.add(gid)
         if gid not in groups:
-            groups[gid] = {"data": 0, "AchievementTimes": {}}
+            groups[gid] = {"data": 0}
         groups[gid]["data"] |= (1 << bit)
-        groups[gid]["AchievementTimes"][bit_str] = ts
+        if ts:
+            groups[gid].setdefault("AchievementTimes", {})[bit_str] = ts
         if verbose:
             print("  [ach] %-35s  group=%s bit=%s ts=%d" % (api, gid, bit_str, ts))
 
@@ -632,13 +811,14 @@ def cmd_gse2st(appid: int, steamid64: int,
         if data_val == 0:
             continue  # skip zero groups to match Steam / write_ugs_bin behaviour
         node: dict[str, Any] = {"data": data_val}
-        ach_times = g.get("AchievementTimes")
-        if ach_times is not None:
+        if gid in ach_group_ids:
             node["pendingbits"] = data_val  # all unlocked bits are pending
-            node["AchievementTimes"] = {
-                k: ach_times[k]
-                for k in sorted(ach_times, key=lambda x: int(x))
-            }
+            ach_times = g.get("AchievementTimes")
+            if ach_times:
+                node["AchievementTimes"] = {
+                    k: ach_times[k]
+                    for k in sorted(ach_times, key=lambda x: int(x))
+                }
         cache[gid] = node
 
     # Recompute PendingChanges: count all groups (dicts) with non-zero data

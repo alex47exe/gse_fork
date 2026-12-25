@@ -18,7 +18,26 @@
 #include "dll/steam_user_stats.h"
 #include <curl/curl.h>
 #include <ctime>
+#include <filesystem>
+#include <fstream>
 #include <random>
+
+static bool is_raw_steamhunters_groups_json(const nlohmann::json &j)
+{
+    return j.is_object() && j.contains("groups") && j["groups"].is_array();
+}
+
+static bool is_valid_achievement_groups_json(const nlohmann::json &j, bool allow_raw_steamhunters)
+{
+    return j.is_array() || (allow_raw_steamhunters && is_raw_steamhunters_groups_json(j));
+}
+
+static nlohmann::json extract_achievement_groups_array(const nlohmann::json &j, bool allow_raw_steamhunters)
+{
+    if (j.is_array()) return j;
+    if (allow_raw_steamhunters && is_raw_steamhunters_groups_json(j)) return j["groups"];
+    return nlohmann::json();
+}
 
 
 // --- achievement_trigger ---
@@ -279,6 +298,149 @@ void Steam_User_Stats::load_achievements_db()
             }
         }
     }
+
+    load_schema_achievement_groups();
+}
+
+void Steam_User_Stats::sync_achievement_group_file_to_save_folder(const std::string &file, const nlohmann::json &source)
+{
+    nlohmann::json existing;
+    if (local_storage->load_json_file("", file, existing) && existing == source) return;
+
+    if (local_storage->write_json_file("", file, source)) {
+        PRINT_DEBUG("achievement groups sync: updated save-folder %s", file.c_str());
+    } else {
+        PRINT_DEBUG("achievement groups sync: failed to update save-folder %s", file.c_str());
+    }
+}
+
+void Steam_User_Stats::sync_achievement_group_files_to_save_folder()
+{
+    const std::string settings_path = Local_Storage::get_game_settings_path();
+    for (const char *file : { Settings::achievements_sets_file, Settings::achievements_sh_file }) {
+        const std::string settings_file = settings_path + file;
+        std::error_code ec;
+        if (!std::filesystem::is_regular_file(std::filesystem::u8path(settings_file), ec)) continue;
+
+        const bool allow_raw_steamhunters = std::string(file) == Settings::achievements_sh_file;
+        nlohmann::json source;
+        if (!local_storage->load_json(settings_file, source)
+                || !is_valid_achievement_groups_json(source, allow_raw_steamhunters)) continue;
+        sync_achievement_group_file_to_save_folder(file, source);
+    }
+}
+
+void Steam_User_Stats::load_schema_achievement_groups()
+{
+    native_achievement_groups.clear();
+    has_schema_achievement_sets = false;
+
+    sync_achievement_group_files_to_save_folder();
+
+    nlohmann::json groups_json;
+    auto load_settings_json = [this](const std::string &file, bool allow_raw_steamhunters, nlohmann::json &out) -> bool {
+        nlohmann::json tmp;
+        if (!local_storage->load_json(Local_Storage::get_game_settings_path() + file, tmp)) {
+            return false;
+        }
+        tmp = extract_achievement_groups_array(tmp, allow_raw_steamhunters);
+        if (!tmp.is_array() || tmp.empty()) return false;
+        out = std::move(tmp);
+        return true;
+    };
+    auto load_save_json = [this](const std::string &file, bool allow_raw_steamhunters, nlohmann::json &out) -> bool {
+        nlohmann::json tmp;
+        if (!local_storage->load_json_file("", file, tmp)) {
+            return false;
+        }
+        tmp = extract_achievement_groups_array(tmp, allow_raw_steamhunters);
+        if (!tmp.is_array() || tmp.empty()) return false;
+        out = std::move(tmp);
+        return true;
+    };
+    auto load_memory_json = [this](nlohmann::json &out) -> bool {
+        if (settings->schema_achievement_groups_json_str.empty()) return false;
+        try {
+            nlohmann::json tmp = nlohmann::json::parse(settings->schema_achievement_groups_json_str);
+            if (!tmp.is_array() || tmp.empty()) return false;
+            out = std::move(tmp);
+            return true;
+        } catch (...) {
+            return false;
+        }
+    };
+
+    if (load_settings_json(Settings::achievements_sets_file, false, groups_json)
+            || load_save_json(Settings::achievements_sets_file, false, groups_json)
+            || load_memory_json(groups_json)) {
+        has_schema_achievement_sets = true;
+    } else if (!load_settings_json(Settings::achievements_sh_file, true, groups_json)
+            && !load_save_json(Settings::achievements_sh_file, true, groups_json)) {
+        return;
+    }
+
+    auto read_int = [](const nlohmann::json &obj, const char *key, int fallback) -> int {
+        if (!obj.contains(key)) return fallback;
+        const auto &value = obj[key];
+        try {
+            if (value.is_number_integer())  return value.get<int>();
+            if (value.is_number_unsigned()) return static_cast<int>(value.get<uint64_t>());
+            if (value.is_number_float())    return static_cast<int>(value.get<double>());
+            if (value.is_string())          return std::stoi(value.get<std::string>());
+        } catch (...) {}
+        return fallback;
+    };
+
+    int parsed_index = 0;
+    for (const auto &entry_json : groups_json) {
+        const int current_index = parsed_index++;
+        if (!entry_json.is_object()) continue;
+        SteamHunters_AchievementGroup grp{};
+        grp.groupid = std::to_string(current_index + 1);
+
+        if (entry_json.contains("groupid")) {
+            const auto &v = entry_json["groupid"];
+            if (v.is_string())              grp.groupid = v.get<std::string>();
+            else if (v.is_number_integer()) grp.groupid = std::to_string(v.get<int64_t>());
+            else if (v.is_number_unsigned()) grp.groupid = std::to_string(v.get<uint64_t>());
+        }
+        grp.dlcAppId = read_int(entry_json, "dlcappid", read_int(entry_json, "dlcAppId", 0));
+        grp.order = read_int(entry_json, "order", current_index);
+        grp.name = get_value_for_language(entry_json, "name", settings->get_language());
+        grp.dlcAppName = get_value_for_language(entry_json, "dlcAppName", settings->get_language());
+        if (grp.dlcAppName.empty()) grp.dlcAppName = grp.name;
+        if (grp.name.empty()) grp.name = grp.dlcAppName;
+        if (grp.dlcAppName.empty()) {
+            grp.dlcAppName = "Group " + grp.groupid;
+        }
+        if (entry_json.contains("achievementApiNames") && entry_json["achievementApiNames"].is_array()) {
+            for (const auto &api_name : entry_json["achievementApiNames"]) {
+                if (api_name.is_string()) grp.achievementApiNames.push_back(api_name.get<std::string>());
+            }
+        }
+        native_achievement_groups.push_back(std::move(grp));
+    }
+
+    std::stable_sort(native_achievement_groups.begin(), native_achievement_groups.end(),
+                     [](const SteamHunters_AchievementGroup &a, const SteamHunters_AchievementGroup &b) {
+        if (a.order != b.order) return a.order < b.order;
+        try { return std::stoi(a.groupid) < std::stoi(b.groupid); } catch (...) { return a.groupid < b.groupid; }
+    });
+
+    PRINT_DEBUG("load_schema_achievement_groups: loaded %zu groups (native sets=%s)",
+                native_achievement_groups.size(), has_schema_achievement_sets ? "yes" : "no");
+}
+
+bool Steam_User_Stats::HasAchievementGroups() const
+{
+    if (!native_achievement_groups.empty()) return true;
+    return steamhunters_data_populated && !steamhunters_achievement_groups.empty();
+}
+
+const std::vector<Steam_User_Stats::SteamHunters_AchievementGroup>& Steam_User_Stats::GetAchievementGroups() const
+{
+    if (!native_achievement_groups.empty()) return native_achievement_groups;
+    return steamhunters_achievement_groups;
 }
 
 void Steam_User_Stats::load_achievements()
@@ -460,6 +622,10 @@ void Steam_User_Stats::write_ugs_bin()
     std::map<std::string, std::map<int, uint32_t>> ach_groups;
     std::set<std::string> ach_group_ids;
 
+    // Groups previously loaded from the UGS bin are achievement groups even if the
+    // current schema no longer defines them; never serialize their bitmasks as stats.
+    for (const auto &[group, _] : ugs_ach_times_cache) ach_group_ids.insert(group);
+
     for (const auto &ach_def : defined_achievements) {
         if (!ach_def.is_object()) continue;
         const std::string group    = ach_def.value("_group", std::string{});
@@ -480,26 +646,33 @@ void Steam_User_Stats::write_ugs_bin()
     }
 
     // --- 2. Stat groups: group_id -> raw uint32 value ---
+    // Start from the existing UGS bin so stats not touched in this session (and
+    // groups unknown to the schema) survive a rewrite.
     std::map<std::string, uint32_t> stat_groups;
+    for (const auto &[group, raw] : ugs_stat_cache) {
+        if (!ach_group_ids.count(group)) stat_groups[group] = raw;
+    }
     for (const auto &[stat_name, group] : stat_name_to_gid) {
         if (ach_group_ids.count(group)) continue; // achievement groups handled separately
         uint32_t raw = 0; bool found = false;
-        char buf[4] = {};
-        if (local_storage->get_data(Local_Storage::stats_storage_folder, stat_name, buf, 4) == 4) {
-            memcpy(&raw, buf, 4);
+        // In-memory values are authoritative: SetStat and GetStat's UGS fallback
+        // update them, while legacy stats/<name> files may be stale.
+        auto ci = stats_cache_int.find(stat_name);
+        if (ci != stats_cache_int.end()) {
+            memcpy(&raw, &ci->second, sizeof(raw));
             found = true;
         } else {
-            // File absent (e.g. no_write_user_stats_files): fall back to in-memory cache
-            auto ci = stats_cache_int.find(stat_name);
-            if (ci != stats_cache_int.end()) {
-                memcpy(&raw, &ci->second, sizeof(raw));
+            auto cf = stats_cache_float.find(stat_name);
+            if (cf != stats_cache_float.end()) {
+                memcpy(&raw, &cf->second, sizeof(raw));
                 found = true;
-            } else {
-                auto cf = stats_cache_float.find(stat_name);
-                if (cf != stats_cache_float.end()) {
-                    memcpy(&raw, &cf->second, sizeof(raw));
-                    found = true;
-                }
+            }
+        }
+        if (!found && !stat_groups.count(group)) {
+            char buf[4] = {};
+            if (local_storage->get_data(Local_Storage::stats_storage_folder, stat_name, buf, 4) == 4) {
+                memcpy(&raw, buf, 4);
+                found = true;
             }
         }
         if (found) stat_groups[group] = raw;
@@ -1399,6 +1572,8 @@ void Steam_User_Stats::update_user_achievements_with_global_percent()
 
 // Async fetch of SteamHunters achievement groups and all per-achievement metadata.
 // Results are cached on disk as achievements_sh.json (next to achievements.json).
+// If no native achievements.sets.json is available, SteamHunters groups are also
+// written to achievements.sh.json as raw prettified SteamHunters API JSON for fallback use.
 // Cache TTL is governed by settings->achievements_cache_ttl (default 86400 s).
 void Steam_User_Stats::RequestSteamHuntersData()
 {
@@ -1410,8 +1585,9 @@ void Steam_User_Stats::RequestSteamHuntersData()
 
     uint64 app_id = settings->get_local_game_id().AppID();
     int64_t cache_ttl = (int64_t)settings->achievements_cache_ttl;
+    const bool use_steamhunters_groups = !has_schema_achievement_sets;
 
-    std::thread([this, app_id, cache_ttl]() {
+    std::thread([this, app_id, cache_ttl, use_steamhunters_groups]() {
 
         // --- helper: simple blocking GET via curl ---
         auto curl_get = [](const std::string &url) -> std::string {
@@ -1468,8 +1644,32 @@ void Steam_User_Stats::RequestSteamHuntersData()
             return data;
         };
 
+        auto write_groups_fallback_file = [this](const nlohmann::json &raw_groups) {
+            if (!is_raw_steamhunters_groups_json(raw_groups) || raw_groups["groups"].empty()) return;
+
+            const std::string settings_file = Local_Storage::get_game_settings_path() + Settings::achievements_sh_file;
+            std::error_code ec;
+            const auto parent = std::filesystem::u8path(settings_file).parent_path();
+            if (std::filesystem::is_directory(parent, ec)) {
+                std::ofstream ofs(std::filesystem::u8path(settings_file),
+                                  std::ios::trunc | std::ios::out | std::ios::binary);
+                if (ofs) {
+                    ofs << raw_groups.dump(2) << '\n';
+                    PRINT_DEBUG("SteamHunters: wrote achievements.sh.json (%zu groups)", raw_groups["groups"].size());
+                    sync_achievement_group_file_to_save_folder(Settings::achievements_sh_file, raw_groups);
+                    return;
+                }
+            }
+            if (local_storage->write_json_file("", Settings::achievements_sh_file, raw_groups)) {
+                PRINT_DEBUG("SteamHunters: wrote save-folder achievements.sh.json (%zu groups)", raw_groups["groups"].size());
+            } else {
+                PRINT_DEBUG("SteamHunters: failed to write achievements.sh.json");
+            }
+        };
+
         std::vector<SteamHunters_AchievementGroup>          groups{};
         std::map<std::string, SteamHunters_AchievementData> ach_data{};
+        nlohmann::json                                      groups_raw{};
         bool loaded_from_cache = false;
 
         // ---- try loading from disk cache first ----
@@ -1480,10 +1680,17 @@ void Steam_User_Stats::RequestSteamHuntersData()
                     int64_t ts = cache.value("fetched_at", (int64_t)0);
                     int64_t now = (int64_t)std::time(nullptr);
                     if ((now - ts) < cache_ttl) {
-                        if (cache.contains("groups"))       groups    = parse_groups(cache["groups"]);
+                        bool cache_has_required_groups = !use_steamhunters_groups;
+                        if (use_steamhunters_groups && cache.contains("groups")
+                                && is_raw_steamhunters_groups_json(cache["groups"])) {
+                            groups_raw = cache["groups"];
+                            groups = parse_groups(groups_raw);
+                            cache_has_required_groups = true;
+                        }
                         if (cache.contains("achievements")) ach_data  = parse_achievements(cache["achievements"]);
-                        loaded_from_cache = true;
-                        PRINT_DEBUG("SteamHunters: loaded from cache (%zu groups, %zu achs)", groups.size(), ach_data.size());
+                        loaded_from_cache = cache_has_required_groups;
+                        PRINT_DEBUG("SteamHunters: loaded from cache (%zu groups, %zu achs, complete=%s)",
+                                    groups.size(), ach_data.size(), loaded_from_cache ? "yes" : "no");
                     } else {
                         PRINT_DEBUG("SteamHunters: cache expired (ttl=%llds), re-fetching", cache_ttl);
                     }
@@ -1493,11 +1700,10 @@ void Steam_User_Stats::RequestSteamHuntersData()
 
         // ---- fetch from network if cache miss or expired ----
         if (!loaded_from_cache && !settings->disable_networking && !settings->is_offline()) {
-            nlohmann::json groups_raw{};
             nlohmann::json achs_raw = nlohmann::json::array();
 
-            // 1. Groups
-            {
+            // 1. Groups (fallback only when native achievement sets are unavailable)
+            if (use_steamhunters_groups) {
                 std::string url = "https://steamhunters.com/api/GetAchievementGroups/v1?appid=" + std::to_string(app_id);
                 std::string body = curl_get(url);
                 if (!body.empty()) {
@@ -1538,6 +1744,10 @@ void Steam_User_Stats::RequestSteamHuntersData()
                 local_storage->write_json_file("", steamhunters_cache_file, cache);
                 PRINT_DEBUG("SteamHunters: cache saved");
             }
+        }
+
+        if (use_steamhunters_groups && !groups.empty()) {
+            write_groups_fallback_file(groups_raw);
         }
 
         // ---- commit results under lock ----

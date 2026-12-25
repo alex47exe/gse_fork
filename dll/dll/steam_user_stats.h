@@ -97,6 +97,7 @@ private:
     class Networking *network{};
     class RunEveryRunCB *run_every_runcb{};
     class Steam_Overlay* overlay{};
+    bool has_schema_achievement_sets{};
 
     std::vector<struct Steam_Leaderboard> cached_leaderboards{};
 
@@ -130,6 +131,9 @@ private:
     std::map<uint64, Steam_User_Stats_Data> received_user_stats_data;
 
     void load_achievements_db();
+    void load_schema_achievement_groups();
+    void sync_achievement_group_file_to_save_folder(const std::string &file, const nlohmann::json &source);
+    void sync_achievement_group_files_to_save_folder();
     void load_achievements();
     void load_user_stats_json();
     void save_achievements();
@@ -198,8 +202,10 @@ public:
     struct SteamHunters_AchievementGroup {
         std::string name{};                             // optional sub-group name (e.g. "Gwent")
         int         dlcAppId{};                         // DLC App ID (0 = base game)
-        std::string dlcAppName{};                       // DLC display name (empty = base game)
+        std::string dlcAppName{};                       // DLC/group display name (empty = base game)
         std::vector<std::string> achievementApiNames{}; // ordered list of achievement API names
+        std::string groupid{};                          // native schema groupid (empty for SteamHunters)
+        int         order{};                            // native schema display order
     };
     // Per-achievement metadata from SteamHunters /api/apps/{id}/achievements
     struct SteamHunters_AchievementData {
@@ -211,6 +217,7 @@ public:
         int   obtainability{};
     };
     std::vector<SteamHunters_AchievementGroup> steamhunters_achievement_groups{};
+    std::vector<SteamHunters_AchievementGroup> native_achievement_groups{}; // from UserGameStatsSchema groups
     std::map<std::string, SteamHunters_AchievementData> steamhunters_achievement_data{}; // keyed by apiName
     bool steamhunters_data_populated{false};
     bool steamhunters_data_fetching{false};
@@ -297,6 +304,10 @@ public:
     // Trigger an async fetch of SteamHunters achievement groups + global percentages.
     // Safe to call multiple times; will only fire once per object lifetime.
     void RequestSteamHuntersData();
+
+    // Native UserGameStatsSchema achievement groups take priority over SteamHunters groups.
+    bool HasAchievementGroups() const;
+    const std::vector<SteamHunters_AchievementGroup>& GetAchievementGroups() const;
 
     // Trigger an async fetch + disk cache of the SteamCardExchange game page HTML.
     // Raw HTML is stored in sce_html once complete. Same TTL as other caches.

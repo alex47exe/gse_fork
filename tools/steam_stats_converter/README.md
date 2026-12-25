@@ -18,10 +18,20 @@ Steam caches two files per game in `<Steam root>/appcache/stats/`:
 | `UserGameStatsSchema_<appid>.bin` | Achievement & stat **definitions** — names, types, bit-positions |
 | `UserGameStats_<steamid>_<appid>.bin` | Per-user **earned data** — which achievements are unlocked, timestamps, stat values |
 
-Both files use Valve's **binary KeyValues (VDF)** format.  
-Achievement groups store a 32-bit bitmask (`data`) plus an `AchievementTimes` sub-dict
-(`bit_index -> unix_timestamp`).  
+Both files use Valve's **binary KeyValues (VDF)** format.
+
+Achievement groups store a 32-bit bitmask (`data`) and may include an `AchievementTimes`
+sub-dict (`bit_index -> unix_timestamp`). A set bit in `data` marks the achievement as
+unlocked even when its timestamp entry is absent.
+
 Stat groups store the raw int32/float32 value in `data`.
+
+Schema stat types may be stored as a string (`ACHIEVEMENTS`, `INT`, …) or numerically
+(`type_int`: 1–5); both `ACHIEVEMENTS` and `GROUPACHIEVEMENTS` are supported.
+
+Native Steam achievement groups (`groups` in the schema plus per-achievement `groupid`)
+are parsed and written to `achievements.sets.json` by `--st2gse`. Per-achievement
+`groupid` fields are not duplicated in `achievements.json`.
 
 ### GSE format  (`steam_settings/` + save folder)
 
@@ -29,8 +39,9 @@ Stat groups store the raw int32/float32 value in `data`.
 |------|---------|
 | `steam_settings/achievements.json` | Achievement definitions (name, displayName, description, icons) |
 | `steam_settings/stats.json` | Stat definitions (name, type, default) |
-| `<save>/<appid>/achievements.json` | User earned data: `{"ACH_NAME": {"earned": true, "earned_time": 1234567890}}` |
+| `<save>/<appid>/achievements.json` | User earned data: `{"ACH_NAME": {"earned": true, "earned_time": 1234567890, "_group": "1", "_bit": "0", "progress": 42, "max_progress": 100}}` |
 | `<save>/<appid>/stats/<stat_name>` | Raw 4-byte int32 (INT) or float32 (FLOAT/AVGRATE) per stat |
+| `<save>/<appid>/achievements.sets.json` | Optional native Steam achievement groups when present in the schema |
 
 ---
 
@@ -86,6 +97,7 @@ python steam_stats_converter.py --appid 1234 --st2gse --out-dir "D:\saves\1234"
 gse_save/1234/
   achievements.json     <- GSE user achievements (earned + timestamps + _group/_bit)
   stats.json            <- GSE user stats (values + _group metadata)
+  achievements.sets.json <- native Steam groups (only when the schema defines them)
 ```
 
 Place these files into:

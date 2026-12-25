@@ -1107,11 +1107,56 @@ static uint64_t schema_fnv1a_64(const uint8_t *data, size_t len)
     return hash;
 }
 
-// Try to auto-generate steam_settings/achievements.json and steam_settings/stats.json
-// from a UserGameStatsSchema_<appid>.bin placed in the steam_settings folder.
-// - If neither JSON exists:           generate both.
-// - If only one is missing:           generate only the missing one.
-// - If the .bin changed (hash diff):  force-regenerate both and update the stored hash.
+// Steam schemas can describe a stat's type either as a string ("ACHIEVEMENTS",
+// "INT", ...) or numerically ("type_int": 1..5). Resolve both forms to a
+// lowercase canonical string so achievement groups are not mistaken for unknown stats.
+static std::string schema_stat_type_name(const nlohmann::json &node)
+{
+    auto type_from_int = [](int64_t type_int) -> const char * {
+        switch (type_int) {
+        case 1: return "int";
+        case 2: return "float";
+        case 3: return "avgrate";
+        case 4: return "achievements";
+        case 5: return "groupachievements";
+        default: return "";
+        }
+    };
+    auto normalize = [](std::string value) -> std::string {
+        std::transform(value.begin(), value.end(), value.begin(),
+                       [](unsigned char c){ return (unsigned char)std::tolower(c); });
+        return value;
+    };
+    auto is_known = [](const std::string &value) -> bool {
+        return value == "int" || value == "float" || value == "avgrate"
+            || value == "achievements" || value == "groupachievements";
+    };
+
+    for (const char *key : {"type", "type_int"}) {
+        if (!node.contains(key)) continue;
+        const auto &value = node[key];
+        if (value.is_string()) {
+            std::string resolved = normalize(value.get<std::string>());
+            if (is_known(resolved)) return resolved;
+        } else if (value.is_number_integer()) {
+            const char *resolved = type_from_int(value.get<int64_t>());
+            if (resolved[0]) return resolved;
+        } else if (value.is_number_unsigned()) {
+            const char *resolved = type_from_int(static_cast<int64_t>(value.get<uint64_t>()));
+            if (resolved[0]) return resolved;
+        }
+    }
+    if (node.contains("type") && node["type"].is_string()) {
+        return normalize(node["type"].get<std::string>());
+    }
+    return {};
+}
+
+// Try to auto-generate steam_settings/achievements.json, steam_settings/stats.json
+// and steam_settings/achievements.sets.json from a UserGameStatsSchema_<appid>.bin
+// placed in the steam_settings folder.
+// - If any JSON is missing:           generate the missing one.
+// - If the .bin changed (hash diff):  force-regenerate all and update the stored hash.
 // Hash is stored in UserGameStatsSchema_<appid>.bin.hash alongside the bin.
 static void try_gen_settings_from_schema_bin(class Settings *settings_client, class Settings *settings_server)
 {
@@ -1155,11 +1200,13 @@ static void try_gen_settings_from_schema_bin(class Settings *settings_client, cl
     const bool bin_changed      = (cur_hash != stored_hash);
     const bool ach_json_exists   = std::filesystem::exists(std::filesystem::u8path(settings_path + "achievements.json"));
     const bool stats_json_exists = std::filesystem::exists(std::filesystem::u8path(settings_path + "stats.json"));
+    const bool ach_groups_exists = std::filesystem::exists(std::filesystem::u8path(settings_path + Settings::achievements_sets_file));
     // Decide whether to write JSON files (skip if the user opted out)
-    const bool need_ach   = !settings_client->no_write_schema_achievements_json && (bin_changed || !ach_json_exists);
-    const bool need_stats = !settings_client->no_write_schema_stats_json         && (bin_changed || !stats_json_exists);
+    const bool need_ach        = !settings_client->no_write_schema_achievements_json && (bin_changed || !ach_json_exists);
+    const bool need_stats      = !settings_client->no_write_schema_stats_json         && (bin_changed || !stats_json_exists);
+    const bool need_ach_groups = !settings_client->no_write_schema_achievements_json && (bin_changed || !ach_groups_exists);
     // Always parse if any no-write flag is set (need cache for fallback) or if files must be written
-    const bool need_parse = need_ach || need_stats
+    const bool need_parse = need_ach || need_stats || need_ach_groups
                          || settings_client->no_write_schema_achievements_json
                          || settings_client->no_write_schema_stats_json;
     if (!need_parse) return;
@@ -1194,20 +1241,56 @@ static void try_gen_settings_from_schema_bin(class Settings *settings_client, cl
         if (v.is_number_float())    return std::to_string(v.get<double>());
         return "0";
     };
+    auto json_val_to_int = [](const nlohmann::json &v, int64_t fallback) -> int64_t {
+        try {
+            if (v.is_number_integer())  return v.get<int64_t>();
+            if (v.is_number_unsigned()) return static_cast<int64_t>(v.get<uint64_t>());
+            if (v.is_number_float())    return static_cast<int64_t>(v.get<double>());
+            if (v.is_string())          return std::stoll(v.get<std::string>());
+        } catch (...) {}
+        return fallback;
+    };
 
-    nlohmann::json achievements_arr = nlohmann::json::array();
-    nlohmann::json stats_arr        = nlohmann::json::array();
+    nlohmann::json achievements_arr      = nlohmann::json::array();
+    nlohmann::json stats_arr             = nlohmann::json::array();
+    nlohmann::json achievement_groups_arr = nlohmann::json::array();
     static const nlohmann::json empty_obj = nlohmann::json::object();
+    std::unordered_map<std::string, size_t> group_index_by_id;
+
+    if (app_node.contains("groups") && app_node["groups"].is_object()) {
+        for (const auto &[groupid, gval] : app_node["groups"].items()) {
+            if (!gval.is_object()) continue;
+
+            nlohmann::json group_name = gval.contains("name") ? gval["name"] : nlohmann::json(std::string{});
+            if (!group_name.is_string() && !group_name.is_object()) group_name = std::string{};
+
+            int64_t fallback_order = static_cast<int64_t>(achievement_groups_arr.size());
+            try { fallback_order = std::stoll(groupid); } catch (...) {}
+            const int64_t order = json_val_to_int(
+                gval.contains("order") ? gval["order"] : nlohmann::json(), fallback_order);
+
+            nlohmann::json group_entry = {
+                {"groupid", groupid},
+                {"name", group_name},
+                {"order", order},
+                {"achievementApiNames", nlohmann::json::array()},
+            };
+            if (gval.contains("dlcappid")) {
+                const int64_t dlc_appid = json_val_to_int(gval["dlcappid"], 0);
+                if (dlc_appid > 0) group_entry["dlcappid"] = dlc_appid;
+            }
+
+            group_index_by_id[groupid] = achievement_groups_arr.size();
+            achievement_groups_arr.push_back(std::move(group_entry));
+        }
+    }
 
     for (const auto &[gid, gval] : stats_node.items()) {
         if (!gval.is_object()) continue;
 
-        std::string gtype = gval.value("type", std::string{});
-        std::string gtype_upper = gtype;
-        std::transform(gtype_upper.begin(), gtype_upper.end(), gtype_upper.begin(),
-                       [](unsigned char c){ return (unsigned char)std::toupper(c); });
+        const std::string gtype = schema_stat_type_name(gval);
 
-        if (gtype_upper == "ACHIEVEMENTS") {
+        if (gtype == "achievements" || gtype == "groupachievements") {
             if (!gval.contains("bits") || !gval["bits"].is_object()) continue;
             const auto &bits = gval["bits"];
 
@@ -1266,6 +1349,16 @@ static void try_gen_settings_from_schema_bin(class Settings *settings_client, cl
                     }
                 }
 
+                if (bval.contains("groupid") && (bval["groupid"].is_string() || bval["groupid"].is_number())) {
+                    const std::string ach_groupid = json_val_to_str(bval["groupid"]);
+                    if (!ach_groupid.empty()) {
+                        auto group_it = group_index_by_id.find(ach_groupid);
+                        if (group_it != group_index_by_id.end()) {
+                            achievement_groups_arr[group_it->second]["achievementApiNames"].push_back(api_name);
+                        }
+                    }
+                }
+
                 achievements_arr.push_back(std::move(ach_entry));
             }
         } else {
@@ -1273,9 +1366,7 @@ static void try_gen_settings_from_schema_bin(class Settings *settings_client, cl
             const std::string stat_name = gval.value("name", std::string{});
             if (stat_name.empty()) continue;
 
-            std::string stat_type = gtype;
-            std::transform(stat_type.begin(), stat_type.end(), stat_type.begin(),
-                           [](unsigned char c){ return (unsigned char)std::tolower(c); });
+            const std::string &stat_type = gtype;
             if (stat_type != "int" && stat_type != "float" && stat_type != "avgrate") continue;
 
             const std::string default_val_raw = gval.contains("default")
@@ -1307,12 +1398,25 @@ static void try_gen_settings_from_schema_bin(class Settings *settings_client, cl
         return ga != gb ? ga < gb : ba < bb;
     });
 
+    // Sort native achievement groups by explicit order, then numeric group id
+    std::sort(achievement_groups_arr.begin(), achievement_groups_arr.end(),
+              [](const nlohmann::json &a, const nlohmann::json &b) {
+        const int64_t oa = a.value("order", int64_t(0));
+        const int64_t ob = b.value("order", int64_t(0));
+        if (oa != ob) return oa < ob;
+        const std::string ga = a.value("groupid", std::string{});
+        const std::string gb = b.value("groupid", std::string{});
+        try { return std::stoll(ga) < std::stoll(gb); } catch (...) { return ga < gb; }
+    });
+
     // Always populate the in-memory cache so load_achievements_db() and parse_stats()
     // can use it as a fallback when the JSON files are absent or intentionally not written.
     settings_client->schema_achievements_json_str = achievements_arr.dump();
     settings_server->schema_achievements_json_str = achievements_arr.dump();
     settings_client->schema_stats_json_str = stats_arr.dump();
     settings_server->schema_stats_json_str = stats_arr.dump();
+    settings_client->schema_achievement_groups_json_str = achievement_groups_arr.dump();
+    settings_server->schema_achievement_groups_json_str = achievement_groups_arr.dump();
 
     if (need_ach) {
         const std::string out_path = settings_path + "achievements.json";
@@ -1333,6 +1437,17 @@ static void try_gen_settings_from_schema_bin(class Settings *settings_client, cl
             PRINT_DEBUG("schema_gen: wrote stats.json (%zu entries)", stats_arr.size());
         } else {
             PRINT_DEBUG("schema_gen: failed to write stats.json");
+        }
+    }
+
+    if (need_ach_groups) {
+        const std::string out_path = settings_path + Settings::achievements_sets_file;
+        std::ofstream ofs(std::filesystem::u8path(out_path));
+        if (ofs) {
+            ofs << achievement_groups_arr.dump(2) << '\n';
+            PRINT_DEBUG("schema_gen: wrote achievements.sets.json (%zu entries)", achievement_groups_arr.size());
+        } else {
+            PRINT_DEBUG("schema_gen: failed to write achievements.sets.json");
         }
     }
 

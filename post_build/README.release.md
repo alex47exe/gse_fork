@@ -174,6 +174,12 @@ Create a file named `items.json` and/or `achievements.json` inside the `.\steam_
 
 An example can be found in `.\steam_settings.EXAMPLE` that works with Killing Floor 2.
 
+When the game's `UserGameStatsSchema_<appid>.bin` contains native Steam achievement groups, the emulator automatically generates `achievements.sets.json` next to `achievements.json` and `stats.json`. An example is available in `.\steam_settings.EXAMPLE\achievements.sets.EXAMPLE.json`.
+
+If no native `achievements.sets.json` is available, SteamHunters achievement groups are used as a fallback and cached as `achievements.sh.json` in the raw SteamHunters API response format. An example is available in `.\steam_settings.EXAMPLE\achievements.sh.EXAMPLE.json`.
+
+At each launch, if the `steam_settings` copies of `achievements.sets.json` or `achievements.sh.json` differ from the per-app save folder copies, the save folder copies are updated automatically.
+
 The `items.json` syntax is simple, you **MUST** validate your `.json` file before trying to run your game or you won't have any item in your inventory  
 Just look for "online json validator" on your web browser to validate your file.
 

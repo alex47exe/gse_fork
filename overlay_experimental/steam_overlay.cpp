@@ -4895,8 +4895,7 @@ void Steam_Overlay::render_main_window()
 
                 // ---- Tab bar: In Progress | My Achievements | [Groups] | Global Stats ----
                 Steam_User_Stats *steamUserStats_sh = get_steam_client()->steam_user_stats;
-                bool has_sh_groups = steamUserStats_sh->steamhunters_data_populated
-                                     && !steamUserStats_sh->steamhunters_achievement_groups.empty();
+                bool has_ach_groups = steamUserStats_sh && steamUserStats_sh->HasAchievementGroups();
                 if (ImGui::BeginTabBar("##ach_tabs")) {
                     if (ImGui::BeginTabItem("In Progress##ach_tab0")) {
                         ach_current_tab = 0;
@@ -4906,7 +4905,7 @@ void Steam_Overlay::render_main_window()
                         ach_current_tab = 1;
                         ImGui::EndTabItem();
                     }
-                    if (has_sh_groups) {
+                    if (has_ach_groups) {
                         if (ImGui::BeginTabItem("Groups##ach_tab2")) {
                             ach_current_tab = 2;
                             ImGui::EndTabItem();
@@ -4919,7 +4918,7 @@ void Steam_Overlay::render_main_window()
                     ImGui::EndTabBar();
                 }
                 // safety: if groups disappeared while on Groups tab, fall back
-                if (ach_current_tab == 2 && !has_sh_groups) ach_current_tab = 1;
+                if (ach_current_tab == 2 && !has_ach_groups) ach_current_tab = 1;
 
                 // ---- Search + sort controls ----
                 // measure button width to size the search box dynamically
@@ -5213,12 +5212,12 @@ void Steam_Overlay::render_main_window()
                     if (open_l) {
                         for (size_t si : locked) render_ach_item(achievements[si]);
                     }
-                } else if (ach_current_tab == 2 && has_sh_groups) {
+                } else if (ach_current_tab == 2 && has_ach_groups) {
                     // === GROUPED RENDER (Groups tab) ===
                     std::unordered_set<size_t> rendered_set;
                     std::unordered_set<size_t> filtered_set(filtered_idx.begin(), filtered_idx.end());
 
-                    for (const auto &grp : steamUserStats_sh->steamhunters_achievement_groups) {
+                    for (const auto &grp : steamUserStats_sh->GetAchievementGroups()) {
                         std::vector<size_t> grp_idx;
                         for (const auto &api_name : grp.achievementApiNames) {
                             auto it = ach_name_idx.find(api_name);
@@ -8268,12 +8267,12 @@ int Steam_Overlay::Bridge_GetAchievements(GSE_Achievement *out, int max_count)
 {
     std::lock_guard<std::recursive_mutex> lock(overlay_mutex);
 
-    // Build a map from achievement API name to group index
+    // Build a map from achievement API name to group index (native schema groups first)
     Steam_User_Stats *steamUserStats = get_steam_client()->steam_user_stats;
     std::unordered_map<std::string, int16_t> name_to_group;
-    if (steamUserStats && steamUserStats->steamhunters_data_populated) {
+    if (steamUserStats) {
         int16_t group_idx = 0;
-        for (const auto &grp : steamUserStats->steamhunters_achievement_groups) {
+        for (const auto &grp : steamUserStats->GetAchievementGroups()) {
             for (const auto &api_name : grp.achievementApiNames) {
                 name_to_group[api_name] = group_idx;
             }
@@ -8361,15 +8360,14 @@ int Steam_Overlay::Bridge_HasAchievementGroups()
 {
     Steam_User_Stats *steamUserStats = get_steam_client()->steam_user_stats;
     if (!steamUserStats) return 0;
-    return (steamUserStats->steamhunters_data_populated
-            && !steamUserStats->steamhunters_achievement_groups.empty()) ? 1 : 0;
+    return steamUserStats->HasAchievementGroups() ? 1 : 0;
 }
 
 int Steam_Overlay::Bridge_GetAchievementGroupCount()
 {
     Steam_User_Stats *steamUserStats = get_steam_client()->steam_user_stats;
-    if (!steamUserStats || !steamUserStats->steamhunters_data_populated) return 0;
-    return static_cast<int>(steamUserStats->steamhunters_achievement_groups.size());
+    if (!steamUserStats || !steamUserStats->HasAchievementGroups()) return 0;
+    return static_cast<int>(steamUserStats->GetAchievementGroups().size());
 }
 
 int Steam_Overlay::Bridge_GetAchievementGroups(GSE_AchievementGroup *out, int max_count)
@@ -8377,9 +8375,9 @@ int Steam_Overlay::Bridge_GetAchievementGroups(GSE_AchievementGroup *out, int ma
     if (!out || max_count <= 0) return 0;
 
     Steam_User_Stats *steamUserStats = get_steam_client()->steam_user_stats;
-    if (!steamUserStats || !steamUserStats->steamhunters_data_populated) return 0;
+    if (!steamUserStats || !steamUserStats->HasAchievementGroups()) return 0;
 
-    const auto &groups = steamUserStats->steamhunters_achievement_groups;
+    const auto &groups = steamUserStats->GetAchievementGroups();
     int count = (std::min)(max_count, static_cast<int>(groups.size()));
     for (int i = 0; i < count; ++i) {
         const auto &g = groups[i];

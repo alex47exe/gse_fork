@@ -1,0 +1,12 @@
+[
+  {
+    "groupid": "1",
+    "name": {
+      "english": "Example Group"
+    },
+    "order": 0,
+    "achievementApiNames": [
+      "Achievement_0"
+    ]
+  }
+]

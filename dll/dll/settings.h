@@ -385,6 +385,10 @@ public:
     // schema data cache: populated when schema bin is parsed; used as fallback when JSON files are absent
     std::string schema_achievements_json_str{}; // raw JSON string of parsed achievements schema
     std::string schema_stats_json_str{};        // raw JSON string of parsed stats schema
+    std::string schema_achievement_groups_json_str{}; // raw JSON string of parsed native achievement groups
+
+    static constexpr const char *achievements_sets_file = "achievements.sets.json";
+    static constexpr const char *achievements_sh_file = "achievements.sh.json";
 
     // whether to record playtime
     bool record_playtime = false;

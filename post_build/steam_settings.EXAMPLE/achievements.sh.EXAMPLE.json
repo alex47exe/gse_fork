@@ -1,0 +1,11 @@
+{
+  "groupBy": "dlcandupdate",
+  "groups": [
+    {
+      "name": "SteamHunters Group Example",
+      "achievementApiNames": [
+        "Achievement_0"
+      ]
+    }
+  ]
+}
