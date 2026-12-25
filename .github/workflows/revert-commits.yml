@@ -1,0 +1,102 @@
+name: "Revert commits"
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch to operate on (leave empty to use the branch selected above)"
+        required: false
+        type: string
+        default: ""
+      count:
+        description: "Number of commits to go back from the branch tip"
+        required: true
+        type: string
+        default: "1"
+      mode:
+        description: "revert = add one revert commit (safe); reset = drop commits and force-push (destructive)"
+        required: true
+        type: choice
+        options:
+          - revert
+          - reset
+        default: revert
+      push:
+        description: "Push the result to origin"
+        required: true
+        type: boolean
+        default: true
+      dry_run:
+        description: "Show what would happen without changing anything"
+        required: false
+        type: boolean
+        default: false
+      confirm_reset:
+        description: "Required for reset mode (destructive, rewrites history)"
+        required: false
+        type: boolean
+        default: false
+      runner:
+        description: "Runner label, e.g. ubuntu-latest or windows-latest"
+        required: false
+        type: string
+        default: "ubuntu-latest"
+  workflow_call:
+    inputs:
+      branch:
+        description: "Branch to operate on (leave empty to use the calling ref)"
+        required: false
+        type: string
+        default: ""
+      count:
+        description: "Number of commits to go back from the branch tip"
+        required: true
+        type: string
+      mode:
+        description: "revert or reset"
+        required: false
+        type: string
+        default: "revert"
+      push:
+        description: "Push the result to origin"
+        required: false
+        type: boolean
+        default: true
+      dry_run:
+        description: "Show what would happen without changing anything"
+        required: false
+        type: boolean
+        default: false
+      confirm_reset:
+        description: "Required for reset mode (destructive, rewrites history)"
+        required: false
+        type: boolean
+        default: false
+      runner:
+        description: "Runner label, e.g. ubuntu-latest or windows-latest"
+        required: false
+        type: string
+        default: "ubuntu-latest"
+    secrets:
+      token:
+        description: "Token with contents:write on the calling repository (defaults to github.token)"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  revert:
+    name: "Revert or reset ${{ inputs.count }} commit(s) using ${{ inputs.mode }} on ${{ inputs.branch || 'current branch' }}"
+    runs-on: ${{ inputs.runner }}
+    steps:
+      - name: "Revert or reset commits"
+        uses: "alex47exe/gse_fork/.github/actions/revert-commits@dev"
+        with:
+          count: ${{ inputs.count }}
+          mode: ${{ inputs.mode }}
+          branch: ${{ inputs.branch }}
+          push: ${{ inputs.push }}
+          dry_run: ${{ inputs.dry_run }}
+          confirm_reset: ${{ inputs.confirm_reset }}
+          token: ${{ secrets.token || github.token }}

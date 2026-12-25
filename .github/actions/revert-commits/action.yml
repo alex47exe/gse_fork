@@ -1,0 +1,96 @@
+name: "Revert commits"
+description: "Revert or reset the last N commits on a branch, on Linux, macOS and Windows runners."
+
+inputs:
+  count:
+    description: "Number of commits to go back from the branch tip"
+    required: true
+  mode:
+    description: "revert (default) adds one revert commit; reset drops the commits and force-pushes (destructive)"
+    required: false
+    default: "revert"
+  branch:
+    description: "Branch to operate on (default: the triggering ref)"
+    required: false
+    default: ""
+  push:
+    description: "Push the result to origin (true/false)"
+    required: false
+    default: "true"
+  dry_run:
+    description: "Show what would happen without changing anything (true/false)"
+    required: false
+    default: "false"
+  confirm_reset:
+    description: "Required for reset mode (true/false)"
+    required: false
+    default: "false"
+  token:
+    description: "Token used for checkout and push (default: github.token)"
+    required: false
+    default: ""
+  author_name:
+    description: "Author and committer name for the revert commit"
+    required: false
+    default: "github-actions[bot]"
+  author_email:
+    description: "Author and committer email for the revert commit"
+    required: false
+    default: "41898282+github-actions[bot]@users.noreply.github.com"
+
+runs:
+  using: "composite"
+  steps:
+    - name: "Checkout"
+      uses: "actions/checkout@v4"
+      with:
+        ref: ${{ inputs.branch }}
+        fetch-depth: 0
+        token: ${{ inputs.token || github.token }}
+
+    - name: "Revert or reset commits (Linux/macOS)"
+      if: runner.os != 'Windows'
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_COUNT: ${{ inputs.count }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_BRANCH: ${{ inputs.branch }}
+        INPUT_PUSH: ${{ inputs.push }}
+        INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        INPUT_CONFIRM_RESET: ${{ inputs.confirm_reset }}
+        GIT_AUTHOR_NAME: ${{ inputs.author_name }}
+        GIT_AUTHOR_EMAIL: ${{ inputs.author_email }}
+        GIT_COMMITTER_NAME: ${{ inputs.author_name }}
+        GIT_COMMITTER_EMAIL: ${{ inputs.author_email }}
+      run: |
+        args=(--count "$INPUT_COUNT" --mode "$INPUT_MODE")
+        if [ -n "$INPUT_BRANCH" ]; then args+=(--branch "$INPUT_BRANCH"); fi
+        if [ "$INPUT_PUSH" = "true" ]; then args+=(--push); fi
+        if [ "$INPUT_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+        if [ "$INPUT_CONFIRM_RESET" = "true" ]; then args+=(--confirm-reset); fi
+        bash "$ACTION_PATH/../../scripts/revert-commits.sh" "${args[@]}"
+
+    - name: "Revert or reset commits (Windows)"
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_COUNT: ${{ inputs.count }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_BRANCH: ${{ inputs.branch }}
+        INPUT_PUSH: ${{ inputs.push }}
+        INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        INPUT_CONFIRM_RESET: ${{ inputs.confirm_reset }}
+        GIT_AUTHOR_NAME: ${{ inputs.author_name }}
+        GIT_AUTHOR_EMAIL: ${{ inputs.author_email }}
+        GIT_COMMITTER_NAME: ${{ inputs.author_name }}
+        GIT_COMMITTER_EMAIL: ${{ inputs.author_email }}
+      run: |
+        $script = Join-Path $env:ACTION_PATH '..\..\scripts\revert-commits.ps1'
+        $params = @{ Count = $env:INPUT_COUNT; Mode = $env:INPUT_MODE }
+        if ($env:INPUT_BRANCH) { $params.Branch = $env:INPUT_BRANCH }
+        if ($env:INPUT_PUSH -eq 'true') { $params.Push = $true }
+        if ($env:INPUT_DRY_RUN -eq 'true') { $params.DryRun = $true }
+        if ($env:INPUT_CONFIRM_RESET -eq 'true') { $params.ConfirmReset = $true }
+        & $script @params
