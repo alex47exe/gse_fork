@@ -300,6 +300,8 @@ This feature is **highly experimental** and might cause crashes or other problem
 
 When other tools are loaded into the game, the emu checks for combinations that are **known to be incompatible** and warns you at startup. The full list, with a source for each claim, is always written to `EMU_MISSING_INTERFACE.txt` next to the game exe. Set `warn_tool_conflicts=0` in `[overlay::misc]` to suppress the popup — the log is written either way. 
 
+See [README.overlay_combinations.md](README.overlay_combinations.md) for the Special K / ReShade / native overlay / ReShade addon combination matrix, switching instructions, and the `overlay_switcher` helper script. 
+
 Alternatively, you can use the dedicated tool `lobby_connect` to join a game lobby  
 
 ---

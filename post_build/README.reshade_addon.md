@@ -34,6 +34,7 @@ Because the bridge only carries data, the addon can run with `enable_experimenta
 ## See also
 
 * [README.release.md](README.release.md) — general usage guide
+* [README.overlay_combinations.md](README.overlay_combinations.md) — Special K / ReShade / overlay combination matrix and helper script
 
 
 ## Requirements
