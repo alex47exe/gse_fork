@@ -21,6 +21,7 @@
 #include "dll/dll.h"                    // get_steam_client()
 #include "dll/steam_client.h"           // Steam_Client → steam_overlay
 #include "overlay/steam_overlay.h"
+#include "overlay/display_metrics.h"
 #include "dll/steam_app_ids.h"      // steam_preowned_app_ids
 
 #include <cstring>
@@ -248,6 +249,12 @@ __declspec(dllexport) int GSE_OverlayBridge_GetDisplayInfo(GSE_DisplayInfo *out,
     if (!client || !client->steam_overlay) return 0;
 
     return client->steam_overlay->Bridge_GetDisplayInfo(out, max_count);
+}
+
+__declspec(dllexport) int GSE_OverlayBridge_GetDisplayMetrics(GSE_DisplayMetrics *out)
+{
+    if (!out) return 0;
+    return gse_overlay_display::query_display_metrics(*out) ? 1 : 0;
 }
 
 __declspec(dllexport) float GSE_OverlayBridge_GetSDRWhiteScale(void)
@@ -681,6 +688,7 @@ __declspec(dllexport) int GSE_OverlayBridge_GetNotifAppearance(GSE_NotifAppearan
     out->image_brightness       = a.image_brightness;
     out->image_contrast         = a.image_contrast;
     out->image_gamma_adjust     = a.image_gamma_adjust;
+    out->ui_scale               = a.ui_scale;
     return 1;
 }
 
@@ -859,6 +867,15 @@ __declspec(dllexport) int GSE_OverlayBridge_SetColorSpaceSettings(
     if (!client || !client->steam_overlay) return 0;
     return client->steam_overlay->Bridge_SetColorSpaceSettings(
         override_mode, sdr_white_nits, hlg_peak_nits);
+}
+
+__declspec(dllexport) int GSE_OverlayBridge_SetImageAdjustments(
+    float brightness, float contrast, float gamma_adjust)
+{
+    auto *client = get_steam_client();
+    if (!client || !client->steam_overlay) return 0;
+    return client->steam_overlay->Bridge_SetImageAdjustments(
+        brightness, contrast, gamma_adjust);
 }
 
 } // extern "C"

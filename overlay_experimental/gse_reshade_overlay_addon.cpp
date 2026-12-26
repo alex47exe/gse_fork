@@ -26,6 +26,7 @@
 #include <cstring>
 #include <cstdio>
 #include <cmath>
+#include <cfloat>
 #include <chrono>
 #include <vector>
 #include <unordered_map>
@@ -214,7 +215,103 @@ static GSE_NotifAppearance s_appearance = {
     /* image_brightness */      1.0f,
     /* image_contrast */        1.0f,
     /* image_gamma_adjust */    1.0f,
+    /* ui_scale */              0.0f,
 };
+
+static float s_ui_scale = 1.0f;
+static GSE_DisplayMetrics s_display_metrics{};
+static std::chrono::steady_clock::time_point s_display_metrics_last_refresh{};
+
+static inline float ui_scaled(float value) { return value * s_ui_scale; }
+
+// Image adjustments are shared with the emulator settings. Older bridges without
+// the setter keep a local runtime override so the sliders still work.
+static bool  s_image_adj_local_override = false;
+static float s_image_adj_local_brightness = 1.0f;
+static float s_image_adj_local_contrast = 1.0f;
+static float s_image_adj_local_gamma_adjust = 1.0f;
+
+static void commit_addon_image_adjustments(bool persist)
+{
+    const bool applied = s_bridge.SetImageAdjustments
+        ? (s_bridge.SetImageAdjustments(s_appearance.image_brightness, s_appearance.image_contrast, s_appearance.image_gamma_adjust) != 0)
+        : false;
+
+    if (s_bridge.SetImageAdjustments && !applied) {
+        reshade::log::message(reshade::log::level::warning,
+            "[GSE Overlay] Could not apply image adjustments through the emulator bridge");
+    }
+
+    if (applied) {
+        s_image_adj_local_override = false;
+    } else {
+        s_image_adj_local_override = true;
+        s_image_adj_local_brightness = s_appearance.image_brightness;
+        s_image_adj_local_contrast = s_appearance.image_contrast;
+        s_image_adj_local_gamma_adjust = s_appearance.image_gamma_adjust;
+    }
+
+    if (persist && s_bridge.SaveSettings)
+        s_bridge.SaveSettings();
+}
+
+// ReShade exports only a subset of ImGui symbols, so mirror ImGuiStyle::ScaleAllSizes
+// locally instead of linking against ImGuiStyle::ScaleAllSizes().
+static inline void scale_im_gui_style(ImGuiStyle &s, float f)
+{
+    auto sv = [f](ImVec2 &v) { v.x *= f; v.y *= f; };
+    sv(s.WindowPadding);
+    s.WindowRounding *= f;
+    s.WindowBorderSize *= f;
+    sv(s.WindowMinSize);
+    s.WindowBorderHoverPadding *= f;
+    s.ChildRounding *= f;
+    s.ChildBorderSize *= f;
+    s.PopupRounding *= f;
+    s.PopupBorderSize *= f;
+    sv(s.FramePadding);
+    s.FrameBorderSize *= f;
+    s.FrameRounding *= f;
+    sv(s.ItemSpacing);
+    sv(s.ItemInnerSpacing);
+    sv(s.CellPadding);
+    sv(s.TouchExtraPadding);
+    s.IndentSpacing *= f;
+    s.ColumnsMinSpacing *= f;
+    s.ScrollbarSize *= f;
+    s.ScrollbarRounding *= f;
+    s.ScrollbarPadding *= f;
+    s.GrabMinSize *= f;
+    s.GrabRounding *= f;
+    s.LogSliderDeadzone *= f;
+    s.ImageRounding *= f;
+    s.ImageBorderSize *= f;
+    s.TabRounding *= f;
+    s.TabBorderSize *= f;
+    s.TabMinWidthBase *= f;
+    s.TabMinWidthShrink *= f;
+    if (s.TabCloseButtonMinWidthSelected > 0.0f && s.TabCloseButtonMinWidthSelected != FLT_MAX)
+        s.TabCloseButtonMinWidthSelected *= f;
+    if (s.TabCloseButtonMinWidthUnselected > 0.0f && s.TabCloseButtonMinWidthUnselected != FLT_MAX)
+        s.TabCloseButtonMinWidthUnselected *= f;
+    s.TabBarBorderSize *= f;
+    s.TabBarOverlineSize *= f;
+    s.TreeLinesSize *= f;
+    s.TreeLinesRounding *= f;
+    s.MenuItemRounding *= f;
+    s.SelectableRounding *= f;
+    s.DragDropTargetRounding *= f;
+    s.DragDropTargetBorderSize *= f;
+    s.DragDropTargetPadding *= f;
+    s.ColorMarkerSize *= f;
+    s.InputTextCursorSize *= f;
+    s.SeparatorSize *= f;
+    s.SeparatorTextBorderSize *= f;
+    sv(s.SeparatorTextPadding);
+    sv(s.DisplayWindowPadding);
+    sv(s.DisplaySafeAreaPadding);
+    s.MouseCursorScale *= f;
+}
 
 // ── Appearance macros (read live from s_appearance each frame) ────────── //
 #define COL_NOTIF_BG      ImVec4(s_appearance.notification_r, s_appearance.notification_g, s_appearance.notification_b, s_appearance.notification_a)
@@ -223,11 +320,11 @@ static GSE_NotifAppearance s_appearance = {
 #define COL_ELEMENT_HOVER ImVec4(s_appearance.element_hovered_r, s_appearance.element_hovered_g, s_appearance.element_hovered_b, s_appearance.element_hovered_a)
 #define COL_STATS_BG      ImVec4(s_appearance.stats_background_r, s_appearance.stats_background_g, s_appearance.stats_background_b, s_appearance.stats_background_a)
 #define COL_STATS_TEXT    ImVec4(s_appearance.stats_text_r, s_appearance.stats_text_g, s_appearance.stats_text_b, s_appearance.stats_text_a)
-#define ICON_SIZE         (s_appearance.icon_size)
-#define NOTIF_ROUNDING    (s_appearance.notification_rounding)
+#define ICON_SIZE         (s_appearance.icon_size * s_ui_scale)
+#define NOTIF_ROUNDING    (s_appearance.notification_rounding * s_ui_scale)
 #define NOTIF_WIDTH_FRAC  (s_appearance.width_percent)
-#define NOTIF_MARGIN_X    (s_appearance.notification_margin_x)
-#define NOTIF_MARGIN_Y    (s_appearance.notification_margin_y)
+#define NOTIF_MARGIN_X    (s_appearance.notification_margin_x * s_ui_scale)
+#define NOTIF_MARGIN_Y    (s_appearance.notification_margin_y * s_ui_scale)
 #define ANIM_DURATION_MS  ((int64_t)s_appearance.notification_animation)
 
 /* ── Current device / swapchain pointers ──────────────────────────────── */
@@ -275,6 +372,46 @@ static SwapchainColorSpace effective_addon_cs()
 
 static constexpr int ADDON_FT_HISTORY_SIZE = 16384;
 static constexpr float ADDON_EMA_ALPHA = 0.1f;
+
+static void refresh_addon_display_metrics()
+{
+    const auto now = std::chrono::steady_clock::now();
+    if (s_display_metrics.available &&
+        now - s_display_metrics_last_refresh < std::chrono::milliseconds(1000)) {
+        return;
+    }
+    s_display_metrics_last_refresh = now;
+
+    if (s_bridge.GetDisplayMetrics)
+        s_bridge.GetDisplayMetrics(&s_display_metrics);
+
+    const ImVec2 display = ImGui::GetIO().DisplaySize;
+    if (display.x > 1.0f && display.y > 1.0f) {
+        s_display_metrics.game_resolution_width = static_cast<int32_t>(display.x + 0.5f);
+        s_display_metrics.game_resolution_height = static_cast<int32_t>(display.y + 0.5f);
+        s_display_metrics.available = 1;
+    }
+}
+
+static void update_addon_ui_scale()
+{
+    ImGuiIO &io = ImGui::GetIO();
+    const float configured = s_appearance.ui_scale;
+    float target = 1.0f;
+
+    if (configured > 0.0f) {
+        target = configured;
+    } else if (io.DisplaySize.x > 1.0f && io.DisplaySize.y > 1.0f) {
+        target = (std::min)(io.DisplaySize.x / 1600.0f, io.DisplaySize.y / 900.0f);
+        target = (std::max)(0.5f, (std::min)(target, 4.0f));
+    } else if (s_display_metrics.game_resolution_width > 1 && s_display_metrics.game_resolution_height > 1) {
+        target = (std::min)(s_display_metrics.game_resolution_width / 1600.0f,
+                            s_display_metrics.game_resolution_height / 900.0f);
+        target = (std::max)(0.5f, (std::min)(target, 4.0f));
+    }
+
+    s_ui_scale = target;
+}
 
 static float s_addon_fps = 0.0f;
 static float s_addon_frametime = 0.0f;
@@ -1182,8 +1319,9 @@ static void pin_screenshot(int idx)
     pin.id   = item.id;
     pin.path = item.full_path;
     // Cascade so consecutive pins don't land exactly on top of each other.
-    const float off = 24.0f * (float)(s_pins.size() % 8);
-    pin.pos = ImVec2(80.0f + off, 80.0f + off);
+    const float off = ui_scaled(24.0f) * (float)(s_pins.size() % 8);
+    pin.pos = ImVec2(ui_scaled(80.0f) + off, ui_scaled(80.0f) + off);
+    pin.size = ImVec2(ui_scaled(320.0f), ui_scaled(180.0f));
     s_pins.push_back(std::move(pin));
 }
 
@@ -1237,9 +1375,9 @@ static void render_screenshot_preview()
     bool open = true;
     if (ImGui::Begin(ptitle, &open, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoNav |
             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings)) {
-        constexpr float BTN_H = 28.0f;
-        constexpr float BTN_W = 72.0f;
-        const float img_avail_h = ImGui::GetContentRegionAvail().y - BTN_H * 2.0f - 24.0f;
+        const float BTN_H = ui_scaled(28.0f);
+        const float BTN_W = ui_scaled(72.0f);
+        const float img_avail_h = ImGui::GetContentRegionAvail().y - BTN_H * 2.0f - ui_scaled(24.0f);
 
         if (tex && tex->valid) {
             ImVec2 avail(ImGui::GetContentRegionAvail().x, img_avail_h);
@@ -1339,8 +1477,8 @@ static void render_gallery_window()
 
     refresh_shot_list(false);
 
-    ImGui::SetNextWindowSizeConstraints(ImVec2(400, 300), ImVec2(8192, 8192));
-    ImGui::SetNextWindowSize(ImVec2(700, 500), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSizeConstraints(ImVec2(ui_scaled(400.0f), ui_scaled(300.0f)), ImVec2(8192, 8192));
+    ImGui::SetNextWindowSize(ImVec2(ui_scaled(700.0f), ui_scaled(500.0f)), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowBgAlpha(1.0f);
 
     char title[256];
@@ -1370,8 +1508,8 @@ static void render_gallery_window()
             ImGui::TextDisabled("%s", translation_get(translationNoScreenshotsYet, s_current_language, "No screenshots yet"));
         } else {
             // Fixed-width columns so the grid doesn't reflow while resizing.
-            const float thumb_w = 160.0f;
-            const float thumb_h = 90.0f;
+            const float thumb_w = ui_scaled(160.0f);
+            const float thumb_h = ui_scaled(90.0f);
             const float cell_w  = thumb_w + ImGui::GetStyle().ItemSpacing.x;
             const float avail_x = ImGui::GetContentRegionAvail().x;
             const int   columns = (std::max)(1, (int)(avail_x / cell_w));
@@ -1464,7 +1602,7 @@ static void render_pinned_screenshots()
             }
 
             if (ImGui::BeginPopupContextWindow("##pin_ctx")) {
-                ImGui::SetNextItemWidth(140.0f);
+                ImGui::SetNextItemWidth(ui_scaled(140.0f));
                 ImGui::SliderFloat(translation_label(translation_get(translationOpacity, s_current_language, "Opacity"), "##pin_op").c_str(), &pin.opacity, 0.1f, 1.0f, "%.2f");
                 if (ImGui::MenuItem(translation_get(translationUnpin, s_current_language, "Unpin"))) window_open = false;
                 ImGui::EndPopup();
@@ -1659,7 +1797,7 @@ static void render_notifications(effect_runtime *runtime)
     float screen_h = io.DisplaySize.y;
 
     float min_notif_w = screen_w * NOTIF_WIDTH_FRAC;
-    if (min_notif_w < 300.0f) min_notif_w = 300.0f;
+    if (min_notif_w < ui_scaled(300.0f)) min_notif_w = ui_scaled(300.0f);
 
     auto now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -1687,7 +1825,7 @@ static void render_notifications(effect_runtime *runtime)
         }
         if (!finfo) return;
 
-        const float avatar_size = 48.0f;
+        const float avatar_size = ui_scaled(48.0f);
 
         const IconTexture *avatar = get_or_upload_avatar(friend_id);
         if (avatar && avatar->valid) {
@@ -1776,7 +1914,7 @@ static void render_notifications(effect_runtime *runtime)
 
             // Friend avatar + 3-line header
             if (n.source_friend_id != 0) {
-                float friend_hdr = (std::max)(48.0f, font_size * 3.0f) + ImGui::GetStyle().ItemSpacing.y + 1.0f;
+                float friend_hdr = (std::max)(ui_scaled(48.0f), font_size * 3.0f) + ImGui::GetStyle().ItemSpacing.y + 1.0f;
                 notif_h += friend_hdr;
             }
 
@@ -2125,7 +2263,7 @@ static void render_stats_hud()
     int vis_count = get_addon_visible_count(timeframe_sec);
     bool show_graph = (want_ft_graph || want_fps_graph) && vis_count > 1;
     bool need_sorted = state.show_percentile_1 || state.show_percentile_5 || state.show_percentile_01;
-    float graph_height = 40.0f;
+    float graph_height = ui_scaled(40.0f);
 
     // Build data arrays from visible window
     std::vector<float> ft_data, fps_data, sorted_ft;
@@ -2161,7 +2299,7 @@ static void render_stats_hud()
         return (avg_ft > 0.0f) ? (1000.0f / avg_ft) : 0.0f;
     };
 
-    float min_content_width = show_graph ? 260.0f : 0.0f;
+    float min_content_width = show_graph ? ui_scaled(260.0f) : 0.0f;
 
     ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoDecoration |
         ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing |
@@ -2303,6 +2441,14 @@ static void on_reshade_overlay(effect_runtime *runtime)
     if (s_bridge.GetNotifAppearance) {
         s_bridge.GetNotifAppearance(&s_appearance);
     }
+    if (s_image_adj_local_override) {
+        s_appearance.image_brightness = s_image_adj_local_brightness;
+        s_appearance.image_contrast = s_image_adj_local_contrast;
+        s_appearance.image_gamma_adjust = s_image_adj_local_gamma_adjust;
+    }
+
+    refresh_addon_display_metrics();
+    update_addon_ui_scale();
 
     // Screenshot capture goes through the emu's renderer hook, which does not
     // exist in bridge-only mode (Disable_Overlay + Enable_Overlay_Bridge).
@@ -2362,6 +2508,17 @@ static void on_reshade_overlay(effect_runtime *runtime)
 
     if (s_frame_state.show_fps || s_frame_state.show_frametime) {
         update_fps(s_frame_state.graph_timeframe_sec > 0 ? s_frame_state.graph_timeframe_sec : 5);
+    }
+
+    // Apply GSE UI scale to the shared ReShade ImGui style only while GSE
+    // windows are rendered; ReShade's own UI must keep its original style.
+    ImGuiStyle saved_reshade_style = ImGui::GetStyle();
+    const bool gse_style_scaled = fabsf(s_ui_scale - 1.0f) > 0.001f;
+    if (gse_style_scaled) {
+        ImGuiStyle scaled_style = saved_reshade_style;
+        scale_im_gui_style(scaled_style, s_ui_scale);
+        scaled_style.FontScaleMain = saved_reshade_style.FontScaleMain * s_ui_scale;
+        ImGui::GetStyle() = scaled_style;
     }
 
     // Stats HUD (always visible when enabled)
@@ -2444,6 +2601,8 @@ static void on_reshade_overlay(effect_runtime *runtime)
     if (docking_was_enabled)
         gse_io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
+    if (gse_style_scaled)
+        ImGui::GetStyle() = saved_reshade_style;
 }
 
 /* ── Main overlay window (rendered when user toggles with Shift+Tab) ──── */
@@ -2485,7 +2644,7 @@ static void render_main_overlay(effect_runtime *runtime)
     // ── User Info (togglable, matching native LabelText format) ──
     if (s_show_user_info) {
         // Show local avatar next to user info
-        const float avatar_size = 48.0f;
+        const float avatar_size = ui_scaled(48.0f);
         const IconTexture *local_avatar = get_or_upload_local_avatar();
         if (local_avatar && local_avatar->valid) {
             ImGui::Image(ImTextureRef(local_avatar->srv.handle), ImVec2(avatar_size, avatar_size));
@@ -2721,7 +2880,7 @@ static void render_main_overlay(effect_runtime *runtime)
         s_show_stats_settings = !s_show_stats_settings;
 
     if (s_show_stats_settings && s_bridge.SetOption) {
-        ImGui::SetNextWindowSize(ImVec2(310.0f, 0.0f), ImGuiCond_FirstUseEver);
+        ImGui::SetNextWindowSize(ImVec2(ui_scaled(310.0f), 0.0f), ImGuiCond_FirstUseEver);
         ImGui::SetNextWindowBgAlpha(0.95f);
         char stats_settings_title[128];
         snprintf(stats_settings_title, sizeof(stats_settings_title), "%s##addon", translation_get(translationPerfStatsSettings, s_current_language, "Performance Stats Settings"));
@@ -2887,6 +3046,42 @@ static void render_main_overlay(effect_runtime *runtime)
             ImGui::TextDisabled(translation_get(translationDisplayNA, s_current_language, "Display    : N/A"));
         }
 
+        if (s_display_metrics.available) {
+            const GSE_MonitorInfo *gm =
+                (s_display_metrics.game_monitor_index >= 0 &&
+                 s_display_metrics.game_monitor_index < s_display_metrics.monitor_count)
+                    ? &s_display_metrics.monitors[s_display_metrics.game_monitor_index]
+                    : nullptr;
+            ImGui::TextDisabled("Game       : %ix%i  |  DPI: %i (%.2fx)  |  client: %ix%i at (%i,%i)",
+                s_display_metrics.game_resolution_width,
+                s_display_metrics.game_resolution_height,
+                s_display_metrics.game_dpi,
+                s_display_metrics.game_dpi_scale,
+                s_display_metrics.game_window_width,
+                s_display_metrics.game_window_height,
+                s_display_metrics.game_window_x,
+                s_display_metrics.game_window_y);
+            ImGui::TextDisabled("System     : %ix%i  |  DPI: %i (%.2fx)  |  virtual: %ix%i at (%i,%i)  |  monitors: %i",
+                s_display_metrics.system_width,
+                s_display_metrics.system_height,
+                s_display_metrics.system_dpi,
+                s_display_metrics.system_dpi_scale,
+                s_display_metrics.virtual_width,
+                s_display_metrics.virtual_height,
+                s_display_metrics.virtual_x,
+                s_display_metrics.virtual_y,
+                s_display_metrics.monitor_count);
+            if (gm) {
+                ImGui::TextDisabled("Game mon.  : %s (%s)  |  %ix%i  |  %i Hz  |  %i DPI  |  %s",
+                    gm->name, gm->device_name, gm->width, gm->height, gm->refresh_hz, gm->dpi_x,
+                    gm->is_primary ? "primary" : "secondary");
+            } else {
+                ImGui::TextDisabled("Game mon.  : unknown");
+            }
+            ImGui::TextDisabled("UI scale   : %.2fx (%s)",
+                s_ui_scale, s_appearance.ui_scale > 0.0f ? "manual" : "auto");
+        }
+
         if (ImGui::SmallButton(translation_label(translation_get(translationRefresh, s_current_language, "Refresh"), "##hdr_info").c_str())) {
             // Force re-detection next frame (display info is already live-queried)
             s_addon_cs  = SCS_UNKNOWN;
@@ -2968,30 +3163,47 @@ static void render_main_overlay(effect_runtime *runtime)
             static bool s_adj_slider_active = false;
             bool any_active = false;
             bool released = false;
+            bool changed = false;
 
             float &br = s_appearance.image_brightness;
             float &ct = s_appearance.image_contrast;
             float &ga = s_appearance.image_gamma_adjust;
 
-            ImGui::SliderFloat(translation_label(translation_get(translationBrightness, s_current_language, "Brightness"), "##img").c_str(), &br, 0.5f, 2.0f, "%.2f");
+            if (ImGui::SliderFloat(translation_label(translation_get(translationBrightness, s_current_language, "Brightness"), "##img").c_str(), &br, 0.5f, 2.0f, "%.2f"))
+                changed = true;
             if (ImGui::IsItemActive()) any_active = true;
-            if (ImGui::IsItemDeactivatedAfterEdit()) released = true;
+            if (ImGui::IsItemDeactivatedAfterEdit()) {
+                changed = true;
+                released = true;
+            }
 
-            ImGui::SliderFloat(translation_label(translation_get(translationContrast, s_current_language, "Contrast"), "##img").c_str(),   &ct, 0.5f, 2.0f, "%.2f");
+            if (ImGui::SliderFloat(translation_label(translation_get(translationContrast, s_current_language, "Contrast"), "##img").c_str(),   &ct, 0.5f, 2.0f, "%.2f"))
+                changed = true;
             if (ImGui::IsItemActive()) any_active = true;
-            if (ImGui::IsItemDeactivatedAfterEdit()) released = true;
+            if (ImGui::IsItemDeactivatedAfterEdit()) {
+                changed = true;
+                released = true;
+            }
 
-            ImGui::SliderFloat(translation_label(translation_get(translationGamma, s_current_language, "Gamma"), "##img").c_str(),      &ga, 0.5f, 2.0f, "%.2f");
+            if (ImGui::SliderFloat(translation_label(translation_get(translationGamma, s_current_language, "Gamma"), "##img").c_str(),      &ga, 0.5f, 2.0f, "%.2f"))
+                changed = true;
             if (ImGui::IsItemActive()) any_active = true;
-            if (ImGui::IsItemDeactivatedAfterEdit()) released = true;
+            if (ImGui::IsItemDeactivatedAfterEdit()) {
+                changed = true;
+                released = true;
+            }
 
             if (any_active) s_adj_slider_active = true;
             if (released)   s_adj_slider_active = false;
 
             if (ImGui::SmallButton(translation_label(translation_get(translationReset, s_current_language, "Reset"), "##img_adj").c_str())) {
                 br = 1.0f; ct = 1.0f; ga = 1.0f;
+                changed = true;
                 released = true;
             }
+
+            if (changed)
+                commit_addon_image_adjustments(released);
 
             // While dragging, keep cached values in sync to suppress per-frame
             // cache invalidation.  On release / Reset, force a mismatch.
@@ -3023,7 +3235,7 @@ static void render_main_overlay(effect_runtime *runtime)
         if (ImGui::Begin(translation_get(translationFriends, s_current_language, "Friends"), &s_show_friends)) {
             // ---- Local user header: 64px avatar + 3 info lines ----
             {
-                const float avatar_size = 64.0f;
+                const float avatar_size = ui_scaled(64.0f);
                 const IconTexture *local_avatar = get_or_upload_local_avatar();
                 if (local_avatar && local_avatar->valid) {
                     ImGui::Image(ImTextureRef(local_avatar->srv.handle), ImVec2(avatar_size, avatar_size));
@@ -3832,9 +4044,9 @@ static void render_main_overlay(effect_runtime *runtime)
                 if (ImGui::Begin("##sce_preview", &preview_open,
                         ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoNav |
                         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings)) {
-                    constexpr float BTN_H = 28.f;
-                    constexpr float BTN_W = 64.f;
-                    constexpr float NAV_PAD = 8.f;
+                    const float BTN_H = ui_scaled(28.f);
+                    const float BTN_W = ui_scaled(64.f);
+                    const float NAV_PAD = ui_scaled(8.f);
                     float img_avail_h = ImGui::GetContentRegionAvail().y - BTN_H - NAV_PAD * 2.f;
 
                     if (ftex && ftex->valid) {
@@ -3951,7 +4163,7 @@ static void render_friends_list()
         ImGui::PushID(idx);
 
         // 48px avatar to fit 3 text lines
-        const float avatar_size = 48.0f;
+        const float avatar_size = ui_scaled(48.0f);
         float line_h = ImGui::GetTextLineHeight();
         float row_height = (std::max)(avatar_size, line_h * 3.0f);
         ImVec2 cursor_before = ImGui::GetCursorPos();
@@ -4181,8 +4393,8 @@ static void render_chat_windows()
     auto &io = ImGui::GetIO();
     
     // Window setup
-    ImGui::SetNextWindowSize(ImVec2(450, 350), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f - 225, io.DisplaySize.y * 0.5f - 175), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(ui_scaled(450.0f), ui_scaled(350.0f)), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f - ui_scaled(225.0f), io.DisplaySize.y * 0.5f - ui_scaled(175.0f)), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowBgAlpha(1.0f);  // Non-transparent window
     
     int style_colors = apply_global_style_colors();
@@ -4208,7 +4420,7 @@ static void render_chat_windows()
                         ImGui::PushID(i);
                         
                         // Avatar + name button
-                        const float avatar_size = 24.0f;
+                        const float avatar_size = ui_scaled(24.0f);
                         const IconTexture *avatar = get_or_upload_avatar(f.steam_id);
                         
                         if (avatar && avatar->valid) {
@@ -4290,7 +4502,7 @@ static void render_chat_windows()
 
                     // ---- 64px friend avatar + 3 info lines ----
                     {
-                        const float avatar_size = 64.0f;
+                        const float avatar_size = ui_scaled(64.0f);
                         const IconTexture *friend_avatar = get_or_upload_avatar(chat.steam_id);
                         if (friend_avatar && friend_avatar->valid) {
                             ImGui::Image(ImTextureRef(friend_avatar->srv.handle), ImVec2(avatar_size, avatar_size));
@@ -5032,22 +5244,42 @@ static void draw_settings_overlay(effect_runtime *runtime)
         // This avoids flushing + re-uploading every texture on every frame
         // while the user is dragging.
         static bool s_img_adj_dirty = false;
+        bool changed = false;
+        bool persist = false;
 
-        ImGui::SliderFloat(translation_get(translationBrightness, s_current_language, "Brightness"), &s_appearance.image_brightness, 0.5f, 2.0f, "%.2f");
-        if (ImGui::IsItemDeactivatedAfterEdit()) s_img_adj_dirty = true;
+        if (ImGui::SliderFloat(translation_get(translationBrightness, s_current_language, "Brightness"), &s_appearance.image_brightness, 0.5f, 2.0f, "%.2f"))
+            changed = true;
+        if (ImGui::IsItemDeactivatedAfterEdit()) {
+            changed = true;
+            persist = true;
+        }
 
-        ImGui::SliderFloat(translation_get(translationContrast, s_current_language, "Contrast"),   &s_appearance.image_contrast,   0.5f, 2.0f, "%.2f");
-        if (ImGui::IsItemDeactivatedAfterEdit()) s_img_adj_dirty = true;
+        if (ImGui::SliderFloat(translation_get(translationContrast, s_current_language, "Contrast"),   &s_appearance.image_contrast,   0.5f, 2.0f, "%.2f"))
+            changed = true;
+        if (ImGui::IsItemDeactivatedAfterEdit()) {
+            changed = true;
+            persist = true;
+        }
 
-        ImGui::SliderFloat(translation_get(translationGamma, s_current_language, "Gamma"),      &s_appearance.image_gamma_adjust, 0.5f, 2.0f, "%.2f");
-        if (ImGui::IsItemDeactivatedAfterEdit()) s_img_adj_dirty = true;
+        if (ImGui::SliderFloat(translation_get(translationGamma, s_current_language, "Gamma"),      &s_appearance.image_gamma_adjust, 0.5f, 2.0f, "%.2f"))
+            changed = true;
+        if (ImGui::IsItemDeactivatedAfterEdit()) {
+            changed = true;
+            persist = true;
+        }
 
         if (ImGui::Button(translation_label(translation_get(translationReset, s_current_language, "Reset"), "##img_adj").c_str())) {
             s_appearance.image_brightness   = 1.0f;
             s_appearance.image_contrast     = 1.0f;
             s_appearance.image_gamma_adjust = 1.0f;
-            s_img_adj_dirty = true;
+            changed = true;
+            persist = true;
         }
+
+        if (changed)
+            commit_addon_image_adjustments(persist);
+        if (persist)
+            s_img_adj_dirty = true;
 
         // Apply the dirty flag by forcing the cache tracking to stale values
         // so the per-frame invalidation check in on_reshade_overlay() picks it up.

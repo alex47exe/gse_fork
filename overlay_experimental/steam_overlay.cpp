@@ -17,6 +17,7 @@
 #include <random>
 #include <ctime>
 #include <numeric>
+#include <cmath>
 
 #include <algorithm>
 #include <sys/stat.h>
@@ -1958,7 +1959,7 @@ void Steam_Overlay::build_chat_window()
 
                     // ---- 64px friend avatar + 3 info lines ----
                     {
-                        const float avatar_size = 64.0f;
+                        const float avatar_size = ui_scaled(64.0f);
                         bool has_avatar = try_load_avatar(state, frd.id());
                         if (has_avatar && state.avatar_resource && state.avatar_resource->GetResourceId() != 0) {
                             ImGui::Image(state.avatar_resource->GetResourceId(), ImVec2(avatar_size, avatar_size));
@@ -2150,7 +2151,7 @@ void Steam_Overlay::set_next_notification_pos(std::pair<float, float> scrn_size,
 
     // Extra height for friend avatar + 3-line header (invite, message, join request, response, kicked)
     const float friend_header_height = (noti.source_friend_id != 0)
-        ? std::max(48.0f, ImGui::GetTextLineHeight() * 3.0f) + global_style.ItemSpacing.y + 1.0f /* separator */
+        ? std::max(ui_scaled(48.0f), ImGui::GetTextLineHeight() * 3.0f) + global_style.ItemSpacing.y + 1.0f /* separator */
         : 0.0f;
     
     // get the required position
@@ -2167,14 +2168,14 @@ void Steam_Overlay::set_next_notification_pos(std::pair<float, float> scrn_size,
         ).y;
         const float desc_height = ImGui::CalcTextSize(
             ach_h.description.c_str(), nullptr, false,
-            noti_width - padding_all_sides - global_style.ItemSpacing.x - settings->overlay_appearance.icon_size
+            noti_width - padding_all_sides - global_style.ItemSpacing.x - ui_scaled(settings->overlay_appearance.icon_size)
         ).y;
-        const float row_height = std::max(desc_height, (float)settings->overlay_appearance.icon_size);
+        const float row_height = std::max(desc_height, ui_scaled(settings->overlay_appearance.icon_size));
         noti_height = title_height + global_style.ItemSpacing.y + row_height;
 
         if ((notification_type)noti.type == notification_type::achievement_progress) {
             if (!noti.ach.value().achieved && noti.ach.value().max_progress > 0) {
-                noti_height += settings->overlay_appearance.font_size + global_style.WindowPadding.y;
+                noti_height += ui_scaled(settings->overlay_appearance.font_size) + global_style.WindowPadding.y;
             }
         }
     }
@@ -2189,7 +2190,7 @@ void Steam_Overlay::set_next_notification_pos(std::pair<float, float> scrn_size,
             false,
             noti_width - padding_all_sides - global_style.ItemSpacing.x
         ).y;
-        noti_height = friend_header_height + msg_height + settings->overlay_appearance.font_size + global_style.WindowPadding.y;
+        noti_height = friend_header_height + msg_height + ui_scaled(settings->overlay_appearance.font_size) + global_style.WindowPadding.y;
     }
     break;
     case notification_type::message:
@@ -2204,7 +2205,7 @@ void Steam_Overlay::set_next_notification_pos(std::pair<float, float> scrn_size,
             false,
             noti_width - padding_all_sides - global_style.ItemSpacing.x
         ).y;
-        noti_height = friend_header_height + ljr_msg_height + settings->overlay_appearance.font_size + global_style.WindowPadding.y;
+        noti_height = friend_header_height + ljr_msg_height + ui_scaled(settings->overlay_appearance.font_size) + global_style.WindowPadding.y;
     }
     break;
     case notification_type::lobby_join_request_response: {
@@ -2215,7 +2216,7 @@ void Steam_Overlay::set_next_notification_pos(std::pair<float, float> scrn_size,
             false,
             noti_width - padding_all_sides - global_style.ItemSpacing.x
         ).y;
-        noti_height = friend_header_height + ljrr_msg_height + settings->overlay_appearance.font_size + global_style.WindowPadding.y;
+        noti_height = friend_header_height + ljrr_msg_height + ui_scaled(settings->overlay_appearance.font_size) + global_style.WindowPadding.y;
     }
     break;
     case notification_type::lobby_kicked: {
@@ -2226,7 +2227,7 @@ void Steam_Overlay::set_next_notification_pos(std::pair<float, float> scrn_size,
             false,
             noti_width - padding_all_sides - global_style.ItemSpacing.x
         ).y;
-        noti_height = friend_header_height + lk_msg_height + settings->overlay_appearance.font_size + global_style.WindowPadding.y;
+        noti_height = friend_header_height + lk_msg_height + ui_scaled(settings->overlay_appearance.font_size) + global_style.WindowPadding.y;
     }
     break;
     case notification_type::lobby_status:
@@ -2247,8 +2248,8 @@ void Steam_Overlay::set_next_notification_pos(std::pair<float, float> scrn_size,
     float x = 0.0f;
     float y = 0.0f;
     float animate_size = 0.0f;
-    const float margin_y = settings->overlay_appearance.notification_margin_y;
-    const float margin_x = settings->overlay_appearance.notification_margin_x;
+    const float margin_y = ui_scaled(settings->overlay_appearance.notification_margin_y);
+    const float margin_x = ui_scaled(settings->overlay_appearance.notification_margin_x);
 
     switch (pos) {
     // top
@@ -2337,7 +2338,7 @@ void Steam_Overlay::add_ach_progressbar(const Overlay_Achievement &ach)
     if (!ach.achieved && ach.progress > 0 && ach.max_progress > 0) {
         char buf[32]{};
         sprintf(buf, "%u/%u", ach.progress, ach.max_progress);
-        ImGui::ProgressBar((float)ach.progress / ach.max_progress, { -1 , settings->overlay_appearance.font_size }, buf);
+        ImGui::ProgressBar((float)ach.progress / ach.max_progress, { -1 , ui_scaled(settings->overlay_appearance.font_size) }, buf);
     }
 }
 
@@ -2372,7 +2373,7 @@ void Steam_Overlay::build_notifications(float width, float height)
 
     ImGui::PushFont(font_notif, 0.0f);
     // Add window rounding
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, settings->overlay_appearance.notification_rounding);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, ui_scaled(settings->overlay_appearance.notification_rounding));
 
     // Helper: render 48px avatar + 3-line friend info for a notification
     auto render_notif_friend_header = [&](uint64 friend_id) {
@@ -2390,7 +2391,7 @@ void Steam_Overlay::build_notifications(float width, float height)
         }
         if (!frd_ptr) return;
 
-        const float avatar_size = 48.0f;
+        const float avatar_size = ui_scaled(48.0f);
 
         // Avatar
         bool has_avatar = try_load_avatar(*frd_state, frd_ptr->id());
@@ -2563,12 +2564,12 @@ void Steam_Overlay::build_notifications(float width, float height)
                         : ach.icon_gray;
                     ImGui::Text("%s", ach.title.c_str());
                     if (icon_rsrc->GetResourceId() != 0 && ImGui::BeginTable("imgui_table", 2)) {
-                        ImGui::TableSetupColumn("imgui_table_image", ImGuiTableColumnFlags_WidthFixed, settings->overlay_appearance.icon_size);
+                        ImGui::TableSetupColumn("imgui_table_image", ImGuiTableColumnFlags_WidthFixed, ui_scaled(settings->overlay_appearance.icon_size));
                         ImGui::TableSetupColumn("imgui_table_text");
-                        ImGui::TableNextRow(ImGuiTableRowFlags_None, settings->overlay_appearance.icon_size);
+                        ImGui::TableNextRow(ImGuiTableRowFlags_None, ui_scaled(settings->overlay_appearance.icon_size));
 
                         ImGui::TableSetColumnIndex(0);
-                        ImGui::Image(icon_rsrc->GetResourceId(), ImVec2(settings->overlay_appearance.icon_size, settings->overlay_appearance.icon_size));
+                        ImGui::Image(icon_rsrc->GetResourceId(), ImVec2(ui_scaled(settings->overlay_appearance.icon_size), ui_scaled(settings->overlay_appearance.icon_size)));
                         ImGui::TableSetColumnIndex(1);
                         ImGui::TextWrapped("%s", ach.description.c_str());
 
@@ -2689,7 +2690,7 @@ void Steam_Overlay::build_notifications(float width, float height)
                     const float inset = 2.0f;
                     const ImVec2 border_min(wnd_pos.x + inset, wnd_pos.y + inset);
                     const ImVec2 border_max(wnd_pos.x + wnd_size.x - inset, wnd_pos.y + wnd_size.y - inset);
-                    const float rounding = settings->overlay_appearance.notification_rounding;
+                    const float rounding = ui_scaled(settings->overlay_appearance.notification_rounding);
                     const int   steps = 4;
                     const float step_px = 1.8f;
                     const float max_expand = step_px * (float)steps;
@@ -2729,7 +2730,7 @@ void Steam_Overlay::build_notifications(float width, float height)
                         inner_min,
                         inner_max,
                         accent_color,
-                        settings->overlay_appearance.notification_rounding,
+                        ui_scaled(settings->overlay_appearance.notification_rounding),
                         2.0f,
                         0);
                 }
@@ -3614,11 +3615,89 @@ bool Steam_Overlay::try_load_local_avatar()
 }
 
 // Try to make this function as short as possible or it might affect game's fps.
+void Steam_Overlay::update_ui_scale()
+{
+    ImGuiIO &io = ImGui::GetIO();
+
+    const auto now = std::chrono::steady_clock::now();
+    if (!display_metrics.available ||
+        now - display_metrics_last_refresh >= std::chrono::milliseconds(1000)) {
+        GSE_DisplayMetrics previous = display_metrics;
+        gse_overlay_display::query_display_metrics(display_metrics, io.DisplaySize.x, io.DisplaySize.y);
+        display_metrics_last_refresh = now;
+
+        const bool changed = !previous.available ||
+            previous.game_resolution_width != display_metrics.game_resolution_width ||
+            previous.game_resolution_height != display_metrics.game_resolution_height ||
+            previous.game_dpi != display_metrics.game_dpi ||
+            previous.system_dpi != display_metrics.system_dpi ||
+            previous.system_width != display_metrics.system_width ||
+            previous.system_height != display_metrics.system_height ||
+            previous.game_monitor_index != display_metrics.game_monitor_index;
+        if (changed && display_metrics.available) {
+            const GSE_MonitorInfo *gm =
+                (display_metrics.game_monitor_index >= 0 &&
+                 display_metrics.game_monitor_index < display_metrics.monitor_count)
+                    ? &display_metrics.monitors[display_metrics.game_monitor_index]
+                    : nullptr;
+            PRINT_DEBUG("Display metrics: game %ix%i @ %i DPI (%.2fx), monitor %s (%ix%i @ %i Hz, %i DPI), system %ix%i @ %i DPI (%.2fx), monitors=%i",
+                display_metrics.game_resolution_width,
+                display_metrics.game_resolution_height,
+                display_metrics.game_dpi,
+                display_metrics.game_dpi_scale,
+                gm ? gm->name : "unknown",
+                gm ? gm->width : 0,
+                gm ? gm->height : 0,
+                gm ? gm->refresh_hz : 0,
+                gm ? gm->dpi_x : 0,
+                display_metrics.system_width,
+                display_metrics.system_height,
+                display_metrics.system_dpi,
+                display_metrics.system_dpi_scale,
+                display_metrics.monitor_count);
+        }
+    }
+
+    const float configured = settings->overlay_appearance.ui_scale;
+    float target = 1.0f;
+
+    if (configured > 0.0f) {
+        target = configured;
+    } else if (io.DisplaySize.x > 1.0f && io.DisplaySize.y > 1.0f) {
+        // The default overlay design is tuned for 1600x900; scale uniformly
+        // from the limiting axis so the UI fits smaller/larger game windows.
+        target = std::min(io.DisplaySize.x / 1600.0f, io.DisplaySize.y / 900.0f);
+        target = std::max(0.5f, std::min(target, 4.0f));
+    } else if (display_metrics.game_resolution_width > 1 && display_metrics.game_resolution_height > 1) {
+        target = std::min(display_metrics.game_resolution_width / 1600.0f,
+                          display_metrics.game_resolution_height / 900.0f);
+        target = std::max(0.5f, std::min(target, 4.0f));
+    }
+
+    if (ui_scale_applied && fabsf(target - current_ui_scale) < 0.001f) {
+        stats.ui_scale = current_ui_scale;
+        return;
+    }
+
+    current_ui_scale = target;
+    ui_scale_applied = true;
+    stats.ui_scale = target;
+
+    ImGuiStyle &style = ImGui::GetStyle();
+    style = ImGuiStyle();
+    style.ScaleAllSizes(target);
+    style.WindowRounding = 0.0f;
+    style.FontScaleMain = target;
+    PRINT_DEBUG("UI scale set to %.3f for display %.0fx%.0f", target, io.DisplaySize.x, io.DisplaySize.y);
+}
+
 void Steam_Overlay::overlay_render_proc()
 {
     std::lock_guard lock(overlay_mutex);
 
     if (!Ready()) return;
+
+    update_ui_scale();
 
     // Give the file-scope helper access to the current appearance settings
     // so effective_swapchain_cs() can resolve the user's Swapchain_Override.
@@ -3981,7 +4060,7 @@ void Steam_Overlay::render_main_window()
             ImGuiWindowFlags_NoBringToFrontOnFocus)) {
         if (show_user_info) {
             // Show local user avatar next to info
-            const float avatar_size = 48.0f;
+            const float avatar_size = ui_scaled(48.0f);
             bool has_local_avatar = try_load_local_avatar();
             if (has_local_avatar && local_avatar_resource && local_avatar_resource->GetResourceId() != 0) {
                 ImGui::Image(local_avatar_resource->GetResourceId(), ImVec2(avatar_size, avatar_size));
@@ -4485,6 +4564,43 @@ void Steam_Overlay::render_main_window()
                 }
             }
 
+            if (display_metrics.available) {
+                const GSE_MonitorInfo *gm =
+                    (display_metrics.game_monitor_index >= 0 &&
+                     display_metrics.game_monitor_index < display_metrics.monitor_count)
+                        ? &display_metrics.monitors[display_metrics.game_monitor_index]
+                        : nullptr;
+                ImGui::TextDisabled("Game       : %ix%i  |  DPI: %i (%.2fx)  |  client: %ix%i at (%i,%i)",
+                    display_metrics.game_resolution_width,
+                    display_metrics.game_resolution_height,
+                    display_metrics.game_dpi,
+                    display_metrics.game_dpi_scale,
+                    display_metrics.game_window_width,
+                    display_metrics.game_window_height,
+                    display_metrics.game_window_x,
+                    display_metrics.game_window_y);
+                ImGui::TextDisabled("System     : %ix%i  |  DPI: %i (%.2fx)  |  virtual: %ix%i at (%i,%i)  |  monitors: %i",
+                    display_metrics.system_width,
+                    display_metrics.system_height,
+                    display_metrics.system_dpi,
+                    display_metrics.system_dpi_scale,
+                    display_metrics.virtual_width,
+                    display_metrics.virtual_height,
+                    display_metrics.virtual_x,
+                    display_metrics.virtual_y,
+                    display_metrics.monitor_count);
+                if (gm) {
+                    ImGui::TextDisabled("Game mon.  : %s (%s)  |  %ix%i  |  %i Hz  |  %i DPI  |  %s",
+                        gm->name, gm->device_name, gm->width, gm->height, gm->refresh_hz, gm->dpi_x,
+                        gm->is_primary ? "primary" : "secondary");
+                } else {
+                    ImGui::TextDisabled("Game mon.  : unknown");
+                }
+                ImGui::TextDisabled("UI scale   : %.2fx (%s)",
+                    current_ui_scale,
+                    settings->overlay_appearance.ui_scale > 0.0f ? "manual" : "auto");
+            }
+
             if (ImGui::SmallButton(translation_label(translation_get(translationRefresh, current_language, "Refresh"), "##hdr_info").c_str())) {
                 displays = refresh_sdr_white_scale();
                 displays_queried = true;
@@ -4574,6 +4690,7 @@ void Steam_Overlay::render_main_window()
                     s_cached_tex_gamma_adj  = s_img_gamma_adj;
                 }
                 if (released) {
+                    save_settings = true;
                     s_cached_tex_brightness = -999.0f; // sentinel → forces adj_changed
                 }
             }
@@ -4590,7 +4707,7 @@ void Steam_Overlay::render_main_window()
 
                 // ---- Local user header: 64px avatar + 3 info lines ----
                 {
-                    const float avatar_size = 64.0f;
+                    const float avatar_size = ui_scaled(64.0f);
                     bool has_local_avatar = try_load_local_avatar();
                     if (has_local_avatar && local_avatar_resource && local_avatar_resource->GetResourceId() != 0) {
                         ImGui::Image(local_avatar_resource->GetResourceId(), ImVec2(avatar_size, avatar_size));
@@ -4737,7 +4854,7 @@ void Steam_Overlay::render_main_window()
                         ImGui::PushID(state.id - base_friend_window_id + base_friend_item_id);
 
                         // 48px avatar to fit 3 text lines
-                        const float avatar_size = 48.0f;
+                        const float avatar_size = ui_scaled(48.0f);
                         float line_h = ImGui::GetTextLineHeight();
                         float row_height = (std::max)(avatar_size, line_h * 3.0f);
                         ImVec2 cursor_before = ImGui::GetCursorPos();
@@ -5243,8 +5360,8 @@ void Steam_Overlay::render_main_window()
 
                     ImGui::Separator();
 
-                    const float icon_col_w = settings->overlay_appearance.icon_size;
-                    const float bar_h      = settings->overlay_appearance.font_size;
+                    const float icon_col_w = ui_scaled(settings->overlay_appearance.icon_size);
+                    const float bar_h      = ui_scaled(settings->overlay_appearance.font_size);
                     bool has_icon = x.icon->GetResourceId() != 0 || x.icon_gray->GetResourceId() != 0;
                     bool rendered = false;
 
@@ -10034,6 +10151,28 @@ int Steam_Overlay::Bridge_GetColorSpaceSettings(
     *override_mode = static_cast<int>(appearance.swapchain_override);
     *sdr_white_nits = appearance.sdr_white_nits;
     *hlg_peak_nits = appearance.hlg_peak_nits;
+    return 1;
+}
+
+int Steam_Overlay::Bridge_SetImageAdjustments(
+    float brightness, float contrast, float gamma_adjust)
+{
+    if (!std::isfinite(brightness) || !std::isfinite(contrast) || !std::isfinite(gamma_adjust) ||
+        brightness < 0.1f || brightness > 4.0f ||
+        contrast < 0.1f || contrast > 4.0f ||
+        gamma_adjust < 0.1f || gamma_adjust > 4.0f)
+        return 0;
+
+    std::lock_guard<std::recursive_mutex> lock(overlay_mutex);
+    auto *client = get_steam_client();
+    if (!client || !client->settings_client || !client->settings_server) return 0;
+    auto apply = [&](Overlay_Appearance& appearance) {
+        appearance.image_brightness = brightness;
+        appearance.image_contrast = contrast;
+        appearance.image_gamma_adjust = gamma_adjust;
+    };
+    apply(client->settings_client->overlay_appearance);
+    apply(client->settings_server->overlay_appearance);
     return 1;
 }
 

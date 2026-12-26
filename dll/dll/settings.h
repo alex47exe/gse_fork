@@ -135,6 +135,9 @@ struct Overlay_Appearance {
     float font_size_ach_title = 0.0f;
     float font_size_ach_desc = 0.0f;
     bool font_ach_title_bold = false;
+    // 0 = auto-scale based on the game's window resolution relative to 1600x900
+    // >0 = manual UI scale multiplier
+    float ui_scale = 0.0f;
     
     float icon_size = 64.0f;
 

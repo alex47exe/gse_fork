@@ -10,6 +10,8 @@
  *   v16 window_state bit constants, GSE_NOTIF_SCREENSHOT, screenshots,
  *       notification history
  *   v17 toggle hotkey, language list / username editing, SaveSettings
+ *   v19 display/window/monitor/DPI metrics and overlay UI scale
+ *   v20 image adjustments are writable through the bridge
  *
  * The emu DLL (steam_api.dll / steam_api64.dll) exports functions prefixed
  * with GSE_OverlayBridge_.  The ReShade addon resolves them at load time via
@@ -30,7 +32,7 @@ extern "C" {
 
 /* ── ABI version ──────────────────────────────────────────────────────── */
 
-#define GSE_BRIDGE_ABI_VERSION 18
+#define GSE_BRIDGE_ABI_VERSION 20
 
 /* ── Enums ────────────────────────────────────────────────────────────── */
 
@@ -185,6 +187,53 @@ typedef struct GSE_DisplayInfo {
     int32_t  bpc;
     int32_t  sdr_white_nits;
 } GSE_DisplayInfo;
+
+/* Display/window/monitor/DPI metrics (ABI v19). */
+#define GSE_MAX_MONITORS 8
+
+typedef struct GSE_MonitorInfo {
+    char     name[128];         /* friendly monitor name */
+    char     device_name[64];   /* GDI device name, e.g. \\.\DISPLAY1 */
+    int32_t  x;
+    int32_t  y;
+    int32_t  width;              /* configured desktop width (registry mode) */
+    int32_t  height;             /* configured desktop height (registry mode) */
+    int32_t  work_x;
+    int32_t  work_y;
+    int32_t  work_width;
+    int32_t  work_height;
+    int32_t  dpi_x;
+    int32_t  dpi_y;
+    int32_t  refresh_hz;
+    int32_t  bpc;
+    uint8_t  is_primary;
+    uint8_t  is_game_monitor;
+    uint8_t  _pad[2];
+} GSE_MonitorInfo;
+
+typedef struct GSE_DisplayMetrics {
+    uint32_t struct_size;
+    uint32_t available;
+    int32_t  system_width;        /* primary monitor configured desktop width */
+    int32_t  system_height;       /* primary monitor configured desktop height */
+    int32_t  virtual_x;
+    int32_t  virtual_y;
+    int32_t  virtual_width;
+    int32_t  virtual_height;
+    int32_t  game_window_x;       /* game client origin in screen coordinates */
+    int32_t  game_window_y;
+    int32_t  game_window_width;   /* game window client size */
+    int32_t  game_window_height;
+    int32_t  game_resolution_width;  /* game output/window resolution */
+    int32_t  game_resolution_height;
+    int32_t  game_dpi;
+    int32_t  system_dpi;
+    float    game_dpi_scale;
+    float    system_dpi_scale;
+    int32_t  monitor_count;
+    int32_t  game_monitor_index;  /* index into monitors[], or -1 */
+    GSE_MonitorInfo monitors[GSE_MAX_MONITORS];
+} GSE_DisplayMetrics;
 
 /* SCE (Steam Card Exchange) download progress */
 #define GSE_SCE_NUM_TYPES 14
@@ -403,6 +452,7 @@ typedef void      (*pfn_GSE_OverlayBridge_RequestJoinFriendLobby)(uint64_t frien
 
 /* Display / HDR info */
 typedef int       (*pfn_GSE_OverlayBridge_GetDisplayInfo)(GSE_DisplayInfo *out, int max_count);
+typedef int       (*pfn_GSE_OverlayBridge_GetDisplayMetrics)(GSE_DisplayMetrics *out); /* returns 1 if metrics are available */
 typedef float     (*pfn_GSE_OverlayBridge_GetSDRWhiteScale)(void);
 
 /* Friends */
@@ -485,9 +535,12 @@ typedef struct GSE_NotifAppearance {
     float   image_brightness;       /* linear RGB multiplier (1.0 = unchanged, 0.5-2.0) */
     float   image_contrast;         /* contrast around mid-gray (1.0 = unchanged, 0.5-2.0) */
     float   image_gamma_adjust;     /* power-curve gamma (1.0 = unchanged, 0.5-2.0) */
+    float   ui_scale;               /* 0 = auto, 1 = off, >1 = manual multiplier (ABI v19) */
 } GSE_NotifAppearance;
 
 typedef int       (*pfn_GSE_OverlayBridge_GetNotifAppearance)(GSE_NotifAppearance *out);  /* returns 1 on success */
+/* Updates the shared image adjustments; call SaveSettings() to persist. */
+typedef int       (*pfn_GSE_OverlayBridge_SetImageAdjustments)(float brightness, float contrast, float gamma_adjust); /* returns 1 on success */
 typedef int       (*pfn_GSE_OverlayBridge_GetLocalIP)(char *out, int max_len);             /* returns 1 if IP available */
 
 /* ── Network topology info ───────────────────────────────────────────── */
@@ -606,6 +659,7 @@ typedef struct GSE_BridgeFunctions {
     pfn_GSE_OverlayBridge_DeclineLobbyJoinRequest DeclineLobbyJoinRequest;
     pfn_GSE_OverlayBridge_RequestJoinFriendLobby RequestJoinFriendLobby;
     pfn_GSE_OverlayBridge_GetDisplayInfo      GetDisplayInfo;
+    pfn_GSE_OverlayBridge_GetDisplayMetrics   GetDisplayMetrics;
     pfn_GSE_OverlayBridge_GetSDRWhiteScale    GetSDRWhiteScale;
     pfn_GSE_OverlayBridge_GetFriendCount      GetFriendCount;
     pfn_GSE_OverlayBridge_GetFriends          GetFriends;
@@ -658,6 +712,7 @@ typedef struct GSE_BridgeFunctions {
     pfn_GSE_OverlayBridge_SaveSettings         SaveSettings;
     pfn_GSE_OverlayBridge_GetColorSpaceSettings GetColorSpaceSettings;
     pfn_GSE_OverlayBridge_SetColorSpaceSettings SetColorSpaceSettings;
+    pfn_GSE_OverlayBridge_SetImageAdjustments SetImageAdjustments;
 } GSE_BridgeFunctions;
 
 #ifdef _WIN32
@@ -680,6 +735,7 @@ static inline int GSE_LoadBridgeFunctions(HMODULE emu_dll, GSE_BridgeFunctions *
     LOAD(DeclineLobbyJoinRequest);
     LOAD(RequestJoinFriendLobby);
     LOAD(GetDisplayInfo);
+    LOAD(GetDisplayMetrics);
     LOAD(GetSDRWhiteScale);
     LOAD(GetFriendCount);
     LOAD(GetFriends);
@@ -732,6 +788,7 @@ static inline int GSE_LoadBridgeFunctions(HMODULE emu_dll, GSE_BridgeFunctions *
     LOAD(SaveSettings);
     LOAD(GetColorSpaceSettings);
     LOAD(SetColorSpaceSettings);
+    LOAD(SetImageAdjustments);
     #undef LOAD
     /* At minimum, GetVersion must be present */
     return fn->GetVersion != NULL;

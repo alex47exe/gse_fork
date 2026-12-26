@@ -331,6 +331,33 @@ static void load_overlay_appearance(class Settings *settings_client, class Setti
                 bool bold = (std::stol(value, NULL) != 0);
                 settings_client->overlay_appearance.font_ach_title_bold = bold;
                 settings_server->overlay_appearance.font_ach_title_bold = bold;
+            } else if (name.compare("UI_Scale") == 0) {
+                auto scale_str = common_helpers::string_strip(value);
+                float ui_scale = settings_client->overlay_appearance.ui_scale;
+                bool valid = false;
+                if (common_helpers::str_cmp_insensitive(scale_str, "auto")) {
+                    ui_scale = 0.0f;
+                    valid = true;
+                } else if (common_helpers::str_cmp_insensitive(scale_str, "off")
+                        || common_helpers::str_cmp_insensitive(scale_str, "disabled")
+                        || common_helpers::str_cmp_insensitive(scale_str, "none")) {
+                    ui_scale = 1.0f;
+                    valid = true;
+                } else {
+                    try {
+                        float parsed = std::stof(scale_str, NULL);
+                        if (parsed > 0.0f) {
+                            ui_scale = parsed;
+                            valid = true;
+                        }
+                    } catch (...) {}
+                }
+                if (valid) {
+                    settings_client->overlay_appearance.ui_scale = ui_scale;
+                    settings_server->overlay_appearance.ui_scale = ui_scale;
+                } else {
+                    PRINT_DEBUG("  ERROR invalid UI_Scale value '%s', expected auto, off or a positive number", scale_str.c_str());
+                }
             } else if (name.compare("Icon_Size") == 0) {
                 float nicon_size = std::stof(value, NULL);
                 settings_client->overlay_appearance.icon_size = nicon_size;
@@ -2882,6 +2909,31 @@ void save_global_settings(class Local_Storage *local_storage, const char *name, 
         config_ini_user,
         "overlay::appearance", "HLG_Peak_Nits", IniValue(static_cast<long>(overlay_appearance.hlg_peak_nits)),
         "assumed HLG display peak in nits (400-10000)"
+    );
+
+    char image_brightness[32];
+    char image_contrast[32];
+    char image_gamma_adjust[32];
+    snprintf(image_brightness, sizeof(image_brightness), "%.4f", overlay_appearance.image_brightness);
+    snprintf(image_contrast, sizeof(image_contrast), "%.4f", overlay_appearance.image_contrast);
+    snprintf(image_gamma_adjust, sizeof(image_gamma_adjust), "%.4f", overlay_appearance.image_gamma_adjust);
+    save_global_ini_value(
+        local_storage,
+        config_ini_user,
+        "overlay::appearance", "Image_Brightness", IniValue(image_brightness),
+        "linear RGB multiplier for overlay images (0.1-4.0)"
+    );
+    save_global_ini_value(
+        local_storage,
+        config_ini_user,
+        "overlay::appearance", "Image_Contrast", IniValue(image_contrast),
+        "contrast around mid-grey for overlay images (0.1-4.0)"
+    );
+    save_global_ini_value(
+        local_storage,
+        config_ini_user,
+        "overlay::appearance", "Image_Gamma_Adjust", IniValue(image_gamma_adjust),
+        "power-curve gamma for overlay images (0.1-4.0)"
     );
 }
 

@@ -16,6 +16,7 @@
 #include "InGameOverlay/RendererHook.h"
 #include "InGameOverlay/ImGui/imgui.h"
 #include "overlay/steam_overlay_stats.h"
+#include "overlay/display_metrics.h"
 
 static constexpr size_t max_chat_len = 768;
 
@@ -283,6 +284,12 @@ class Steam_Overlay
     // some stuff has to be initialized once the renderer hook is ready
     std::atomic<bool> late_init_imgui = false;
 
+    // resolution-based UI scaling
+    float current_ui_scale{1.0f};
+    bool ui_scale_applied{false};
+    GSE_DisplayMetrics display_metrics{};
+    std::chrono::steady_clock::time_point display_metrics_last_refresh{};
+
     // changed each time a notification is posted or overlay is shown/hidden
     std::atomic_uint32_t renderer_frame_processing_requests = 0;
     // changed only when overlay is shown/hidden, true means overlay is shown
@@ -505,6 +512,8 @@ class Steam_Overlay
     bool try_load_ach_icon(Overlay_Achievement &ach, bool achieved, bool upload_new_icon_to_gpu);
 
     void overlay_render_proc();
+    void update_ui_scale();
+    float ui_scaled(float value) const { return value * current_ui_scale; }
     void load_next_ach_icon();
     uint32 apply_global_style_color();
     void render_main_window();
@@ -683,6 +692,9 @@ public:
     // Color-space controls (ABI v18).
     int  Bridge_GetColorSpaceSettings(int *override_mode, int *sdr_white_nits, int *hlg_peak_nits) const;
     int  Bridge_SetColorSpaceSettings(int override_mode, int sdr_white_nits, int hlg_peak_nits);
+
+    // Image adjustments (ABI v20). Shared with the native overlay settings.
+    int  Bridge_SetImageAdjustments(float brightness, float contrast, float gamma_adjust);
 
     // Rate-limiting queue functions
     void process_achievement_queue();

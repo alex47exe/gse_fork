@@ -1515,8 +1515,9 @@ bool Steam_Client::is_caller_special_k()
             #endif
             if (sk_global && frame_module == sk_global) return true;
 
-            // check proxy DLLs with SK export
-            if (GetProcAddress(frame_module, "SK_GetVersionStr")) return true;
+            // check proxy DLLs with SK export (recent Special K builds export SK_GetDLLRole without SK_GetVersionStr)
+            if (GetProcAddress(frame_module, "SK_GetVersionStr") ||
+                GetProcAddress(frame_module, "SK_GetDLLRole")) return true;
 
             return false;
         }
@@ -1775,7 +1776,7 @@ void Steam_Client::try_start_specialk_injection()
     };
     for (auto dll_name : proxy_dlls) {
         HMODULE hMod = GetModuleHandleW(dll_name);
-        if (hMod && GetProcAddress(hMod, "SK_GetVersionStr")) {
+        if (hMod && (GetProcAddress(hMod, "SK_GetVersionStr") || GetProcAddress(hMod, "SK_GetDLLRole"))) {
             PRINT_DEBUG("[SK AUTO-INJECT] Special K already loaded via proxy '%ls', skipping", dll_name);
             return;
         }
@@ -2028,7 +2029,7 @@ void Steam_Client::try_start_specialk_injection()
         // also check proxy DLLs
         for (auto dll_name : proxy_dlls) {
             HMODULE hMod = GetModuleHandleW(dll_name);
-            if (hMod && GetProcAddress(hMod, "SK_GetVersionStr")) {
+            if (hMod && (GetProcAddress(hMod, "SK_GetVersionStr") || GetProcAddress(hMod, "SK_GetDLLRole"))) {
                 injected = true;
                 break;
             }

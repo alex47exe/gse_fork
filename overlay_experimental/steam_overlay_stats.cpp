@@ -162,7 +162,7 @@ void Steam_Overlay_Stats::render_stats(int current_language)
 
     ImGui::PushFont(font, 0.0f);
 
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, settings->overlay_appearance.notification_rounding);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, settings->overlay_appearance.notification_rounding * ui_scale);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0);
 
     // Local shorthand: apply swapchain colour transform if one is set.

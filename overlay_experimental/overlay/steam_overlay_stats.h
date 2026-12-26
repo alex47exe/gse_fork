@@ -61,6 +61,7 @@ private:
 
 public:
     ImFont *font = nullptr;
+    float ui_scale = 1.0f;
     
     // Optional colour-space transform callback.  When non-null, every PushStyleColor call
     // in the stats HUD is routed through this to match the current swapchain colour space.
