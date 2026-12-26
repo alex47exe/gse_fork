@@ -8,12 +8,46 @@ The helper script in `tools/overlay_switcher/` can configure these combinations 
 
 ## 1. What is being combined?
 
-There are three independent choices.
+### 1.0 Where the files go
+
+The emulator has two relevant folders. They are the same folder in many games, but several engines and packaging styles put them in different places:
+
+- **Unreal Engine 4/5 games** usually have a launcher exe in the game root, the real shipping exe under `<Project>\Binaries\Win64`, and `steam_api64.dll` under `Engine\Binaries\ThirdParty\Steamworks\Steamv###\Win64`. Examples seen in a local Steam library: Ghostrunner (`Steamv147`), Hogwarts Legacy (`Steamv165`), RoboCop Rogue City (`Steamv153`), The Talos Principle 2 (`Steamv153`), Senua's Saga: Hellblade II (`Steamv153`), Still Wakes the Deep (`Steamv157`), and Until Dawn (`Windows\Engine\...`).
+- **Unity games** can keep `steam_api64.dll` under `<Game>_Data\Plugins` or `<Game>_Data\Plugins\x86_64`, with the game exe in the root folder. Example: `DuckSeasonPC\DuckSeasonPC.exe` with `DuckSeasonPC_Data\Plugins\steam_api64.dll` (some Unity games also have a duplicate copy next to the exe).
+- **Source / RTX Remix games** can have the game exe in the root and `steam_api.dll` under `bin` (for example `Portal RTX` / `Portal Prelude RTX` have `hl2.exe` in the root and `bin\steam_api.dll`).
+- **Wrapper/launcher-managed games** (for example EA's `__overlay` folder used by Battlefield 1/Battlefield V) may keep the Steam API DLL in a subfolder or wrapper folder that the launcher loads.
+- **Godot/GDExtension or other native-plugin games** can load the Steam DLL from a plugin folder such as `addons`, `bin` or `lib`.
+
+What belongs where:
+
+| Folder | What belongs there |
+|--------|--------------------|
+| Game executable / proxy folder | the game `.exe`, the Special K or ReShade proxy DLL (`d3d9.dll`, `dxgi.dll`, `d3d11.dll`, etc.), `ReShade64.dll` when ReShade is used through Special K, the Special K proxy `<proxy-name>.ini`, and `gse_overlay.addon64` |
+| Steam API / config folder | `steam_api64.dll` and `steam_settings\configs.overlay.ini` (and the rest of `steam_settings`) |
+
+The proxy DLL and ReShade addon must be next to the **game executable** because that is where the game/ReShade loads them from. `steam_settings` must be next to **`steam_api64.dll`** because the emulator resolves its settings path from the emulator DLL location by default (it can be overridden with the `GseAppPath` environment variable).
+
+For example, a UE4/UE5 game may look like:
+
+```text
+Game\Binaries\Win64\Game.exe
+Game\Binaries\Win64\dxgi.dll              <- Special K or ReShade proxy
+Game\Binaries\Win64\ReShade64.dll         <- optional ReShade through Special K
+Game\Binaries\Win64\gse_overlay.addon64   <- optional ReShade addon
+Game\Engine\Binaries\ThirdParty\Steamworks\Steamv157\Win64\steam_api64.dll
+Game\Engine\Binaries\ThirdParty\Steamworks\Steamv157\Win64\steam_settings\configs.overlay.ini
+```
+
+In Unreal games, `-GameDir` should point to the folder containing the **real shipping exe** that loads the renderer (usually `<Project>\Binaries\Win64`), not necessarily the small launcher exe in the game root. In Unity games, `-GameDir` is the folder with the Unity game exe, while `-SteamApiDir` is the `_Data\Plugins` folder.
+
+If a game ships more than one copy of `steam_api64.dll` (some Unity builds keep copies in both the root and `_Data\Plugins`), point `-SteamApiDir` at the copy the game actually loads. The emulator resolves `steam_settings` from the `steam_api64.dll` folder unless the `GseAppPath` environment variable overrides it.
+
+There are three independent choices inside those folders.
 
 ### 1.1 Special K mode
 
-| Mode | What is in the game folder | Notes |
-|------|----------------------------|-------|
+| Mode | What is in the executable folder | Notes |
+|------|----------------------------------|-------|
 | None | no Special K proxy, no SKIF injection | Use when testing without Special K |
 | Special K local proxy | `SpecialK64.dll` copied as the game's proxy DLL (`d3d9.dll`, `dxgi.dll`, etc.) | Only one tool can own that proxy DLL name |
 | Special K global (SKIF) | no local Special K proxy file | The emulator starts SKIF asynchronously with `auto_inject_specialk=1`, or you start SKIF manually |
@@ -28,8 +62,8 @@ Only one proxy DLL can exist for a given name. The helper script tries to detect
 
 ### 1.2 ReShade mode
 
-| Mode | What is in the game folder | Notes |
-|------|----------------------------|-------|
+| Mode | What is in the executable folder | Notes |
+|------|----------------------------------|-------|
 | None | no `ReShade64.dll`, no ReShade proxy | |
 | ReShade local proxy | the ReShade 64-bit DLL renamed/copied as the game's proxy DLL | Cannot share the proxy DLL name with Special K local proxy |
 | ReShade through Special K | `ReShade64.dll` next to the game executable | Works with Special K local proxy and SKIF global injection |
@@ -182,19 +216,35 @@ Requirements:
 
 Double-click `overlay_switcher.bat` (or run it with no arguments). It prompts for:
 
-1. The game folder (the folder containing the game executable, `steam_api64.dll` and `steam_settings`).
-2. A tool combination.
-3. An overlay backend: native, ReShade addon only, or both.
-4. The proxy DLL name (blank auto-detects the existing Special K/ReShade proxy).
-5. Whether to launch the game after applying.
+1. The game folder (the folder containing the game executable; proxy DLLs, `ReShade64.dll` and `gse_overlay.addon64` go here).
+2. If `steam_settings\configs.overlay.ini` is not found there, the Steam API folder containing `steam_api64.dll` and `steam_settings` (leave blank to use auto-detection or the same folder).
+3. A tool combination.
+4. An overlay backend: native, ReShade addon only, or both.
+5. The proxy DLL name (blank auto-detects the existing Special K/ReShade proxy).
+6. Whether to launch the game after applying.
 
 ### 4.2 Command-line examples
 
-Show the current state:
+Show the current state (single-folder layout):
 
 ```bat
 tools\overlay_switcher\overlay_switcher.bat -GameDir "F:\Games\My Game\Binaries\Win64" -Status
 ```
+
+UE4/UE5 or other split-folder layout — pass both the executable folder and the Steam API folder:
+
+```bat
+tools\overlay_switcher\overlay_switcher.bat -GameDir "F:\Game\Binaries\Win64" -SteamApiDir "F:\Game\Engine\Binaries\ThirdParty\Steamworks\Steamv157\Win64" -Status
+
+tools\overlay_switcher\overlay_switcher.bat -GameDir "F:\Game\Binaries\Win64" -SteamApiDir "F:\Game\Engine\Binaries\ThirdParty\Steamworks\Steamv157\Win64" -Tool specialk-proxy+reshade -Overlay addon -ProxyDll dxgi.dll
+```
+
+When `-SteamApiDir` is omitted, the switcher uses `-GameDir` if `steam_settings\configs.overlay.ini` is there; otherwise it tries to auto-detect the folder from:
+
+- Unity `<Game>_Data\Plugins` or `<Game>_Data\Plugins\x86_64`
+- Unreal `Engine\Binaries\ThirdParty\Steamworks\Steamv*\Win64` relative to the project/game root
+
+Pass `-SteamApiDir` explicitly if auto-detection picks the wrong folder, for example when a game contains multiple `steam_api64.dll` copies. After a split-folder combination has been applied once, the switcher remembers `-SteamApiDir` for later `-Status` / `-Restore` calls on that game folder.
 
 List combinations:
 
@@ -230,7 +280,8 @@ tools\overlay_switcher\overlay_switcher.bat -GameDir "F:\Games\My Game\Binaries\
 
 | Option | Meaning |
 |--------|---------|
-| `-GameDir <path>` | Game folder containing `steam_api64.dll` and `steam_settings` |
+| `-GameDir <path>` | Game executable folder where proxy DLLs, `ReShade64.dll`, `<proxy-name>.ini` and `gse_overlay.addon64` go |
+| `-SteamApiDir <path>` | Folder containing `steam_api64.dll` and `steam_settings\configs.overlay.ini`; defaults to the previously used folder, `-GameDir`, or auto-detected Unity/Unreal layout |
 | `-Tool <name>` | `none`, `specialk-proxy`, `specialk-proxy+reshade`, `skif`, `skif+reshade`, `skif+reshade-proxy`, or `reshade-proxy` |
 | `-Overlay <name>` | `native`, `addon`, or `both` |
 | `-ProxyDll <name>` | Proxy filename to use; blank auto-detects an existing Special K/ReShade proxy |
@@ -247,11 +298,12 @@ tools\overlay_switcher\overlay_switcher.bat -GameDir "F:\Games\My Game\Binaries\
 
 ### 4.4 What the script stores
 
-On the first apply, the script creates `GSE Overlay Switcher` inside the game folder:
+On the first apply, the script creates `GSE Overlay Switcher` inside the game executable folder:
 
-- `original\` — original copies of every file it manages (`d3d9.dll`, `ReShade64.dll`, `gse_overlay.addon64`, `steam_settings\configs.overlay.ini`, `<proxy-name>.ini`, etc.)
+- `original\game\` — original copies of files in the executable folder (`d3d9.dll`, `ReShade64.dll`, `gse_overlay.addon64`, `<proxy-name>.ini`, etc.)
+- `original\steamapi\` — original copies of files in the Steam API folder (`steam_settings\configs.overlay.ini`)
 - `sources\` — cached copies of `SpecialK64.dll`, `ReShade64.dll` and `gse_overlay.addon64` so switching back does not require re-entering paths
-- `current.txt` / `current-proxy.txt` — most recently applied combination
+- `current.txt` / `current-proxy.txt` — most recently applied combination, including the remembered `-SteamApiDir`
 
 `-Restore` copies the original files back, removes files that were originally absent, and removes the `GSE Overlay Switcher` folder.
 
@@ -276,6 +328,7 @@ On the first apply, the script creates `GSE Overlay Switcher` inside the game fo
   - `auto_inject_specialk=1` starts SKIF asynchronously; wait a few seconds for the first cold start, or start SKIF manually and launch the game.
   - Check `%LOCALAPPDATA%\Programs\Special K\SKIF.log` and `Profiles\<GameExeName>\logs\SpecialK.log`.
 - Special K local proxy + ReShade local proxy is intentionally unsupported because both need the same proxy DLL filename. Use `skif+reshade-proxy` or `specialk-proxy+reshade` instead.
+- If the switcher reports `Missing steam_settings\configs.overlay.ini` for a UE4/UE5, Unity or other split-folder game, pass `-SteamApiDir` pointing to the folder containing `steam_api64.dll` and `steam_settings`. The proxy DLL, `ReShade64.dll` and addon still belong in the executable folder (`-GameDir`). If the game has multiple `steam_api64.dll` copies, choose the one actually loaded by the game.
 - If you use the `addon` backend, there is no native capture path, so native screenshot support is unavailable. Use `both` if you need native screenshot support while the addon renders.
 
 ---
