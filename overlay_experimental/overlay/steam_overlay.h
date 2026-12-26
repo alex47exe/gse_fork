@@ -610,6 +610,7 @@ public:
     int  Bridge_GetNotifications(struct GSE_Notification *out, int max_count);
     void Bridge_ExpireNotification(int id);
     int  Bridge_GetDisplayInfo(struct GSE_DisplayInfo *out, int max_count) const;
+    int  Bridge_GetOverlayDiagnostics(struct GSE_OverlayDiagnostics *out);
     float Bridge_GetSDRWhiteScale() const;
     int  Bridge_GetFriendCount() const;
     int  Bridge_GetFriends(struct GSE_Friend *out, int max_count) const;

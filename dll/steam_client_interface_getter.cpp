@@ -2012,39 +2012,9 @@ void Steam_Client::try_start_specialk_injection()
         }
     }
 
-    // wait for Special K DLL to appear in our process (timeout: 10 seconds)
-    PRINT_DEBUG("[SK AUTO-INJECT] waiting for Special K to inject...");
-    const int timeout_ms = 10000;
-    const int poll_ms = 100;
-    int elapsed = 0;
-    bool injected = false;
-
-    while (elapsed < timeout_ms) {
-        #if defined(_WIN64)
-        if (GetModuleHandleW(L"SpecialK64.dll")) { injected = true; break; }
-        #else
-        if (GetModuleHandleW(L"SpecialK32.dll")) { injected = true; break; }
-        #endif
-
-        // also check proxy DLLs
-        for (auto dll_name : proxy_dlls) {
-            HMODULE hMod = GetModuleHandleW(dll_name);
-            if (hMod && (GetProcAddress(hMod, "SK_GetVersionStr") || GetProcAddress(hMod, "SK_GetDLLRole"))) {
-                injected = true;
-                break;
-            }
-        }
-        if (injected) break;
-
-        Sleep(poll_ms);
-        elapsed += poll_ms;
-    }
-
-    if (injected) {
-        PRINT_DEBUG("[SK AUTO-INJECT] Special K successfully injected after %d ms", elapsed);
-        thirdparty_injector_detected = true;
-    } else {
-        PRINT_DEBUG("[SK AUTO-INJECT] timed out waiting for Special K injection (%d ms)", timeout_ms);
-    }
+    // Do not wait for Special K to inject here. Blocking the game's startup path
+    // keeps the process from reaching input idle, which delays SKIF's injection.
+    // The service injects asynchronously once the game continues initializing.
+    PRINT_DEBUG("[SK AUTO-INJECT] requested injection; Special K will load asynchronously");
 #endif
 }

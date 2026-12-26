@@ -1266,13 +1266,14 @@ inline const ConflictRule kConflictRules[] = {
         "https://wiki.special-k.info/Compatibility/Issues"
     },
     {
-        "Special K", "ReShade (proxy)", nullptr, nullptr, "warning",
+        "Special K (proxy)", "ReShade (proxy)", nullptr, nullptr, "warning",
         "Special K + ReShade proxy fight over the same proxy DLL name",
         "Two post-processors that both want the same proxy DLL. When ReShade is "
         "loaded through Special K's plugin system (ReShade64.dll) this is supported "
         "and does not trigger this warning; only a ReShade proxy DLL conflicts. "
-        "The emu already disables SK's ReShade plugin when ReShade is the local "
-        "proxy; only one of them should hold the proxy DLL name.",
+        "Special K injected globally through SKIF does not occupy a proxy DLL name "
+        "and is also supported. The emu already disables SK's ReShade plugin when "
+        "ReShade is the local proxy; only one of them should hold the proxy DLL name.",
         "https://wiki.special-k.info/Compatibility/Issues"
     },
 

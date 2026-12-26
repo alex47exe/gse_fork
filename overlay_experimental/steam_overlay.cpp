@@ -3624,12 +3624,20 @@ void Steam_Overlay::update_ui_scale()
         now - display_metrics_last_refresh >= std::chrono::milliseconds(1000)) {
         GSE_DisplayMetrics previous = display_metrics;
         gse_overlay_display::query_display_metrics(display_metrics, io.DisplaySize.x, io.DisplaySize.y);
+        gse_overlay_display::preserve_previous_game_geometry(display_metrics, previous);
         display_metrics_last_refresh = now;
 
         const bool changed = !previous.available ||
             previous.game_resolution_width != display_metrics.game_resolution_width ||
             previous.game_resolution_height != display_metrics.game_resolution_height ||
             previous.game_dpi != display_metrics.game_dpi ||
+            previous.game_window_mode != display_metrics.game_window_mode ||
+            previous.game_window_flags != display_metrics.game_window_flags ||
+            previous.process_dpi_awareness != display_metrics.process_dpi_awareness ||
+            previous.window_dpi_awareness != display_metrics.window_dpi_awareness ||
+            previous.active_width != display_metrics.active_width ||
+            previous.active_height != display_metrics.active_height ||
+            previous.active_refresh_hz != display_metrics.active_refresh_hz ||
             previous.system_dpi != display_metrics.system_dpi ||
             previous.system_width != display_metrics.system_width ||
             previous.system_height != display_metrics.system_height ||
@@ -3640,30 +3648,41 @@ void Steam_Overlay::update_ui_scale()
                  display_metrics.game_monitor_index < display_metrics.monitor_count)
                     ? &display_metrics.monitors[display_metrics.game_monitor_index]
                     : nullptr;
-            PRINT_DEBUG("Display metrics: game %ix%i @ %i DPI (%.2fx), monitor %s (%ix%i @ %i Hz, %i DPI), system %ix%i @ %i DPI (%.2fx), monitors=%i",
+            PRINT_DEBUG("Display metrics: game %ix%i @ %i DPI (%.2fx), mode %s flags 0x%x, desktop %ix%i active %ix%i @ %i Hz, monitor %s (%ix%i desktop / %ix%i active @ %i Hz, %i DPI), system DPI %i (%.2fx), DPI aware proc=%s win=%s, monitors=%i",
                 display_metrics.game_resolution_width,
                 display_metrics.game_resolution_height,
                 display_metrics.game_dpi,
                 display_metrics.game_dpi_scale,
+                gse_overlay_display::game_window_mode_name(display_metrics.game_window_mode),
+                static_cast<unsigned>(display_metrics.game_window_flags),
+                display_metrics.system_width,
+                display_metrics.system_height,
+                display_metrics.active_width,
+                display_metrics.active_height,
+                display_metrics.active_refresh_hz,
                 gm ? gm->name : "unknown",
                 gm ? gm->width : 0,
                 gm ? gm->height : 0,
-                gm ? gm->refresh_hz : 0,
+                gm ? gm->current_width : 0,
+                gm ? gm->current_height : 0,
+                gm ? gm->current_refresh_hz : 0,
                 gm ? gm->dpi_x : 0,
-                display_metrics.system_width,
-                display_metrics.system_height,
                 display_metrics.system_dpi,
                 display_metrics.system_dpi_scale,
+                gse_overlay_display::dpi_awareness_name(display_metrics.process_dpi_awareness),
+                gse_overlay_display::dpi_awareness_name(display_metrics.window_dpi_awareness),
                 display_metrics.monitor_count);
         }
     }
 
     const float configured = settings->overlay_appearance.ui_scale;
+    const bool minimized = (display_metrics.game_window_flags & GSE_WINFLAG_MINIMIZED) != 0;
+    const bool io_display_valid = io.DisplaySize.x >= 64.0f && io.DisplaySize.y >= 64.0f;
     float target = 1.0f;
 
     if (configured > 0.0f) {
         target = configured;
-    } else if (io.DisplaySize.x > 1.0f && io.DisplaySize.y > 1.0f) {
+    } else if (io_display_valid && !minimized) {
         // The default overlay design is tuned for 1600x900; scale uniformly
         // from the limiting axis so the UI fits smaller/larger game windows.
         target = std::min(io.DisplaySize.x / 1600.0f, io.DisplaySize.y / 900.0f);
@@ -4579,9 +4598,24 @@ void Steam_Overlay::render_main_window()
                     display_metrics.game_window_height,
                     display_metrics.game_window_x,
                     display_metrics.game_window_y);
-                ImGui::TextDisabled("System     : %ix%i  |  DPI: %i (%.2fx)  |  virtual: %ix%i at (%i,%i)  |  monitors: %i",
+                ImGui::TextDisabled("Window     : %s  |  outer: %ix%i at (%i,%i)  |  %s%s%s%s  |  DPI aw.: %s / %s",
+                    gse_overlay_display::game_window_mode_name(display_metrics.game_window_mode),
+                    display_metrics.game_window_frame_width,
+                    display_metrics.game_window_frame_height,
+                    display_metrics.game_window_frame_x,
+                    display_metrics.game_window_frame_y,
+                    (display_metrics.game_window_flags & GSE_WINFLAG_VISIBLE) ? "visible " : "hidden ",
+                    (display_metrics.game_window_flags & GSE_WINFLAG_MINIMIZED) ? "minimized " : "",
+                    (display_metrics.game_window_flags & GSE_WINFLAG_MAXIMIZED) ? "maximized " : "",
+                    (display_metrics.game_window_flags & GSE_WINFLAG_FOREGROUND) ? "foreground" : "background",
+                    gse_overlay_display::dpi_awareness_name(display_metrics.process_dpi_awareness),
+                    gse_overlay_display::dpi_awareness_name(display_metrics.window_dpi_awareness));
+                ImGui::TextDisabled("System     : %ix%i desktop  |  active: %ix%i @ %i Hz  |  DPI: %i (%.2fx)  |  virtual: %ix%i at (%i,%i)  |  monitors: %i",
                     display_metrics.system_width,
                     display_metrics.system_height,
+                    display_metrics.active_width,
+                    display_metrics.active_height,
+                    display_metrics.active_refresh_hz,
                     display_metrics.system_dpi,
                     display_metrics.system_dpi_scale,
                     display_metrics.virtual_width,
@@ -4590,8 +4624,11 @@ void Steam_Overlay::render_main_window()
                     display_metrics.virtual_y,
                     display_metrics.monitor_count);
                 if (gm) {
-                    ImGui::TextDisabled("Game mon.  : %s (%s)  |  %ix%i  |  %i Hz  |  %i DPI  |  %s",
-                        gm->name, gm->device_name, gm->width, gm->height, gm->refresh_hz, gm->dpi_x,
+                    ImGui::TextDisabled("Game mon.  : %s (%s)  |  desktop %ix%i / active %ix%i @ %i Hz  |  %i DPI  |  %s",
+                        gm->name, gm->device_name,
+                        gm->width, gm->height,
+                        gm->current_width, gm->current_height, gm->current_refresh_hz,
+                        gm->dpi_x,
                         gm->is_primary ? "primary" : "secondary");
                 } else {
                     ImGui::TextDisabled("Game mon.  : unknown");
@@ -4601,11 +4638,71 @@ void Steam_Overlay::render_main_window()
                     settings->overlay_appearance.ui_scale > 0.0f ? "manual" : "auto");
             }
 
+            std::string hotkey_label;
+            for (auto key : toggle_keys) {
+                if (!hotkey_label.empty()) hotkey_label += " + ";
+                hotkey_label += toggle_key_name(key);
+            }
+            if (hotkey_label.empty()) hotkey_label = "SHIFT + TAB";
+
+            const auto &diag_app = settings->overlay_appearance;
+            ImGui::TextDisabled("Path       : Native overlay  |  bridge addon: %s  |  hook: ready=%i started=%i  |  FP16: %s",
+                Bridge_IsConnected() ? "connected" : "inactive",
+                is_ready ? 1 : 0,
+                (_renderer && _renderer->IsStarted()) ? 1 : 0,
+                s_renderer_supports_fp16 ? "yes" : "no");
+            ImGui::TextDisabled("Config     : UI_Scale=%s (%.2fx)  |  Image_Gamma=%i  |  Swapchain_Override=%i  |  SDR=%i  |  HLG=%i  |  Img=%.2f/%.2f/%.2f",
+                diag_app.ui_scale > 0.0f ? "manual" : "auto",
+                current_ui_scale,
+                static_cast<int>(diag_app.image_gamma),
+                static_cast<int>(diag_app.swapchain_override),
+                diag_app.sdr_white_nits,
+                diag_app.hlg_peak_nits,
+                diag_app.image_brightness,
+                diag_app.image_contrast,
+                diag_app.image_gamma_adjust);
+            ImGui::TextDisabled("Input      : hotkey %s  |  overlay: %s",
+                hotkey_label.c_str(),
+                show_overlay ? "open" : "closed");
+
             if (ImGui::SmallButton(translation_label(translation_get(translationRefresh, current_language, "Refresh"), "##hdr_info").c_str())) {
                 displays = refresh_sdr_white_scale();
                 displays_queried = true;
                 if (_renderer)
                     arm_swapchain_format_detect(_renderer);
+            }
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Copy diagnostics##diag")) {
+                std::string out;
+                char line[1024];
+                out += "GSE Overlay diagnostics (Native)\n";
+                snprintf(line, sizeof(line), "build=%s date=%s abi=%u app_id=%u user=%s\n",
+                    EMU_BUILD_STRING, EMU_BUILD_DATE_STRING, GSE_BRIDGE_ABI_VERSION,
+                    settings->get_local_game_id().AppID(), username_text);
+                out += line;
+                snprintf(line, sizeof(line),
+                    "wire: Native overlay | bridge_addon_connected=%d native_hook_ready=%d native_hook_started=%d native_fp16=%s\n"
+                    "native_renderer: api=%s library=%s swapchain=%s (%s) srgb=%s (%s)\n"
+                    "config: ui_scale_manual=%d effective=%.2fx image_gamma=%d swapchain_override=%d sdr_white_nits=%d hlg_peak_nits=%d image=%.2f/%.2f/%.2f\n"
+                    "input: hotkey=%s overlay_visible=%d\n",
+                    Bridge_IsConnected() ? 1 : 0,
+                    is_ready ? 1 : 0,
+                    (_renderer && _renderer->IsStarted()) ? 1 : 0,
+                    s_renderer_supports_fp16 ? "yes" : "no",
+                    api_name,
+                    _renderer ? _renderer->GetLibraryName() : "None",
+                    _renderer ? s_swapchain_fmt_str : "N/A",
+                    _renderer ? s_swapchain_type_str : "N/A",
+                    corr_str, corr_reason,
+                    diag_app.ui_scale > 0.0f ? 1 : 0, current_ui_scale,
+                    static_cast<int>(diag_app.image_gamma),
+                    static_cast<int>(diag_app.swapchain_override),
+                    diag_app.sdr_white_nits, diag_app.hlg_peak_nits,
+                    diag_app.image_brightness, diag_app.image_contrast, diag_app.image_gamma_adjust,
+                    hotkey_label.c_str(), show_overlay ? 1 : 0);
+                out += line;
+                gse_overlay_display::append_display_metrics_diagnostics(out, display_metrics);
+                ImGui::SetClipboardText(out.c_str());
             }
             { const auto ecs = effective_swapchain_cs();
             if (ecs == SCS_LINEAR_HDR || ecs == SCS_HDR10_PQ || ecs == SCS_HLG)
@@ -8932,6 +9029,73 @@ int Steam_Overlay::Bridge_GetDisplayInfo(GSE_DisplayInfo *out, int max_count) co
         o.sdr_white_nits = d.sdr_white_nits;
     }
     return count;
+}
+
+int Steam_Overlay::Bridge_GetOverlayDiagnostics(GSE_OverlayDiagnostics *out)
+{
+    if (!out) return 0;
+    memset(out, 0, sizeof(*out));
+    out->struct_size = static_cast<uint32_t>(sizeof(*out));
+    out->available = 1;
+    out->abi_version = GSE_BRIDGE_ABI_VERSION;
+
+    out->addon_connected = Bridge_IsConnected() ? 1u : 0u;
+    const int64_t last_heartbeat = bridge_last_heartbeat_ms.load(std::memory_order_relaxed);
+    if (last_heartbeat > 0) {
+        using namespace std::chrono;
+        const int64_t now_ms = duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+        if (now_ms > last_heartbeat) {
+            const int64_t age = now_ms - last_heartbeat;
+            out->heartbeat_age_ms = static_cast<uint32_t>((std::min)(age, static_cast<int64_t>(0xFFFFFFFF)));
+        }
+    }
+
+    out->renderer_hook_ready = is_ready ? 1u : 0u;
+    out->renderer_hook_started = (_renderer && _renderer->IsStarted()) ? 1u : 0u;
+    out->renderer_supports_fp16 = s_renderer_supports_fp16 ? 1u : 0u;
+
+    const char *api_name = "None";
+    if (_renderer) {
+        using RHT = InGameOverlay::RendererHookType_t;
+        switch (_renderer->GetRendererHookType()) {
+        case RHT::DirectX9:  api_name = "Direct3D 9";  break;
+        case RHT::DirectX10: api_name = "Direct3D 10"; break;
+        case RHT::DirectX11: api_name = "Direct3D 11"; break;
+        case RHT::DirectX12: api_name = "Direct3D 12"; break;
+        case RHT::OpenGL:    api_name = "OpenGL";      break;
+        case RHT::Vulkan:    api_name = "Vulkan";      break;
+        case RHT::Metal:     api_name = "Metal";       break;
+        default: break;
+        }
+    }
+    bridge_safe_copy(out->renderer_api, sizeof(out->renderer_api), std::string(api_name));
+    bridge_safe_copy(out->renderer_library, sizeof(out->renderer_library),
+        std::string(_renderer ? _renderer->GetLibraryName() : "None"));
+    bridge_safe_copy(out->swapchain_format, sizeof(out->swapchain_format), std::string(s_swapchain_fmt_str));
+    bridge_safe_copy(out->swapchain_type, sizeof(out->swapchain_type), std::string(s_swapchain_type_str));
+
+    std::string hotkey;
+    for (auto key : toggle_keys) {
+        if (!hotkey.empty()) hotkey += " + ";
+        hotkey += toggle_key_name(key);
+    }
+    if (hotkey.empty()) hotkey = "SHIFT + TAB";
+    bridge_safe_copy(out->toggle_hotkey, sizeof(out->toggle_hotkey), hotkey);
+    bridge_safe_copy(out->build_string, sizeof(out->build_string), std::string(EMU_BUILD_STRING));
+    bridge_safe_copy(out->build_date, sizeof(out->build_date), std::string(EMU_BUILD_DATE_STRING));
+
+    const auto &a = settings->overlay_appearance;
+    out->image_gamma_mode = static_cast<int32_t>(a.image_gamma);
+    out->swapchain_override = static_cast<int32_t>(a.swapchain_override);
+    out->sdr_white_nits = a.sdr_white_nits;
+    out->hlg_peak_nits = a.hlg_peak_nits;
+    out->ui_scale_manual = a.ui_scale > 0.0f ? 1u : 0u;
+    out->overlay_visible = show_overlay ? 1u : 0u;
+    out->ui_scale_effective = current_ui_scale;
+    out->image_brightness = a.image_brightness;
+    out->image_contrast = a.image_contrast;
+    out->image_gamma_adjust = a.image_gamma_adjust;
+    return 1;
 }
 
 float Steam_Overlay::Bridge_GetSDRWhiteScale() const

@@ -21,6 +21,7 @@
 #include <reshade.hpp>
 
 #include "overlay_bridge.h"
+#include "overlay/display_metrics.h"
 #include "overlay/steam_overlay_translations.h"
 
 #include <cstring>
@@ -220,6 +221,7 @@ static GSE_NotifAppearance s_appearance = {
 
 static float s_ui_scale = 1.0f;
 static GSE_DisplayMetrics s_display_metrics{};
+static GSE_OverlayDiagnostics s_overlay_diagnostics{};
 static std::chrono::steady_clock::time_point s_display_metrics_last_refresh{};
 
 static inline float ui_scaled(float value) { return value * s_ui_scale; }
@@ -382,26 +384,37 @@ static void refresh_addon_display_metrics()
     }
     s_display_metrics_last_refresh = now;
 
+    GSE_DisplayMetrics previous = s_display_metrics;
     if (s_bridge.GetDisplayMetrics)
         s_bridge.GetDisplayMetrics(&s_display_metrics);
+    if (s_bridge.GetOverlayDiagnostics)
+        s_bridge.GetOverlayDiagnostics(&s_overlay_diagnostics);
 
     const ImVec2 display = ImGui::GetIO().DisplaySize;
-    if (display.x > 1.0f && display.y > 1.0f) {
+    const bool minimized = (s_display_metrics.game_window_flags & GSE_WINFLAG_MINIMIZED) != 0;
+    if (!minimized && display.x >= 64.0f && display.y >= 64.0f) {
+        s_display_metrics.game_resolution_width = static_cast<int32_t>(display.x + 0.5f);
+        s_display_metrics.game_resolution_height = static_cast<int32_t>(display.y + 0.5f);
+        s_display_metrics.available = 1;
+    } else if (!s_display_metrics.available) {
         s_display_metrics.game_resolution_width = static_cast<int32_t>(display.x + 0.5f);
         s_display_metrics.game_resolution_height = static_cast<int32_t>(display.y + 0.5f);
         s_display_metrics.available = 1;
     }
+    gse_overlay_display::preserve_previous_game_geometry(s_display_metrics, previous);
 }
 
 static void update_addon_ui_scale()
 {
     ImGuiIO &io = ImGui::GetIO();
     const float configured = s_appearance.ui_scale;
+    const bool minimized = (s_display_metrics.game_window_flags & GSE_WINFLAG_MINIMIZED) != 0;
+    const bool io_display_valid = io.DisplaySize.x >= 64.0f && io.DisplaySize.y >= 64.0f;
     float target = 1.0f;
 
     if (configured > 0.0f) {
         target = configured;
-    } else if (io.DisplaySize.x > 1.0f && io.DisplaySize.y > 1.0f) {
+    } else if (io_display_valid && !minimized) {
         target = (std::min)(io.DisplaySize.x / 1600.0f, io.DisplaySize.y / 900.0f);
         target = (std::max)(0.5f, (std::min)(target, 4.0f));
     } else if (s_display_metrics.game_resolution_width > 1 && s_display_metrics.game_resolution_height > 1) {
@@ -511,15 +524,19 @@ static void get_playtime(int &hr, int &min, int &sec)
 /* ── Swap chain format detection ──────────────────────────────────────── */
 
 struct SwapChainInfo {
-    const char* format_str;  // e.g. "R16G16B16A16_FLOAT"
-    const char* type_str;    // e.g. "HDR  |  scRGB / Linear  |  BT.709+"
-    const char* api_str;     // e.g. "Direct3D 11"
-    SwapchainColorSpace cs;  // colour-space classification
+    const char* format_str = "Unknown";  // e.g. "R16G16B16A16_FLOAT"
+    const char* type_str   = "Unknown";  // e.g. "HDR  |  scRGB / Linear  |  BT.709+"
+    const char* api_str    = "Unknown";  // e.g. "Direct3D 11"
+    SwapchainColorSpace cs = SCS_UNKNOWN; // colour-space classification
+    uint32_t width = 0;
+    uint32_t height = 0;
+    uint32_t back_buffer_count = 0;
+    uint16_t samples = 0;
 };
 
 static SwapChainInfo get_swapchain_info(effect_runtime *runtime)
 {
-    SwapChainInfo info = { "Unknown", "Unknown", "Unknown", SCS_UNKNOWN };
+    SwapChainInfo info{};
     
     if (!runtime) return info;
     
@@ -542,6 +559,10 @@ static SwapChainInfo get_swapchain_info(effect_runtime *runtime)
     
     resource_desc desc = dev->get_resource_desc(backbuffer);
     format fmt = desc.texture.format;
+    info.width = desc.texture.width;
+    info.height = desc.texture.height;
+    info.samples = desc.texture.samples;
+    info.back_buffer_count = runtime->get_back_buffer_count();
 
     // Query the actual colour space from the swap chain — this is the DXGI
     // colour space the game configured via SetColorSpace1().  Crucial for
@@ -654,6 +675,42 @@ static SwapChainInfo get_swapchain_info(effect_runtime *runtime)
     }
     
     return info;
+}
+
+static void copy_addon_diagnostics(const GSE_OverlayState &state, const SwapChainInfo &sc_info)
+{
+    std::string out;
+    char line[1024];
+    out += "GSE Overlay diagnostics (ReShade Addon)\n";
+    snprintf(line, sizeof(line), "build=%s date=%s abi=%u app_id=%u user=%s\n",
+        state.build_string, state.build_date, state.abi_version, state.app_id, state.username);
+    out += line;
+    snprintf(line, sizeof(line),
+        "wire: ReShade Addon | bridge_connected=1 native_hook_ready=%u native_hook_started=%u native_fp16=%u native_heartbeat_age_ms=%u\n"
+        "native_renderer: api=%s library=%s swapchain=%s (%s)\n"
+        "reshade_renderer: api=%s backbuffer=%ux%u buffers=%u samples=%u format=%s (%s)\n"
+        "config: ui_scale_manual=%u effective=%.2fx image_gamma=%d swapchain_override=%d sdr_white_nits=%d hlg_peak_nits=%d image=%.2f/%.2f/%.2f\n"
+        "input: hotkey=%s overlay_visible=%u reshade_menu_open=%u\n",
+        s_overlay_diagnostics.renderer_hook_ready,
+        s_overlay_diagnostics.renderer_hook_started,
+        s_overlay_diagnostics.renderer_supports_fp16,
+        s_overlay_diagnostics.heartbeat_age_ms,
+        s_overlay_diagnostics.renderer_api,
+        s_overlay_diagnostics.renderer_library,
+        s_overlay_diagnostics.swapchain_format,
+        s_overlay_diagnostics.swapchain_type,
+        sc_info.api_str, sc_info.width, sc_info.height, sc_info.back_buffer_count, sc_info.samples,
+        sc_info.format_str, sc_info.type_str,
+        s_overlay_diagnostics.ui_scale_manual, s_ui_scale,
+        s_overlay_diagnostics.image_gamma_mode, s_overlay_diagnostics.swapchain_override,
+        s_overlay_diagnostics.sdr_white_nits, s_overlay_diagnostics.hlg_peak_nits,
+        s_overlay_diagnostics.image_brightness, s_overlay_diagnostics.image_contrast, s_overlay_diagnostics.image_gamma_adjust,
+        s_toggle_keys.label[0] ? s_toggle_keys.label : "SHIFT + TAB",
+        s_show_main_overlay ? 1u : 0u,
+        s_reshade_menu_open ? 1u : 0u);
+    out += line;
+    gse_overlay_display::append_display_metrics_diagnostics(out, s_display_metrics);
+    ImGui::SetClipboardText(out.c_str());
 }
 
 /* ── Colour-space transform helpers (mirrors native overlay logic) ────── */
@@ -3061,9 +3118,24 @@ static void render_main_overlay(effect_runtime *runtime)
                 s_display_metrics.game_window_height,
                 s_display_metrics.game_window_x,
                 s_display_metrics.game_window_y);
-            ImGui::TextDisabled("System     : %ix%i  |  DPI: %i (%.2fx)  |  virtual: %ix%i at (%i,%i)  |  monitors: %i",
+            ImGui::TextDisabled("Window     : %s  |  outer: %ix%i at (%i,%i)  |  %s%s%s%s  |  DPI aw.: %s / %s",
+                gse_overlay_display::game_window_mode_name(s_display_metrics.game_window_mode),
+                s_display_metrics.game_window_frame_width,
+                s_display_metrics.game_window_frame_height,
+                s_display_metrics.game_window_frame_x,
+                s_display_metrics.game_window_frame_y,
+                (s_display_metrics.game_window_flags & GSE_WINFLAG_VISIBLE) ? "visible " : "hidden ",
+                (s_display_metrics.game_window_flags & GSE_WINFLAG_MINIMIZED) ? "minimized " : "",
+                (s_display_metrics.game_window_flags & GSE_WINFLAG_MAXIMIZED) ? "maximized " : "",
+                (s_display_metrics.game_window_flags & GSE_WINFLAG_FOREGROUND) ? "foreground" : "background",
+                gse_overlay_display::dpi_awareness_name(s_display_metrics.process_dpi_awareness),
+                gse_overlay_display::dpi_awareness_name(s_display_metrics.window_dpi_awareness));
+            ImGui::TextDisabled("System     : %ix%i desktop  |  active: %ix%i @ %i Hz  |  DPI: %i (%.2fx)  |  virtual: %ix%i at (%i,%i)  |  monitors: %i",
                 s_display_metrics.system_width,
                 s_display_metrics.system_height,
+                s_display_metrics.active_width,
+                s_display_metrics.active_height,
+                s_display_metrics.active_refresh_hz,
                 s_display_metrics.system_dpi,
                 s_display_metrics.system_dpi_scale,
                 s_display_metrics.virtual_width,
@@ -3072,8 +3144,11 @@ static void render_main_overlay(effect_runtime *runtime)
                 s_display_metrics.virtual_y,
                 s_display_metrics.monitor_count);
             if (gm) {
-                ImGui::TextDisabled("Game mon.  : %s (%s)  |  %ix%i  |  %i Hz  |  %i DPI  |  %s",
-                    gm->name, gm->device_name, gm->width, gm->height, gm->refresh_hz, gm->dpi_x,
+                ImGui::TextDisabled("Game mon.  : %s (%s)  |  desktop %ix%i / active %ix%i @ %i Hz  |  %i DPI  |  %s",
+                    gm->name, gm->device_name,
+                    gm->width, gm->height,
+                    gm->current_width, gm->current_height, gm->current_refresh_hz,
+                    gm->dpi_x,
                     gm->is_primary ? "primary" : "secondary");
             } else {
                 ImGui::TextDisabled("Game mon.  : unknown");
@@ -3081,12 +3156,44 @@ static void render_main_overlay(effect_runtime *runtime)
             ImGui::TextDisabled("UI scale   : %.2fx (%s)",
                 s_ui_scale, s_appearance.ui_scale > 0.0f ? "manual" : "auto");
         }
+        if (s_overlay_diagnostics.available) {
+            ImGui::TextDisabled("Path       : ReShade Addon  |  bridge ABI v%u  |  heartbeat age: %u ms  |  native hook: ready=%u started=%u  |  native FP16: %u",
+                s_overlay_diagnostics.abi_version,
+                s_overlay_diagnostics.heartbeat_age_ms,
+                s_overlay_diagnostics.renderer_hook_ready,
+                s_overlay_diagnostics.renderer_hook_started,
+                s_overlay_diagnostics.renderer_supports_fp16);
+            ImGui::TextDisabled("Native     : %s (%s)  |  swapchain: %s  |  %s",
+                s_overlay_diagnostics.renderer_api,
+                s_overlay_diagnostics.renderer_library,
+                s_overlay_diagnostics.swapchain_format,
+                s_overlay_diagnostics.swapchain_type);
+            ImGui::TextDisabled("ReShade    : %s  |  backbuffer: %ux%u  |  buffers: %u  |  samples: %u",
+                sc_info.api_str, sc_info.width, sc_info.height, sc_info.back_buffer_count, sc_info.samples);
+            ImGui::TextDisabled("Config     : UI_Scale=%s (%.2fx)  |  Image_Gamma=%d  |  Swapchain_Override=%d  |  SDR=%d  |  HLG=%d  |  Img=%.2f/%.2f/%.2f",
+                s_overlay_diagnostics.ui_scale_manual ? "manual" : "auto",
+                s_ui_scale,
+                s_overlay_diagnostics.image_gamma_mode,
+                s_overlay_diagnostics.swapchain_override,
+                s_overlay_diagnostics.sdr_white_nits,
+                s_overlay_diagnostics.hlg_peak_nits,
+                s_overlay_diagnostics.image_brightness,
+                s_overlay_diagnostics.image_contrast,
+                s_overlay_diagnostics.image_gamma_adjust);
+            ImGui::TextDisabled("Input      : hotkey %s  |  overlay: %s  |  ReShade menu: %s",
+                s_toggle_keys.label[0] ? s_toggle_keys.label : "SHIFT + TAB",
+                s_show_main_overlay ? "open" : "closed",
+                s_reshade_menu_open ? "open" : "closed");
+        }
 
         if (ImGui::SmallButton(translation_label(translation_get(translationRefresh, s_current_language, "Refresh"), "##hdr_info").c_str())) {
             // Force re-detection next frame (display info is already live-queried)
             s_addon_cs  = SCS_UNKNOWN;
             s_addon_ecs = SCS_UNKNOWN;
         }
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Copy diagnostics##diag"))
+            copy_addon_diagnostics(state, sc_info);
 
         if (s_bridge.GetSDRWhiteScale) {
             float scale = s_bridge.GetSDRWhiteScale();
@@ -5236,6 +5343,8 @@ static void draw_settings_overlay(effect_runtime *runtime)
             float scale = s_bridge.GetSDRWhiteScale();
             ImGui::Text(translation_get(translationSdrWhiteScaleFormat, s_current_language, "SDR white scale: %.2f"), scale);
         }
+        if (ImGui::SmallButton("Copy diagnostics##diag"))
+            copy_addon_diagnostics(state, get_swapchain_info(runtime));
     }
     // Image adjustments (local overrides — runtime tweaks, not persisted)
     if (ImGui::CollapsingHeader(translation_get(translationImageAdjustments, s_current_language, "Image Adjustments"))) {

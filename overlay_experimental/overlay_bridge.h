@@ -12,6 +12,7 @@
  *   v17 toggle hotkey, language list / username editing, SaveSettings
  *   v19 display/window/monitor/DPI metrics and overlay UI scale
  *   v20 image adjustments are writable through the bridge
+ *   v21 game window mode/flags, active display mode, geometry, DPI awareness and diagnostics
  *
  * The emu DLL (steam_api.dll / steam_api64.dll) exports functions prefixed
  * with GSE_OverlayBridge_.  The ReShade addon resolves them at load time via
@@ -32,7 +33,7 @@ extern "C" {
 
 /* ── ABI version ──────────────────────────────────────────────────────── */
 
-#define GSE_BRIDGE_ABI_VERSION 20
+#define GSE_BRIDGE_ABI_VERSION 21
 
 /* ── Enums ────────────────────────────────────────────────────────────── */
 
@@ -188,8 +189,27 @@ typedef struct GSE_DisplayInfo {
     int32_t  sdr_white_nits;
 } GSE_DisplayInfo;
 
-/* Display/window/monitor/DPI metrics (ABI v19). */
+/* Display/window/monitor/DPI metrics (ABI v19, extended in v21). */
 #define GSE_MAX_MONITORS 8
+
+enum GSE_GameWindowMode {
+    GSE_GAME_WINDOW_UNKNOWN = 0,
+    GSE_GAME_WINDOW_WINDOWED = 1,
+    GSE_GAME_WINDOW_BORDERLESS = 2,
+    GSE_GAME_WINDOW_EXCLUSIVE_FULLSCREEN = 3,
+};
+
+#define GSE_WINFLAG_VISIBLE    0x01u
+#define GSE_WINFLAG_MINIMIZED  0x02u
+#define GSE_WINFLAG_FOREGROUND 0x04u
+#define GSE_WINFLAG_MAXIMIZED  0x08u
+
+enum GSE_DpiAwareness {
+    GSE_DPI_AWARENESS_UNAWARE = 0,
+    GSE_DPI_AWARENESS_SYSTEM = 1,
+    GSE_DPI_AWARENESS_PER_MONITOR = 2,
+    GSE_DPI_AWARENESS_UNKNOWN = 255,
+};
 
 typedef struct GSE_MonitorInfo {
     char     name[128];         /* friendly monitor name */
@@ -209,6 +229,10 @@ typedef struct GSE_MonitorInfo {
     uint8_t  is_primary;
     uint8_t  is_game_monitor;
     uint8_t  _pad[2];
+    int32_t  current_width;       /* currently active display mode width (ABI v21) */
+    int32_t  current_height;      /* currently active display mode height (ABI v21) */
+    int32_t  current_refresh_hz;  /* currently active refresh rate (ABI v21) */
+    int32_t  current_bpc;         /* currently active bits per channel (ABI v21) */
 } GSE_MonitorInfo;
 
 typedef struct GSE_DisplayMetrics {
@@ -233,7 +257,49 @@ typedef struct GSE_DisplayMetrics {
     int32_t  monitor_count;
     int32_t  game_monitor_index;  /* index into monitors[], or -1 */
     GSE_MonitorInfo monitors[GSE_MAX_MONITORS];
+    /* Appended in ABI v21, after the v19 layout, to keep old readers safe. */
+    int32_t  active_width;        /* primary monitor active display mode width */
+    int32_t  active_height;       /* primary monitor active display mode height */
+    int32_t  active_refresh_hz;   /* primary monitor active refresh rate */
+    int32_t  game_window_frame_x; /* outer game window rect in screen coordinates */
+    int32_t  game_window_frame_y;
+    int32_t  game_window_frame_width;
+    int32_t  game_window_frame_height;
+    uint32_t game_window_mode;    /* GSE_GameWindowMode */
+    uint32_t game_window_flags;   /* GSE_WINFLAG_* */
+    uint32_t process_dpi_awareness; /* GSE_DpiAwareness */
+    uint32_t window_dpi_awareness;  /* GSE_DpiAwareness */
 } GSE_DisplayMetrics;
+
+/* Emulator/native-overlay diagnostics for the ReShade addon and bug reports
+ * (ABI v21). All strings are UTF-8 and null-terminated. */
+typedef struct GSE_OverlayDiagnostics {
+    uint32_t struct_size;
+    uint32_t available;
+    uint32_t abi_version;
+    uint32_t addon_connected;          /* 1 while the ReShade bridge heartbeat is active */
+    uint32_t heartbeat_age_ms;
+    uint32_t renderer_hook_ready;      /* native overlay hook ready */
+    uint32_t renderer_hook_started;    /* renderer hook started */
+    uint32_t renderer_supports_fp16;
+    int32_t  image_gamma_mode;         /* SrgbDecode: 0=Auto, 1=Enabled, 2=Disabled */
+    int32_t  swapchain_override;       /* 0=Auto, 1=LinearHDR, 2=HDR10PQ, 3=SrgbRTV, 4=SDR, 5=HLG */
+    int32_t  sdr_white_nits;
+    int32_t  hlg_peak_nits;
+    uint32_t ui_scale_manual;          /* 1 when UI_Scale is manual */
+    uint32_t overlay_visible;          /* native show_overlay state */
+    float    ui_scale_effective;
+    float    image_brightness;
+    float    image_contrast;
+    float    image_gamma_adjust;
+    char     renderer_api[48];
+    char     renderer_library[128];
+    char     swapchain_format[64];
+    char     swapchain_type[128];
+    char     toggle_hotkey[96];
+    char     build_string[128];
+    char     build_date[64];
+} GSE_OverlayDiagnostics;
 
 /* SCE (Steam Card Exchange) download progress */
 #define GSE_SCE_NUM_TYPES 14
@@ -453,6 +519,7 @@ typedef void      (*pfn_GSE_OverlayBridge_RequestJoinFriendLobby)(uint64_t frien
 /* Display / HDR info */
 typedef int       (*pfn_GSE_OverlayBridge_GetDisplayInfo)(GSE_DisplayInfo *out, int max_count);
 typedef int       (*pfn_GSE_OverlayBridge_GetDisplayMetrics)(GSE_DisplayMetrics *out); /* returns 1 if metrics are available */
+typedef int       (*pfn_GSE_OverlayBridge_GetOverlayDiagnostics)(GSE_OverlayDiagnostics *out); /* returns 1 if available */
 typedef float     (*pfn_GSE_OverlayBridge_GetSDRWhiteScale)(void);
 
 /* Friends */
@@ -660,6 +727,7 @@ typedef struct GSE_BridgeFunctions {
     pfn_GSE_OverlayBridge_RequestJoinFriendLobby RequestJoinFriendLobby;
     pfn_GSE_OverlayBridge_GetDisplayInfo      GetDisplayInfo;
     pfn_GSE_OverlayBridge_GetDisplayMetrics   GetDisplayMetrics;
+    pfn_GSE_OverlayBridge_GetOverlayDiagnostics GetOverlayDiagnostics;
     pfn_GSE_OverlayBridge_GetSDRWhiteScale    GetSDRWhiteScale;
     pfn_GSE_OverlayBridge_GetFriendCount      GetFriendCount;
     pfn_GSE_OverlayBridge_GetFriends          GetFriends;
@@ -736,6 +804,7 @@ static inline int GSE_LoadBridgeFunctions(HMODULE emu_dll, GSE_BridgeFunctions *
     LOAD(RequestJoinFriendLobby);
     LOAD(GetDisplayInfo);
     LOAD(GetDisplayMetrics);
+    LOAD(GetOverlayDiagnostics);
     LOAD(GetSDRWhiteScale);
     LOAD(GetFriendCount);
     LOAD(GetFriends);

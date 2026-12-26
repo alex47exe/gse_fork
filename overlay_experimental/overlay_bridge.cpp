@@ -257,6 +257,14 @@ __declspec(dllexport) int GSE_OverlayBridge_GetDisplayMetrics(GSE_DisplayMetrics
     return gse_overlay_display::query_display_metrics(*out) ? 1 : 0;
 }
 
+__declspec(dllexport) int GSE_OverlayBridge_GetOverlayDiagnostics(GSE_OverlayDiagnostics *out)
+{
+    if (!out) return 0;
+    auto *client = get_steam_client();
+    if (!client || !client->steam_overlay) return 0;
+    return client->steam_overlay->Bridge_GetOverlayDiagnostics(out);
+}
+
 __declspec(dllexport) float GSE_OverlayBridge_GetSDRWhiteScale(void)
 {
     auto *client = get_steam_client();
